@@ -25,9 +25,7 @@ jobs:
           version: 11
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
-      - name: Type check
-        run: pnpm type-check
-      - name: Build Roku package
+      - name: Type check and build Roku package
         run: pnpm build
       - name: Create sideload ZIP
         run: |
