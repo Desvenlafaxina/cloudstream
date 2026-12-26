@@ -16,6 +16,10 @@ export class ProviderRegistry {
     this.providers.set(provider.id, provider);
   }
 
+  get(providerId: string): CloudStreamProvider | undefined {
+    return this.providers.get(providerId);
+  }
+
   unregister(providerId: string): boolean {
     return this.providers.delete(providerId);
   }
