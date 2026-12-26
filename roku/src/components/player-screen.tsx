@@ -9,9 +9,19 @@ export interface PlayerScreenProps {
   onError?: (message: string) => void;
 }
 
+function languageCode(language?: string): string {
+  const normalized = language?.toLowerCase();
+  const codes: Record<string, string> = {
+    es: "spa", spa: "spa", en: "eng", eng: "eng", pt: "por", por: "por",
+    fr: "fra", fre: "fra", de: "deu", ger: "deu", it: "ita", ita: "ita",
+    ja: "jpn", jpn: "jpn", ko: "kor", kor: "kor", zh: "zho", chi: "zho",
+  };
+  return normalized ? codes[normalized] ?? normalized : "und";
+}
+
 /**
- * Roku-native playback surface. ExoPlayer/Media3 is not portable to Roku.
- * Roku's Video node handles decoding, trick-play and system captions.
+ * Roku-native Video node. The OS owns trick-play controls and caption UI.
+ * Sidecar subtitles are registered as Roku SubtitleTracks (SRT/TTML/DFXP).
  */
 export function PlayerScreen(props: PlayerScreenProps) {
   const errors = validatePlaybackSource(props.source);
@@ -26,17 +36,33 @@ export function PlayerScreen(props: PlayerScreenProps) {
   }
 
   const streamformat = inferStreamFormat(props.source);
+  const httpHeaders = Object.entries(props.source.headers ?? {}).map(
+    ([name, value]) => `${name}:${value}`,
+  );
+  const subtitleTracks = (props.source.subtitles ?? []).map(track => ({
+    Language: languageCode(track.language),
+    Description: track.label,
+    TrackName: track.url,
+  }));
+
   return (
     <group width={1920} height={1080}>
       <video
         width={1920}
         height={1080}
-        enableUI={true}
         enableTrickPlay={true}
         notificationInterval={5}
         onState={(state: string) => props.onState?.(state)}
         onErrorMsg={(message: string) => props.onError?.(message)}
-        content={<VideoContentNode title={props.title} url={props.source.url} streamformat={streamformat} />}
+        content={
+          <VideoContentNode
+            title={props.title}
+            url={props.source.url}
+            streamformat={streamformat}
+            httpHeaders={httpHeaders}
+            subtitleTracks={subtitleTracks}
+          />
+        }
         control="play"
       />
     </group>
