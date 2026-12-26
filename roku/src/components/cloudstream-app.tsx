@@ -150,6 +150,8 @@ const CloudStreamApp: AnchorNodeImplementation<
               playback.onNativeState(state);
               setPlaybackState(state);
             },
+            onPosition: seconds => playback.onPosition(seconds, playback.state.durationSeconds),
+            onDuration: seconds => playback.onPosition(playback.state.positionSeconds, seconds),
             onError: error => {
               playback.onNativeError(error);
               setPlaybackState("error");
