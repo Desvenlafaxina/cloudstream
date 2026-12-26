@@ -1,6 +1,12 @@
 name: Roku RSG 2.0 checks
 
 on:
+  push:
+    branches:
+      - "roku-port/rsg2-foundation"
+    paths:
+      - "roku/**"
+      - ".github/workflows/roku-check.yml"
   workflow_dispatch:
 
 jobs:
