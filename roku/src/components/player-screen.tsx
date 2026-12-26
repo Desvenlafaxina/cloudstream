@@ -1,4 +1,4 @@
-import { Video, VideoContentNode } from "@roku-sdk/components";
+import { VideoContentNode } from "@roku-sdk/components";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
