@@ -65,15 +65,12 @@ export class InternetArchiveProvider implements CloudStreamProvider {
   private readonly base = "https://archive.org";
 
   private async searchPage(query: string, page: number): Promise<MediaCard[]> {
-    const url = new URL(`${this.base}/advancedsearch.php`);
-    url.searchParams.set("q", query);
-    url.searchParams.append("fl[]", "identifier");
-    url.searchParams.append("fl[]", "title");
-    url.searchParams.append("fl[]", "mediatype");
-    url.searchParams.set("rows", "24");
-    url.searchParams.set("page", String(page));
-    url.searchParams.set("output", "json");
-    const result = await getJson<{ response?: { docs?: ArchiveSearchItem[] } }>(url.toString());
+    const params = [
+      `q=${encodeURIComponent(query)}`,
+      "fl%5B%5D=identifier", "fl%5B%5D=title", "fl%5B%5D=mediatype",
+      "rows=24", `page=${page}`, "output=json",
+    ].join("&");
+    const result = await getJson<{ response?: { docs?: ArchiveSearchItem[] } }>(`${this.base}/advancedsearch.php?${params}`);
     return (result.response?.docs ?? []).map(card).filter((item): item is MediaCard => !!item)
       .map(item => ({ ...item, providerId: this.id }));
   }
