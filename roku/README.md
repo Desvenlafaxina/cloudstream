@@ -1,27 +1,50 @@
 # CloudStream Roku
 
-Experimental Roku implementation for the CloudStream v4.9.1 codebase.
+Roku-native port foundation for the CloudStream v4.9.1 project. This is a separate Roku channel under `roku/`; the Android application remains unchanged.
 
-This project lives separately from the Android Gradle app. It targets Roku SceneGraph through the RSG 2.0 TypeScript SDK; it is not an Android APK and cannot reuse Android UI classes or Android extension binaries.
+## Target and toolchain
 
-## Prerequisites
-
-- Roku OS 16.0 or later with developer mode enabled
+- Device target: JVC LT-55KB765, Roku OS 16.0 (reported hardware ID LD94X)
+- RSG 2.0 TypeScript SDK
 - Node.js 24+
 - pnpm 11
-- Access to the public npm registry
+- Roku developer mode enabled; device and development computer on the same network
 
-Official setup guide: https://developer.roku.com/dev/docs/rsg-sdk-standing-docs-getting-started-first-app
+Roku setup: https://developer.roku.com/dev/docs/rsg-sdk-standing-docs-getting-started-first-app
 
-## Current state
+## Development
 
-The first commit establishes the migration boundary and a minimal TypeScript anchor component. The generated Roku toolchain configuration and device build/test must be completed with the official `rk create` scaffold before treating this as installable.
+From this directory:
 
-## Planned runtime split
+```sh
+corepack enable
+corepack prepare pnpm@11 --activate
+pnpm install
+pnpm type-check
+pnpm build
+```
 
-- SceneGraph / RSG 2.0: screens, focus, remote input and native playback nodes
-- TypeScript domain layer: catalog models, navigation state, provider interface and app services
-- Roku-native playback: no ExoPlayer dependency
-- Roku-safe provider adapters: no Android DEX/classloader plugin support
+To deploy to a Roku device, configure the device credentials/IP using the official `rk` tooling and run `pnpm dev`.
 
-See [PORTING_PLAN.md](./PORTING_PLAN.md) for the compatibility inventory and implementation sequence.
+## Implemented
+
+- RSG 2.0 TypeScript anchor-node entry point.
+- Remote-first main menu (Home, Search, Favorites, Settings).
+- Platform-neutral media and episode models.
+- Provider contract and provider registry with failure isolation.
+- HTTP(S) stream validation and format detection for Roku Video's documented HLS, MP4, DASH, ISM and MKV formats.
+- Native Roku Video-node playback component with trick-play and caption UI.
+- Repository contract for preferences, favorites and watch progress.
+- Port status and unverified work tracked in [PORT_STATUS.md](./PORT_STATUS.md).
+
+## Important limitations
+
+This is not an APK conversion. Android Views/Compose, Media3/ExoPlayer, Android storage and Android DEX/`.cs3` extensions cannot execute on Roku. Every provider must be ported to the Roku provider interface. The storage contract still needs a concrete Roku registry adapter. The original CloudStream screens have not yet been reproduced pixel-for-pixel.
+
+The Roku Video node only supports formats/codecs and DRM combinations supported by the device firmware. Custom HTTP headers and unsupported DRM need separate investigation; this port rejects custom-header sources rather than pretending they will work.
+
+Only connect providers and streams you are authorized to access. Preserve CloudStream's GPL-3.0 notices and source-distribution obligations when distributing a derivative.
+
+## Validation status
+
+No SDK install, type-check, package build, sideload, or physical-TV playback test has been completed from this environment. A GitHub Actions workflow is included to run the SDK checks after dependencies are installed.
