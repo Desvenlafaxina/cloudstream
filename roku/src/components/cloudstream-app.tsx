@@ -141,10 +141,10 @@ const CloudStreamApp: AnchorNodeImplementation<
 
   const sections = ["Inicio", "Buscar", "Favoritos", "Ajustes"];
   return (
-    <group width={1920} height={1080}>
+    <group>
       <rectangle color="0x101014FF" width={1920} height={1080} />
       {playing() ? (
-        <group width={1920} height={1080}>
+        <group>
           {PlayerScreen({
             source: playing()!,
             title: selectedMedia()?.title ?? "CloudStream",
@@ -171,7 +171,7 @@ const CloudStreamApp: AnchorNodeImplementation<
           />
         </group>
       ) : (
-        <group width={1920} height={1080}>
+        <group>
           <label color="0xFFFFFFFF" translation={[90, 48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92, 124]} text="ROKU EDITION" width={350} height={32} />
           <group translation={[90, 190]}>
@@ -225,6 +225,13 @@ const CloudStreamApp: AnchorNodeImplementation<
                 maxTextLength={100}
                 voiceEnabled={false}
                 voiceTextBoxWidth={1050}
+                cursorPosition={searchQuery().length}
+                clearOnDownKey={false}
+                secureMode={false}
+                textColor="0xFFFFFFFF"
+                hintTextColor="0x888888FF"
+                backgroundUri=""
+                leadingEllipsis={false}
                 onText={setSearchQuery}
               />
               <button translation={[1100, 90]} text="Buscar" onButtonSelected={() => void runSearch()} />
