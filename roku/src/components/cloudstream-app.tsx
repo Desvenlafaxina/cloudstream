@@ -35,6 +35,7 @@ const repository = new AppRepository(new RokuRegistryStorage());
 const categories: Array<{ label: string; type?: CloudStreamMediaType }> = [
   { label: "Todo" }, { label: "Películas", type: "movie" },
   { label: "Series", type: "series" }, { label: "Anime", type: "anime" },
+  { label: "Videos públicos", type: "other" },
 ];
 const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> = () => {
   const [activeSection, setActiveSection] = createSignal("Inicio");
@@ -44,7 +45,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const [episodes, setEpisodes] = createSignal<MediaEpisode[]>([]);
   const [sources, setSources] = createSignal<PlaybackSource[]>([]);
   const [playing, setPlaying] = createSignal<PlaybackSource | undefined>();
-  const [message, setMessage] = createSignal("Catálogo público: series y anime. Configura TMDB para añadir películas.");
+  const [message, setMessage] = createSignal("Catálogo de películas, series, anime y videos públicos.");
   const [busy, setBusy] = createSignal(false);
   const [playbackState, setPlaybackState] = createSignal("idle");
   const [searchQuery, setSearchQuery] = createSignal("");
