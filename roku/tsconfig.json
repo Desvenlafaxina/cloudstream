@@ -2,7 +2,12 @@
   "extends": "@roku-sdk/rsg-ts/tsconfig.json",
   "compilerOptions": {
     "jsx": "preserve",
-    "jsxImportSource": "@roku-sdk/solid"
+    "jsxImportSource": "@roku-sdk/solid",
+    "resolveJsonModule": true,
+    "esModuleInterop": true
   },
-  "include": ["src/**/*", "roku-config.ts"]
+  "include": [
+    "src/**/*",
+    "roku-config.ts"
+  ]
 }
