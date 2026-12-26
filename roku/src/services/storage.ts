@@ -1,10 +1,9 @@
 /**
- * Storage boundary for Roku persistence.
- *
- * The Android SharedPreferences/DataStore implementation cannot be reused.
- * Bind this interface to Roku's supported registry/storage API after validating
- * the exact RSG 2.0 runtime surface on the target firmware.
+ * Persistent storage backed by Roku's device registry (RSG 2.0 runtime).
+ * Keep payloads small: Roku's per-app registry is limited to roughly 32 KB.
  */
+import { getRegistry } from "@roku-sdk/runtime/registry";
+
 export interface KeyValueStorage {
   get<T>(key: string): Promise<T | undefined>;
   set<T>(key: string, value: T): Promise<void>;
@@ -33,6 +32,32 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   showAdultContent: false,
 };
 
+export class RokuRegistryStorage implements KeyValueStorage {
+  private sectionPromise = getRegistry().then(registry => registry.create("StreamBox"));
+
+  async get<T>(key: string): Promise<T | undefined> {
+    const section = await this.sectionPromise;
+    const raw = section.read(key);
+    if (typeof raw !== "string" || raw.length === 0) return undefined;
+    try { return JSON.parse(raw) as T; }
+    catch { return undefined; }
+  }
+
+  async set<T>(key: string, value: T): Promise<void> {
+    const section = await this.sectionPromise;
+    section.write(key, JSON.stringify(value));
+    const registry = await getRegistry();
+    await registry.flush();
+  }
+
+  async remove(key: string): Promise<void> {
+    const section = await this.sectionPromise;
+    section.delete(key);
+    const registry = await getRegistry();
+    await registry.flush();
+  }
+}
+
 export class AppRepository {
   constructor(private readonly storage: KeyValueStorage) {}
 
@@ -51,11 +76,9 @@ export class AppRepository {
 
   async saveProgress(progress: WatchProgress): Promise<void> {
     const all = await this.storage.get<WatchProgress[]>("watch-progress") ?? [];
-    const next = all.filter(item =>
-      !(item.mediaId === progress.mediaId && item.episodeId === progress.episodeId),
-    );
+    const next = all.filter(item => !(item.mediaId === progress.mediaId && item.episodeId === progress.episodeId));
     next.push({ ...progress, updatedAt: Date.now() });
-    await this.storage.set("watch-progress", next);
+    await this.storage.set("watch-progress", next.slice(-30));
   }
 
   async getFavorites(): Promise<string[]> {
@@ -66,6 +89,16 @@ export class AppRepository {
     const favorites = new Set(await this.getFavorites());
     if (favorite) favorites.add(mediaId);
     else favorites.delete(mediaId);
-    await this.storage.set("favorites", [...favorites]);
+    await this.storage.set("favorites", [...favorites].slice(-150));
+  }
+
+  async getHistory(): Promise<string[]> {
+    return (await this.storage.get<string[]>("watch-history")) ?? [];
+  }
+
+  async addHistory(mediaId: string): Promise<void> {
+    const history = (await this.getHistory()).filter(id => id !== mediaId);
+    history.unshift(mediaId);
+    await this.storage.set("watch-history", history.slice(0, 30));
   }
 }
