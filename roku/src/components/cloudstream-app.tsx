@@ -17,14 +17,14 @@ import { PlayerScreen } from "./player-screen";
 
 const CloudStreamAppDescriptor = { componentName: "CloudStreamApp", extends: "Group" as const, inputFields: {}, outputFields: {} };
 const registry = new ProviderRegistry();
-registry.register(new TvMazeProvider());
-registry.register(new KitsuProvider());
-registry.register(new DailymotionProvider());
 const tmdbKey = (catalogConfig as { tmdbApiKey?: string }).tmdbApiKey || "";
 if (tmdbKey.trim()) {
   try { registry.register(new TmdbMovieProvider(tmdbKey)); }
   catch (error) { console.warn("TMDB catalog disabled", error); }
 }
+registry.register(new TvMazeProvider());
+registry.register(new KitsuProvider());
+registry.register(new DailymotionProvider());
 for (const config of providerConfigs as JsonProviderConfig[]) {
   try { registry.register(new HttpJsonProvider(config)); }
   catch (error) { console.warn("CloudStream provider configuration rejected", error); }
