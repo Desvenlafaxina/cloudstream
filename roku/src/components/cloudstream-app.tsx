@@ -197,7 +197,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
           ) : (
             <group translation={[90,285]}>
-              <ButtonRow gainFocus={true} buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
+              <ButtonRow buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
               <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1600} height={54}/>
               {visibleRows().slice(0,2).map((row,rowIndex)=>(
                 <group translation={[0,125+rowIndex*300]}>
@@ -209,7 +209,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                     </group>
                   ))}
                   <group translation={[0,205]}>
-                    <ButtonRow gainFocus={rowIndex===0} itemSpacing={28} buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
+                    <ButtonRow itemSpacing={28} buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
                   </group>
                 </group>
               ))}
