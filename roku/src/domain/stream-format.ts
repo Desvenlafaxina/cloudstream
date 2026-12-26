@@ -18,26 +18,15 @@ export function inferStreamFormat(source: PlaybackSource): RokuStreamFormat | un
   if (explicit?.includes("mp4")) return "mp4";
   if (explicit?.includes("matroska")) return "mkv";
 
-  try {
-    const pathname = new URL(source.url).pathname;
-    const extension = pathname.split(".").pop()?.toLowerCase();
-    return extension ? EXTENSION_FORMATS[extension] : undefined;
-  } catch {
-    return undefined;
-  }
+  const pathname = source.url.split("#")[0].split("?")[0];
+  const extension = pathname.split("/").pop()?.split(".").pop()?.toLowerCase();
+  return extension ? EXTENSION_FORMATS[extension] : undefined;
 }
 
 export function validatePlaybackSource(source: PlaybackSource): string[] {
   const errors: string[] = [];
-  let parsed: URL;
-  try {
-    parsed = new URL(source.url);
-  } catch {
-    return ["La URL de reproducción no es válida."];
-  }
-
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    errors.push("Roku solo recibirá fuentes HTTP o HTTPS.");
+  if (!/^https?:\/\//i.test(source.url)) {
+    return ["La URL de reproducción no es válida. Roku solo admite HTTP o HTTPS."];
   }
   if (!inferStreamFormat(source)) {
     errors.push("No se pudo identificar un formato compatible de reproducción.");
