@@ -144,14 +144,16 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
           <group translation={[90,190]}>
-            {sections.map((section,index)=><button translation={[index*230,0]} text={section} onButtonSelected={()=>{
+            <buttonGroup buttons={sections} onButtonSelected={(index:number)=>{
+              const section=sections[index];
               setActiveSection(section);
+              setSelectedMedia(undefined);
               if(section==="Inicio")void loadHome();
               else if(section==="Buscar"){setSearchResults([]);setMessage("Busca películas, series o anime.");}
               else if(section==="Favoritos")setMessage(storageReady()?"Tus títulos guardados.":"Cargando favoritos...");
               else if(section==="Historial")setMessage(storageReady()?"Tus títulos vistos recientemente.":"Cargando historial...");
               else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
-            }}/>)}
+            }} />
           </group>
           {selectedMedia() ? (
             <group translation={[90,300]}>
@@ -170,20 +172,20 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <VoiceTextEditBox translation={[0,90]} text={searchQuery()} active={true} hintText="Película, serie o anime" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setSearchQuery}/>
               <button translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
               <label translation={[0,170]} color="0xBDBDC7FF" text={busy()?"Buscando...":message()} width={1600} height={70}/>
-              {searchResults().slice(0,12).map((item,index)=><button translation={[(index%4)*390,260+Math.floor(index/4)*90]} text={item.title} onButtonSelected={()=>void openMedia(item)}/>)}
+              <buttonGroup buttons={searchResults().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
             </group>
           ) : activeSection()==="Favoritos" ? (
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${favoriteItems().length} títulos guardados`:"Cargando almacenamiento..."} width={1500} height={50}/>
-              {favoriteItems().slice(0,15).map((item,index)=><button translation={[(index%4)*390,140+Math.floor(index/4)*90]} text={item.title} onButtonSelected={()=>void openMedia(item)}/>)}
+              <buttonGroup buttons={favoriteItems().slice(0,15).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=favoriteItems()[index];if(item)void openMedia(item);}} />
               {storageReady()&&favoriteItems().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Aún no tienes favoritos. Abre una ficha y pulsa Añadir a favoritos." width={1500} height={70}/>:null}
             </group>
           ) : activeSection()==="Historial" ? (
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Vistos recientemente" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${history().length} títulos en el historial`:"Cargando historial..."} width={1500} height={50}/>
-              {historyItems().slice(0,15).map((item,index)=><button translation={[(index%4)*390,140+Math.floor(index/4)*90]} text={item.title} onButtonSelected={()=>void openMedia(item)}/>)}
+              <buttonGroup buttons={historyItems().slice(0,15).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=historyItems()[index];if(item)void openMedia(item);}} />
               {storageReady()&&history().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Todavía no has abierto ningún título." width={1500} height={70}/>:null}
             </group>
           ) : activeSection()==="Ajustes" ? (
@@ -195,14 +197,20 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
           ) : (
             <group translation={[90,285]}>
-              {categories.map((item,index)=><button translation={[index*260,0]} text={item.label} onButtonSelected={()=>setCategory(item.type??"all")}/>)}
+              <buttonGroup buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
               <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1600} height={54}/>
               {visibleRows().slice(0,3).map((row,rowIndex)=>(
-                <group translation={[0,125+rowIndex*245]}>
+                <group translation={[0,125+rowIndex*285]}>
                   <label color="0xFFFFFFFF" text={row.title} width={1500} height={52}/>
                   {row.items.slice(0,5).map((item,itemIndex)=>(
-                    <button translation={[itemIndex*340,62]} text={item.title.length>28?item.title.slice(0,25)+"...":item.title} onButtonSelected={()=>void openMedia(item)}/>
+                    <group translation={[itemIndex*340,58]}>
+                      <rectangle color="0x25252EFF" width={190} height={230}/>
+                      <poster width={190} height={230} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
+                    </group>
                   ))}
+                  <group translation={[0,238]}>
+                    <buttonGroup buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
+                  </group>
                 </group>
               ))}
               {!busy()&&visibleRows().length===0?<label color="0xBDBDC7FF" translation={[0,160]} text="No hay títulos para esta categoría." width={1500} height={70}/>:null}
