@@ -1,8 +1,8 @@
 sub Main(args as Dynamic)
-    screen = CreateObject(" roSGScreen")
+    screen = CreateObject("roSGScreen")
     if screen = invalid then return
 
-    port = CreateObject(" roMessagePort")
+    port = CreateObject("roMessagePort")
     screen.setMessagePort(port)
 
     scene = screen.createScene("BaseAppScene")
@@ -12,7 +12,7 @@ sub Main(args as Dynamic)
 
     while true
         msg = wait(0, port)
-        if type(msg) = " roSGScreenEvent" then
+        if type(msg) = "roSGScreenEvent" then
             if msg.isScreenClosed() then return
         end if
     end while
