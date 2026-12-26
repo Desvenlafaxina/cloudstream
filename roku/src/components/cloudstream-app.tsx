@@ -62,7 +62,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     } catch (error) { console.warn("Roku registry unavailable", error); setMessage("No se pudo acceder al almacenamiento del dispositivo."); }
   };
   const toggleFavorite = async (item: MediaCard) => {
-    const next = !favorites().includes(item.id);
+    const next = !favorites().some(saved => saved.id === item.id);
     try {
       await repository.setFavorite(item, next);
       setFavorites(await repository.getFavorites());
