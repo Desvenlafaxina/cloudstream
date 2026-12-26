@@ -26,12 +26,8 @@ export class DailymotionProvider implements CloudStreamProvider {
   private readonly player = "https://www.dailymotion.com/player/metadata/video";
 
   private async searchVideos(query?: string): Promise<MediaCard[]> {
-    const url = new URL(`${this.api}/videos`);
-    url.searchParams.set("fields", "id,title,thumbnail_360_url");
-    url.searchParams.set("limit", "24");
-    url.searchParams.set("page", "1");
-    if (query) url.searchParams.set("search", query);
-    const result = await json<DailymotionSearchResponse>(url.toString());
+    const params = `fields=id,title,thumbnail_360_url&limit=24&page=1${query ? `&search=${encodeURIComponent(query)}` : ""}`;
+    const result = await json<DailymotionSearchResponse>(`${this.api}/videos?${params}`);
     return (result.list ?? []).filter(video => !!video.id).map(video => ({
       id: video.id!,
       title: video.title || video.id!,
