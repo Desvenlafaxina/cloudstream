@@ -12,7 +12,8 @@
     "@roku-sdk/rsg-ts": "latest",
     "@roku-sdk/components": "latest",
     "@roku-sdk/solid": "latest",
-    "@roku-sdk/tooling": "latest"
+    "@roku-sdk/tooling": "latest",
+    "@roku-sdk/interfaces": "latest"
   },
   "engines": {
     "node": ">=24.0.0"
