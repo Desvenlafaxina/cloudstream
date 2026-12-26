@@ -1,0 +1,20 @@
+{
+  "name": "cloudstream-roku",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rk build",
+    "dev": "rk dev",
+    "type-check": "rk type-check"
+  },
+  "dependencies": {
+    "@roku-sdk/rsg-ts": "latest",
+    "@roku-sdk/components": "latest",
+    "@roku-sdk/solid": "latest",
+    "@roku-sdk/tooling": "latest"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
