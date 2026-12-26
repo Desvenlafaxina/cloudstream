@@ -9,7 +9,7 @@ export class TmdbMovieProvider implements CloudStreamProvider{
 readonly id="tmdb-movies";readonly name="TMDB · Películas";
 constructor(private key:string){if(!key.trim())throw new Error("Falta la clave API de TMDB")}
 private async request(path:string):Promise<MediaCard[]>{const r=await json<Response>(`https://api.themoviedb.org/3/${path}${path.includes("?")?"&":"?"}api_key=${encodeURIComponent(this.key)}&language=es-ES`);return(r.results||[]).map(card)}
-async getHomeRows():Promise<MediaRow[]>{const [trending,popular]=await Promise.all([this.request("trending/movie/week"),this.request("movie/popular")]);return[{id:"tmdb-trending",title:"Películas en tendencia",items:trending},{id:"tmdb-popular",title:"Películas populares",items:popular}]}
+async getHomeRows():Promise<MediaRow[]>{const trending=await this.request("trending/movie/week");return[{id:"tmdb-trending",title:"Películas en tendencia",items:trending}]}
 async search(q:string):Promise<MediaCard[]>{return this.request(`search/movie?query=${encodeURIComponent(q)}`)}
 async getEpisodes(_id:string):Promise<MediaEpisode[]>{return[]}
 async getPlaybackSources(_id:string,_episode?:string):Promise<PlaybackSource[]>{return[]}
