@@ -7,6 +7,8 @@ export interface PlayerScreenProps {
   title: string;
   onState?: (state: string) => void;
   onError?: (message: string) => void;
+  onPosition?: (seconds: number) => void;
+  onDuration?: (seconds: number) => void;
 }
 
 function languageCode(language?: string): string {
@@ -50,10 +52,13 @@ export function PlayerScreen(props: PlayerScreenProps) {
       <video
         width={1920}
         height={1080}
+        enableUI={true}
         enableTrickPlay={true}
         notificationInterval={5}
         onState={(state: string) => props.onState?.(state)}
         onErrorMsg={(message: string) => props.onError?.(message)}
+        onPosition={(seconds: number) => props.onPosition?.(seconds)}
+        onDuration={(seconds: number) => props.onDuration?.(seconds)}
         content={
           <VideoContentNode
             title={props.title}
