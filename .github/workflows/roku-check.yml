@@ -29,3 +29,14 @@ jobs:
         run: pnpm type-check
       - name: Build Roku package
         run: pnpm build
+      - name: Create sideload ZIP
+        run: |
+          cd dist-build/pkg-dir
+          zip -qr ../cloudstream-roku-sideload.zip .
+      - name: Upload sideload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudstream-roku-sideload
+          path: roku/dist-build/cloudstream-roku-sideload.zip
+          if-no-files-found: error
+          retention-days: 14
