@@ -61,7 +61,7 @@ A push to the configured branch runs GitHub Actions, which type-checks/builds th
 
 ## Remaining limitations
 
-- Favorites, persistent settings and watch history are not wired to Roku storage.
+- Favorites and recent watch history use Roku's persistent registry; playback position and full preference controls remain future work.
 - Posters are represented in catalog data; a polished poster-grid UI and full remote-focus/navigation pass remain.
 - Metadata providers do not provide video playback. Authorized playback integrations must be supplied separately.
 - Physical installation, remote navigation, subtitles, codecs and real playback still require testing on the JVC TV.
