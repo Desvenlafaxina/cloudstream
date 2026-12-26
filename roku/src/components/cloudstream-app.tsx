@@ -9,6 +9,7 @@ import { HttpJsonProvider } from "../services/http-json-provider";
 import { ProviderRegistry } from "../services/provider-registry";
 import { PlaybackSession } from "../services/playback-session";
 import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
+import type { MediaRow } from "../domain/provider";
 import { PlayerScreen } from "./player-screen";
 
 const CloudStreamAppDescriptor = {
@@ -32,7 +33,7 @@ const CloudStreamApp: AnchorNodeImplementation<
   typeof CloudStreamAppDescriptor
 > = () => {
   const [activeSection, setActiveSection] = createSignal("Inicio");
-  const [rows, setRows] = createSignal<Awaited<ReturnType<ProviderRegistry["getHomeRows"]>>>([]);
+  const [rows, setRows] = createSignal<MediaRow[]>([]);
   const [selectedMedia, setSelectedMedia] = createSignal<MediaCard | undefined>();
   const [episodes, setEpisodes] = createSignal<MediaEpisode[]>([]);
   const [sources, setSources] = createSignal<PlaybackSource[]>([]);
@@ -148,10 +149,10 @@ const CloudStreamApp: AnchorNodeImplementation<
         <group width={1920} height={1080}>
           <label color="0xFFFFFFFF" translation={[90, 48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92, 124]} text="ROKU EDITION" width={350} height={32} />
-          <buttonGroupPlaceholder />
           <group translation={[90, 190]}>
-            {sections.map(section => (
+            {sections.map((section, index) => (
               <button
+                translation={[index * 230, 0]}
                 text={section}
                 onButtonSelected={() => {
                   setActiveSection(section);
@@ -167,19 +168,21 @@ const CloudStreamApp: AnchorNodeImplementation<
             <group translation={[90, 300]}>
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70} />
               <label color="0xBDBDC7FF" text={selectedMedia()!.overview ?? "Sin descripción disponible."} width={1600} height={90} />
-              {episodes().map(episode => (
+              {episodes().map((episode, index) => (
                 <button
+                  translation={[index * 360, 130]}
                   text={episode.title}
                   onButtonSelected={() => void loadEpisodeSources(episode)}
                 />
               ))}
-              {sources().map(source => (
+              {sources().map((source, index) => (
                 <button
+                  translation={[index * 360, 230]}
                   text={source.label}
                   onButtonSelected={() => startPlayback(source)}
                 />
               ))}
-              <button text="Atrás al catálogo" onButtonSelected={() => {
+              <button translation={[0, 330]} text="Atrás al catálogo" onButtonSelected={() => {
                 setSelectedMedia(undefined);
                 setEpisodes([]);
                 setSources([]);
@@ -190,11 +193,12 @@ const CloudStreamApp: AnchorNodeImplementation<
             <group translation={[90, 300]}>
               <label color="0xFFFFFFFF" text={activeSection()} width={1500} height={66} />
               <label color="0xBDBDC7FF" text={busy() ? "Cargando..." : message()} width={1600} height={75} />
-              {rows().map(row => (
-                <group>
+              {rows().map((row, rowIndex) => (
+                <group translation={[0, rowIndex * 190]}>
                   <label color="0xFFFFFFFF" text={row.title} width={1500} height={58} />
-                  {row.items.map(item => (
+                  {row.items.map((item, itemIndex) => (
                     <button
+                      translation={[itemIndex * 310, 65]}
                       text={item.title}
                       onButtonSelected={() => void openMedia(item)}
                     />
