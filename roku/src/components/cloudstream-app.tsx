@@ -1,4 +1,5 @@
 import { createSignal } from "@roku-sdk/solid";
+import { VoiceTextEditBox } from "@roku-sdk/components";
 import {
   defineAnchorNode,
   type AnchorNodeImplementation,
@@ -41,6 +42,8 @@ const CloudStreamApp: AnchorNodeImplementation<
   const [message, setMessage] = createSignal("Conecta un proveedor Roku en src/config/providers.json.");
   const [busy, setBusy] = createSignal(false);
   const [playbackState, setPlaybackState] = createSignal("idle");
+  const [searchQuery, setSearchQuery] = createSignal("");
+  const [searchResults, setSearchResults] = createSignal<MediaCard[]>([]);
 
   const loadHome = async () => {
     setBusy(true);
@@ -103,6 +106,24 @@ const CloudStreamApp: AnchorNodeImplementation<
     }
   };
 
+  const runSearch = async () => {
+    if (!searchQuery().trim()) {
+      setMessage("Escribe el título que quieres buscar.");
+      return;
+    }
+    setBusy(true);
+    setMessage("Buscando en los proveedores configurados...");
+    try {
+      const result = await registry.search(searchQuery());
+      setSearchResults(result);
+      setMessage(result.length ? "" : "No se encontraron resultados.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const startPlayback = (source: PlaybackSource) => {
     playback.load(source);
     if (playback.state.status === "error") {
@@ -157,7 +178,7 @@ const CloudStreamApp: AnchorNodeImplementation<
                 onButtonSelected={() => {
                   setActiveSection(section);
                   if (section === "Inicio") void loadHome();
-                  else if (section === "Buscar") setMessage("La búsqueda se activa al configurar un proveedor JSON compatible.");
+                  else if (section === "Buscar") { setSearchResults([]); setMessage("Escribe un título y pulsa Buscar."); }
                   else if (section === "Favoritos") setMessage("Los favoritos aparecerán al conectar el almacenamiento Roku.");
                   else setMessage("Ajustes: idioma español · subtítulos del sistema Roku.");
                 }}
@@ -189,9 +210,38 @@ const CloudStreamApp: AnchorNodeImplementation<
                 setMessage("");
               }} />
             </group>
+          ) : activeSection() === "Buscar" ? (
+            <group translation={[90, 300]}>
+              <label color="0xFFFFFFFF" text="Buscar contenido" width={1500} height={66} />
+              <VoiceTextEditBox
+                translation={[0, 90]}
+                text={searchQuery()}
+                hintText="Escribe el nombre de una película o serie"
+                maxTextLength={100}
+                voiceEnabled={false}
+                voiceTextBoxWidth={1050}
+                onText={setSearchQuery}
+              />
+              <button translation={[1100, 90]} text="Buscar" onButtonSelected={() => void runSearch()} />
+              <label translation={[0, 170]} color="0xBDBDC7FF" text={busy() ? "Buscando..." : message()} width={1600} height={70} />
+              {searchResults().map((item, index) => (
+                <button translation={[index * 340, 270]} text={item.title} onButtonSelected={() => void openMedia(item)} />
+              ))}
+            </group>
+          ) : activeSection() === "Favoritos" ? (
+            <group translation={[90, 300]}>
+              <label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66} />
+              <label color="0xBDBDC7FF" text="El almacenamiento persistente de Roku se integrará en la siguiente fase." width={1600} height={80} />
+            </group>
+          ) : activeSection() === "Ajustes" ? (
+            <group translation={[90, 300]}>
+              <label color="0xFFFFFFFF" text="Ajustes" width={1500} height={66} />
+              <label color="0xBDBDC7FF" text="Idioma: Español · Subtítulos: configuración del sistema Roku · Reproducción: nativa." width={1600} height={80} />
+              <label color="0x85858FFF" translation={[0, 100]} text={`Proveedores conectados: ${registry.list().length}`} width={1000} height={45} />
+            </group>
           ) : (
             <group translation={[90, 300]}>
-              <label color="0xFFFFFFFF" text={activeSection()} width={1500} height={66} />
+              <label color="0xFFFFFFFF" text="Inicio" width={1500} height={66} />
               <label color="0xBDBDC7FF" text={busy() ? "Cargando..." : message()} width={1600} height={75} />
               {rows().map((row, rowIndex) => (
                 <group translation={[0, rowIndex * 190]}>
