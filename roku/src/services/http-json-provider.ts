@@ -1,4 +1,4 @@
-import type { CloudStreamProvider, MediaRow } from "../domain/provider";
+import type { CloudStreamProvider, MediaRow, RokuAbortSignal } from "../domain/provider";
 import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 
 export interface JsonProviderEndpoints {
@@ -104,30 +104,31 @@ function source(value: unknown): PlaybackSource {
 export class HttpJsonProvider implements CloudStreamProvider {
   readonly id: string;
   readonly name: string;
-  private readonly baseUrl: URL;
+  private readonly baseUrl: string;
   private readonly timeoutMs: number;
 
   constructor(private readonly config: JsonProviderConfig) {
     this.id = config.id;
     this.name = config.name;
-    this.baseUrl = new URL(config.baseUrl);
-    if (this.baseUrl.protocol !== "https:" && this.baseUrl.protocol !== "http:") {
+    if (!/^https?:\/\/[^/]+/i.test(config.baseUrl)) {
       throw new Error("Provider base URL must use HTTP or HTTPS.");
     }
+    this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     this.timeoutMs = config.timeoutMs ?? 12000;
   }
 
-  private async request(path: string, query?: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
-    const url = new URL(path, this.baseUrl);
-    if (url.origin !== this.baseUrl.origin) throw new Error("Provider endpoint must stay on its configured origin.");
-    for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
+  private async request(path: string, query?: Record<string, string>, signal?: RokuAbortSignal): Promise<unknown> {
+    if (/^https?:\/\//i.test(path) || path.startsWith("//")) throw new Error("Provider endpoint must be a relative path.");
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    const queryString = Object.entries(query ?? {}).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join("&");
+    const url = `${this.baseUrl}${cleanPath}${queryString ? `${cleanPath.includes("?") ? "&" : "?"}${queryString}` : ""}`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     const abort = () => controller.abort();
     signal?.addEventListener("abort", abort, { once: true });
     try {
-      const response = await fetch(url.toString(), {
+      const response = await fetch(url, {
         method: "GET",
         headers: { Accept: "application/json", ...this.config.headers },
         signal: controller.signal,
@@ -140,7 +141,7 @@ export class HttpJsonProvider implements CloudStreamProvider {
     }
   }
 
-  async getHomeRows(signal?: AbortSignal): Promise<MediaRow[]> {
+  async getHomeRows(signal?: RokuAbortSignal): Promise<MediaRow[]> {
     return array(await this.request(this.config.endpoints.home, undefined, signal), "home rows")
       .map(raw => {
         const row = record(raw, "home row");
