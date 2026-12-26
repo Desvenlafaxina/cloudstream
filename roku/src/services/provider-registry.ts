@@ -1,4 +1,4 @@
-import type { CloudStreamProvider, MediaRow } from "../domain/provider";
+import type { CloudStreamProvider, MediaRow, RokuAbortSignal } from "../domain/provider";
 import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 
 /**
@@ -28,7 +28,7 @@ export class ProviderRegistry {
     return [...this.providers.values()].map(({ id, name }) => ({ id, name }));
   }
 
-  async getHomeRows(signal?: AbortSignal): Promise<MediaRow[]> {
+  async getHomeRows(signal?: RokuAbortSignal): Promise<MediaRow[]> {
     const results = await Promise.all(
       [...this.providers.values()].map(async provider => {
         try { return await provider.getHomeRows(signal); }
@@ -41,7 +41,7 @@ export class ProviderRegistry {
     return results.flat();
   }
 
-  async search(query: string, signal?: AbortSignal): Promise<MediaCard[]> {
+  async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {
     const normalized = query.trim();
     if (!normalized) return [];
     const results = await Promise.all(
@@ -56,7 +56,7 @@ export class ProviderRegistry {
     return results.flat();
   }
 
-  async getEpisodes(mediaId: string, signal?: AbortSignal): Promise<MediaEpisode[]> {
+  async getEpisodes(mediaId: string, signal?: RokuAbortSignal): Promise<MediaEpisode[]> {
     const results = await Promise.all(
       [...this.providers.values()].map(provider => provider.getEpisodes(mediaId, signal).catch(() => [])),
     );
@@ -66,7 +66,7 @@ export class ProviderRegistry {
   async getPlaybackSources(
     mediaId: string,
     episodeId?: string,
-    signal?: AbortSignal,
+    signal?: RokuAbortSignal,
   ): Promise<PlaybackSource[]> {
     const results = await Promise.all(
       [...this.providers.values()].map(provider =>
