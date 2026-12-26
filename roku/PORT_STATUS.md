@@ -2,6 +2,7 @@
 
 ## Implemented in this branch
 - RSG 2.0 TypeScript anchor-node bootstrap.
+- Remote-first navigation shell with Home, Search, Favorites and Settings sections.
 - Roku-specific media, episode, route and provider contracts.
 - Provider registry with per-provider error isolation.
 - Stream-format detection and source validation.
