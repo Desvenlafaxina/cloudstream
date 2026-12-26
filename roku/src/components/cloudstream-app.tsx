@@ -7,7 +7,6 @@ import {
 import providerConfigs from "../config/providers.json";
 import type { JsonProviderConfig } from "../services/http-json-provider";
 import { HttpJsonProvider } from "../services/http-json-provider";
-import { InternetArchiveProvider } from "../services/internet-archive-provider";
 import { DailymotionProvider } from "../services/dailymotion-provider";
 import { ProviderRegistry } from "../services/provider-registry";
 import { PlaybackSession } from "../services/playback-session";
@@ -23,7 +22,6 @@ const CloudStreamAppDescriptor = {
 };
 
 const registry = new ProviderRegistry();
-registry.register(new InternetArchiveProvider());
 registry.register(new DailymotionProvider());
 for (const config of providerConfigs as JsonProviderConfig[]) {
   try {
@@ -43,7 +41,7 @@ const CloudStreamApp: AnchorNodeImplementation<
   const [episodes, setEpisodes] = createSignal<MediaEpisode[]>([]);
   const [sources, setSources] = createSignal<PlaybackSource[]>([]);
   const [playing, setPlaying] = createSignal<PlaybackSource | undefined>();
-  const [message, setMessage] = createSignal("Proveedores disponibles: Internet Archive y Dailymotion.");
+  const [message, setMessage] = createSignal("Proveedor secundario disponible: Dailymotion. Configura proveedores autorizados para completar el catálogo.");
   const [busy, setBusy] = createSignal(false);
   const [playbackState, setPlaybackState] = createSignal("idle");
   const [searchQuery, setSearchQuery] = createSignal("");
