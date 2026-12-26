@@ -222,6 +222,7 @@ const CloudStreamApp: AnchorNodeImplementation<
               <VoiceTextEditBox
                 translation={[0, 90]}
                 text={searchQuery()}
+                active={true}
                 hintText="Escribe el nombre de una película o serie"
                 maxTextLength={100}
                 voiceEnabled={false}
