@@ -1,0 +1,34 @@
+name: Roku RSG 2.0 checks
+
+on:
+  push:
+    paths:
+      - "roku/**"
+      - ".github/workflows/roku-check.yml"
+  pull_request:
+    paths:
+      - "roku/**"
+      - ".github/workflows/roku-check.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: roku
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: roku/pnpm-lock.yaml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Type check
+        run: pnpm type-check
+      - name: Build Roku package
+        run: pnpm build
