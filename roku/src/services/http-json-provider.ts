@@ -153,16 +153,16 @@ export class HttpJsonProvider implements CloudStreamProvider {
       });
   }
 
-  async search(query: string, signal?: AbortSignal): Promise<MediaCard[]> {
+  async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {
     return array(await this.request(this.config.endpoints.search, { q: query }, signal), "search results")
       .map(item => ({ ...media(item), providerId: this.id }));
   }
 
-  async getEpisodes(mediaId: string, signal?: AbortSignal): Promise<MediaEpisode[]> {
+  async getEpisodes(mediaId: string, signal?: RokuAbortSignal): Promise<MediaEpisode[]> {
     return array(await this.request(this.config.endpoints.episodes, { mediaId }, signal), "episodes").map(episode);
   }
 
-  async getPlaybackSources(mediaId: string, episodeId?: string, signal?: AbortSignal): Promise<PlaybackSource[]> {
+  async getPlaybackSources(mediaId: string, episodeId?: string, signal?: RokuAbortSignal): Promise<PlaybackSource[]> {
     const query: Record<string, string> = { mediaId };
     if (episodeId) query.episodeId = episodeId;
     return array(await this.request(this.config.endpoints.sources, query, signal), "playback sources").map(source);
