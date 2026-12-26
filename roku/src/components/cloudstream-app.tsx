@@ -1,5 +1,5 @@
 import { createSignal } from "@roku-sdk/solid";
-import { VoiceTextEditBox } from "@roku-sdk/components";
+import { VoiceTextEditBox, ButtonRow } from "@roku-sdk/components";
 import { defineAnchorNode, type AnchorNodeImplementation } from "@roku-sdk/rsg-ts";
 import providerConfigs from "../config/providers.json";
 import catalogConfig from "../config/catalog.json";
@@ -144,7 +144,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
           <group translation={[90,190]}>
-            <buttonGroup buttons={sections} onButtonSelected={(index:number)=>{
+            <ButtonRow gainFocus={true} buttons={sections} onButtonSelected={(index:number)=>{
               const section=sections[index];
               setActiveSection(section);
               setSelectedMedia(undefined);
@@ -197,19 +197,19 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
           ) : (
             <group translation={[90,285]}>
-              <buttonGroup buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
+              <ButtonRow gainFocus={true} buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
               <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1600} height={54}/>
-              {visibleRows().slice(0,3).map((row,rowIndex)=>(
-                <group translation={[0,125+rowIndex*285]}>
+              {visibleRows().slice(0,2).map((row,rowIndex)=>(
+                <group translation={[0,125+rowIndex*300]}>
                   <label color="0xFFFFFFFF" text={row.title} width={1500} height={52}/>
                   {row.items.slice(0,5).map((item,itemIndex)=>(
-                    <group translation={[itemIndex*340,58]}>
-                      <rectangle color="0x25252EFF" width={190} height={230}/>
-                      <poster width={190} height={230} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
+                    <group translation={[itemIndex*260,58]}>
+                      <rectangle color="0x25252EFF" width={160} height={200}/>
+                      <poster width={160} height={200} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
                     </group>
                   ))}
-                  <group translation={[0,238]}>
-                    <buttonGroup buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
+                  <group translation={[0,205]}>
+                    <ButtonRow gainFocus={rowIndex===0} itemSpacing={28} buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
                   </group>
                 </group>
               ))}
