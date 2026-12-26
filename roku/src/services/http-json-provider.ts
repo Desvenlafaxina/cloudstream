@@ -117,7 +117,7 @@ export class HttpJsonProvider implements CloudStreamProvider {
     this.timeoutMs = config.timeoutMs ?? 12000;
   }
 
-  private async request(path: string, query?: Record<string, string>, signal?: RokuAbortSignal): Promise<unknown> {
+  private async request(path: string, query?: Record<string, string>): Promise<unknown> {
     if (/^https?:\/\//i.test(path) || path.startsWith("//")) throw new Error("Provider endpoint must be a relative path.");
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
     const queryString = Object.entries(query ?? {}).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join("&");
@@ -125,8 +125,6 @@ export class HttpJsonProvider implements CloudStreamProvider {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
-    const abort = () => controller.abort();
-    signal?.addEventListener("abort", abort, { once: true });
     try {
       const response = await fetch(url, {
         method: "GET",
@@ -137,12 +135,11 @@ export class HttpJsonProvider implements CloudStreamProvider {
       return await response.json();
     } finally {
       clearTimeout(timeout);
-      signal?.removeEventListener("abort", abort);
     }
   }
 
   async getHomeRows(signal?: RokuAbortSignal): Promise<MediaRow[]> {
-    return array(await this.request(this.config.endpoints.home, undefined, signal), "home rows")
+    return array(await this.request(this.config.endpoints.home), "home rows")
       .map(raw => {
         const row = record(raw, "home row");
         return {
@@ -154,17 +151,17 @@ export class HttpJsonProvider implements CloudStreamProvider {
   }
 
   async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {
-    return array(await this.request(this.config.endpoints.search, { q: query }, signal), "search results")
+    return array(await this.request(this.config.endpoints.search, { q: query }), "search results")
       .map(item => ({ ...media(item), providerId: this.id }));
   }
 
   async getEpisodes(mediaId: string, signal?: RokuAbortSignal): Promise<MediaEpisode[]> {
-    return array(await this.request(this.config.endpoints.episodes, { mediaId }, signal), "episodes").map(episode);
+    return array(await this.request(this.config.endpoints.episodes, { mediaId }), "episodes").map(episode);
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string, signal?: RokuAbortSignal): Promise<PlaybackSource[]> {
     const query: Record<string, string> = { mediaId };
     if (episodeId) query.episodeId = episodeId;
-    return array(await this.request(this.config.endpoints.sources, query, signal), "playback sources").map(source);
+    return array(await this.request(this.config.endpoints.sources, query), "playback sources").map(source);
   }
 }
