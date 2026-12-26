@@ -10,6 +10,7 @@ export type CloudStreamMediaType =
 export interface MediaCard {
   id: string;
   title: string;
+  providerId?: string;
   posterUrl?: string;
   backdropUrl?: string;
   overview?: string;
