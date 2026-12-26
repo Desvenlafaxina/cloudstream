@@ -1,4 +1,5 @@
 import type { AbortSignal as RokuAbortSignal } from "@roku-sdk/interfaces";
+export type { RokuAbortSignal };
 import type { MediaCard, MediaEpisode, PlaybackSource } from "./media";
 
 /**
