@@ -4,7 +4,8 @@
     "jsx": "preserve",
     "jsxImportSource": "@roku-sdk/solid",
     "resolveJsonModule": true,
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "rootDir": "."
   },
   "include": [
     "src/**/*",
