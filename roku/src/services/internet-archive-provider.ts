@@ -1,0 +1,121 @@
+import type { CloudStreamProvider, MediaRow } from "../domain/provider";
+import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
+
+type Json = Record<string, unknown>;
+interface ArchiveSearchItem { identifier?: string; title?: string; mediatype?: string }
+interface ArchiveFile {
+  name?: string; format?: string; title?: string; original?: string;
+  size?: string | number; length?: string | number; height?: number;
+}
+interface ArchiveMetadata {
+  metadata?: { identifier?: string; title?: string; description?: string; mediatype?: string; date?: string };
+  files?: ArchiveFile[];
+  server?: string;
+  dir?: string;
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`Internet Archive respondió HTTP ${response.status}`);
+  return await response.json() as T;
+}
+
+function playable(file: ArchiveFile): boolean {
+  const format = (file.format ?? "").toLowerCase();
+  const name = (file.name ?? "").toLowerCase();
+  return (format.includes("mpeg4") || format.includes("h.264") ||
+    format.includes("matroska") || /\.(mp4|m4v|mov|mkv)$/.test(name)) &&
+    Number(file.length ?? 0) >= 10;
+}
+
+function mime(file: ArchiveFile): string | undefined {
+  const name = (file.name ?? "").toLowerCase();
+  if (/\.(mp4|m4v|mov)$/.test(name)) return "video/mp4";
+  if (name.endsWith(".mkv") || (file.format ?? "").toLowerCase().includes("matroska")) return "video/x-matroska";
+  return undefined;
+}
+
+function card(item: ArchiveSearchItem): MediaCard | undefined {
+  if (!item.identifier) return undefined;
+  return {
+    id: item.identifier,
+    title: item.title || item.identifier,
+    posterUrl: `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
+    overview: "Contenido del catálogo público de Internet Archive. Revisa los derechos y condiciones del elemento.",
+    type: "movie",
+    year: undefined,
+  };
+}
+
+/** Native Roku adapter for Internet Archive's public Advanced Search and metadata APIs. */
+export class InternetArchiveProvider implements CloudStreamProvider {
+  readonly id = "internet-archive";
+  readonly name = "Internet Archive";
+  private readonly base = "https://archive.org";
+
+  private async searchPage(query: string, page: number): Promise<MediaCard[]> {
+    const url = new URL(`${this.base}/advancedsearch.php`);
+    url.searchParams.set("q", query);
+    url.searchParams.append("fl[]", "identifier");
+    url.searchParams.append("fl[]", "title");
+    url.searchParams.append("fl[]", "mediatype");
+    url.searchParams.set("rows", "24");
+    url.searchParams.set("page", String(page));
+    url.searchParams.set("output", "json");
+    const result = await getJson<{ response?: { docs?: ArchiveSearchItem[] } }>(url.toString());
+    return (result.response?.docs ?? []).map(card).filter((item): item is MediaCard => !!item)
+      .map(item => ({ ...item, providerId: this.id }));
+  }
+
+  async getHomeRows(): Promise<MediaRow[]> {
+    const items = await this.searchPage("mediatype:movies", 1);
+    return [{ id: "archive-featured", title: "Internet Archive · Películas", items }];
+  }
+
+  async search(query: string): Promise<MediaCard[]> {
+    return this.searchPage(`mediatype:movies AND (${query})`, 1);
+  }
+
+  private async metadata(identifier: string): Promise<ArchiveMetadata> {
+    return getJson<ArchiveMetadata>(`${this.base}/metadata/${encodeURIComponent(identifier)}`);
+  }
+
+  async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
+    const data = await this.metadata(mediaId);
+    const files = (data.files ?? []).filter(playable);
+    const unique = new Map<string, ArchiveFile>();
+    for (const file of files) {
+      const key = file.original || file.name || "";
+      if (key && !unique.has(key)) unique.set(key, file);
+    }
+    if (unique.size <= 1) return [];
+    return [...unique.entries()].map(([id, file], index) => ({
+      id,
+      title: file.title || file.name || `Archivo ${index + 1}`,
+      episode: index + 1,
+      durationMs: typeof file.length === "number" ? file.length * 1000 : undefined,
+    }));
+  }
+
+  async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    const data = await this.metadata(mediaId);
+    if (!data.server || !data.dir) throw new Error("Internet Archive no devolvió la ubicación de sus archivos.");
+    let files = (data.files ?? []).filter(playable);
+    if (episodeId) files = files.filter(file => (file.original || file.name) === episodeId);
+    if (!episodeId && files.length > 1) {
+      const preferred = files.filter(file => !file.original || file.original === file.name);
+      if (preferred.length) files = preferred;
+    }
+    return files.slice(0, 8).map((file, index) => {
+      const filename = file.name ?? "";
+      const url = `https://${data.server}${data.dir}/${filename.split("/").map(encodeURIComponent).join("/")}`;
+      const label = file.height ? `${file.height}p` : file.format || `Fuente ${index + 1}`;
+      return {
+        id: `${mediaId}:${filename}`,
+        label,
+        url,
+        mimeType: mime(file),
+      };
+    });
+  }
+}
