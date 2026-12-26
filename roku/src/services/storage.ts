@@ -89,11 +89,10 @@ export class AppRepository {
   async setFavorite(item: MediaCard, favorite: boolean): Promise<void> {
     const favorites = (await this.getFavorites()).filter(saved => saved.id !== item.id);
     if (favorite) favorites.unshift({
-      id: item.id, title: item.title, providerId: item.providerId, type: item.type,
-      posterUrl: item.posterUrl, overview: item.overview, year: item.year, rating: item.rating,
-      language: item.language, genres: item.genres,
+      id: item.id, title: item.title.slice(0, 100), providerId: item.providerId, type: item.type,
+      year: item.year, rating: item.rating,
     });
-    await this.storage.set("favorites", favorites.slice(0, 40));
+    await this.storage.set("favorites", favorites.slice(0, 20));
   }
 
   async getHistory(): Promise<MediaCard[]> {
@@ -107,6 +106,6 @@ export class AppRepository {
       posterUrl: item.posterUrl, overview: item.overview, year: item.year, rating: item.rating,
       language: item.language, genres: item.genres,
     });
-    await this.storage.set("watch-history", history.slice(0, 25));
+    await this.storage.set("watch-history", history.slice(0, 15));
   }
 }
