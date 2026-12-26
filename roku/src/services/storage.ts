@@ -3,6 +3,7 @@
  * Keep payloads small: Roku's per-app registry is limited to roughly 32 KB.
  */
 import { getRegistry } from "@roku-sdk/runtime/registry";
+import type { MediaCard } from "../domain/media";
 
 export interface KeyValueStorage {
   get<T>(key: string): Promise<T | undefined>;
@@ -81,24 +82,31 @@ export class AppRepository {
     await this.storage.set("watch-progress", next.slice(-30));
   }
 
-  async getFavorites(): Promise<string[]> {
-    return (await this.storage.get<string[]>("favorites")) ?? [];
+  async getFavorites(): Promise<MediaCard[]> {
+    return (await this.storage.get<MediaCard[]>("favorites")) ?? [];
   }
 
-  async setFavorite(mediaId: string, favorite: boolean): Promise<void> {
-    const favorites = new Set(await this.getFavorites());
-    if (favorite) favorites.add(mediaId);
-    else favorites.delete(mediaId);
-    await this.storage.set("favorites", [...favorites].slice(-150));
+  async setFavorite(item: MediaCard, favorite: boolean): Promise<void> {
+    const favorites = (await this.getFavorites()).filter(saved => saved.id !== item.id);
+    if (favorite) favorites.unshift({
+      id: item.id, title: item.title, providerId: item.providerId, type: item.type,
+      posterUrl: item.posterUrl, overview: item.overview, year: item.year, rating: item.rating,
+      language: item.language, genres: item.genres,
+    });
+    await this.storage.set("favorites", favorites.slice(0, 40));
   }
 
-  async getHistory(): Promise<string[]> {
-    return (await this.storage.get<string[]>("watch-history")) ?? [];
+  async getHistory(): Promise<MediaCard[]> {
+    return (await this.storage.get<MediaCard[]>("watch-history")) ?? [];
   }
 
-  async addHistory(mediaId: string): Promise<void> {
-    const history = (await this.getHistory()).filter(id => id !== mediaId);
-    history.unshift(mediaId);
-    await this.storage.set("watch-history", history.slice(0, 30));
+  async addHistory(item: MediaCard): Promise<void> {
+    const history = (await this.getHistory()).filter(saved => saved.id !== item.id);
+    history.unshift({
+      id: item.id, title: item.title, providerId: item.providerId, type: item.type,
+      posterUrl: item.posterUrl, overview: item.overview, year: item.year, rating: item.rating,
+      language: item.language, genres: item.genres,
+    });
+    await this.storage.set("watch-history", history.slice(0, 25));
   }
 }
