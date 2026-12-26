@@ -93,7 +93,7 @@ export class InternetArchiveProvider implements CloudStreamProvider {
       id,
       title: file.title || file.name || `Archivo ${index + 1}`,
       episode: index + 1,
-      durationMs: typeof file.length === "number" ? file.length * 1000 : undefined,
+      durationMs: lengthSeconds(file.length) * 1000 || undefined,
     }));
   }
 
