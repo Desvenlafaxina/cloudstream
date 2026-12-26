@@ -3,6 +3,13 @@ import {
   defineAnchorNode,
   type AnchorNodeImplementation,
 } from "@roku-sdk/rsg-ts";
+import providerConfigs from "../config/providers.json";
+import type { JsonProviderConfig } from "../services/http-json-provider";
+import { HttpJsonProvider } from "../services/http-json-provider";
+import { ProviderRegistry } from "../services/provider-registry";
+import { PlaybackSession } from "../services/playback-session";
+import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
+import { PlayerScreen } from "./player-screen";
 
 const CloudStreamAppDescriptor = {
   componentName: "CloudStreamApp",
@@ -11,95 +18,196 @@ const CloudStreamAppDescriptor = {
   outputFields: {},
 };
 
-const sections = [
-  "Inicio",
-  "Buscar",
-  "Favoritos",
-  "Ajustes",
-] as const;
-
-const descriptions = [
-  "Explora el catálogo de tus proveedores compatibles.",
-  "La búsqueda estará disponible cuando se conecte un proveedor Roku.",
-  "Tus películas y series guardadas aparecerán aquí.",
-  "Configura idioma, subtítulos y reproducción.",
-] as const;
+const registry = new ProviderRegistry();
+for (const config of providerConfigs as JsonProviderConfig[]) {
+  try {
+    registry.register(new HttpJsonProvider(config));
+  } catch (error) {
+    console.warn("CloudStream provider configuration rejected", error);
+  }
+}
+const playback = new PlaybackSession();
 
 const CloudStreamApp: AnchorNodeImplementation<
   typeof CloudStreamAppDescriptor
 > = () => {
-  const [activeSection, setActiveSection] = createSignal(0);
+  const [activeSection, setActiveSection] = createSignal("Inicio");
+  const [rows, setRows] = createSignal<Awaited<ReturnType<ProviderRegistry["getHomeRows"]>>>([]);
+  const [selectedMedia, setSelectedMedia] = createSignal<MediaCard | undefined>();
+  const [episodes, setEpisodes] = createSignal<MediaEpisode[]>([]);
+  const [sources, setSources] = createSignal<PlaybackSource[]>([]);
+  const [playing, setPlaying] = createSignal<PlaybackSource | undefined>();
+  const [message, setMessage] = createSignal("Conecta un proveedor Roku en src/config/providers.json.");
+  const [busy, setBusy] = createSignal(false);
+  const [playbackState, setPlaybackState] = createSignal("idle");
 
+  const loadHome = async () => {
+    setBusy(true);
+    setMessage("Cargando catálogo...");
+    try {
+      const result = await registry.getHomeRows();
+      setRows(result);
+      setMessage(result.length ? "" : "No hay proveedores configurados o no devolvieron contenido.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openMedia = async (item: MediaCard) => {
+    setSelectedMedia(item);
+    setEpisodes([]);
+    setSources([]);
+    setPlaying(undefined);
+    setBusy(true);
+    setMessage("Cargando información...");
+    const provider = item.providerId ? registry.get(item.providerId) : undefined;
+    if (!provider) {
+      setMessage("No se encontró el proveedor que entregó este título.");
+      setBusy(false);
+      return;
+    }
+    try {
+      const [episodeList, sourceList] = await Promise.all([
+        provider.getEpisodes(item.id).catch(() => []),
+        provider.getPlaybackSources(item.id).catch(() => []),
+      ]);
+      setEpisodes(episodeList);
+      setSources(sourceList);
+      setMessage(episodeList.length ? "Selecciona un episodio." :
+        sourceList.length ? "Selecciona una fuente para reproducir." :
+        "El proveedor no devolvió episodios ni fuentes.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo abrir el título.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadEpisodeSources = async (episode: MediaEpisode) => {
+    const item = selectedMedia();
+    const provider = item?.providerId ? registry.get(item.providerId) : undefined;
+    if (!item || !provider) return;
+    setBusy(true);
+    setMessage("Buscando fuentes...");
+    try {
+      const result = await provider.getPlaybackSources(item.id, episode.id);
+      setSources(result);
+      setMessage(result.length ? "Selecciona una fuente." : "No hay fuentes para este episodio.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudieron cargar las fuentes.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startPlayback = (source: PlaybackSource) => {
+    playback.load(source);
+    if (playback.state.status === "error") {
+      setMessage(playback.state.error ?? "Fuente no compatible.");
+      return;
+    }
+    setPlaying(source);
+    setPlaybackState("loading");
+    setMessage("");
+  };
+
+  void loadHome();
+
+  const sections = ["Inicio", "Buscar", "Favoritos", "Ajustes"];
   return (
     <group width={1920} height={1080}>
       <rectangle color="0x101014FF" width={1920} height={1080} />
-      <rectangle color="0x17171EFF" width={1920} height={1080} />
-      <label
-        color="0xFFFFFFFF"
-        translation={[92, 54]}
-        text="CloudStream"
-        width={650}
-        height={84}
-      />
-      <label
-        color="0xA7A7B4FF"
-        translation={[95, 139]}
-        text="ROKU EDITION"
-        width={360}
-        height={34}
-      />
-      <rectangle
-        color="0x34343FFF"
-        translation={[92, 208]}
-        width={1736}
-        height={2}
-      />
-      <buttonGroup
-        buttons={[...sections]}
-        translation={[100, 280]}
-        itemSpacing={22}
-        onButtonFocused={(index: number) => setActiveSection(index)}
-        onButtonSelected={(index: number) => setActiveSection(index)}
-      />
-      <rectangle
-        color="0x24242DFF"
-        translation={[620, 250]}
-        width={1160}
-        height={650}
-      />
-      <label
-        color="0xFFFFFFFF"
-        translation={[700, 320]}
-        text={sections[activeSection()]}
-        width={950}
-        height={86}
-      />
-      <label
-        color="0xC2C2CCFF"
-        translation={[700, 430]}
-        text={descriptions[activeSection()]}
-        width={950}
-        height={110}
-      />
-      <label
-        color="0x8D8D99FF"
-        translation={[700, 790]}
-        text="Base Roku OS 16 · RSG 2.0"
-        width={800}
-        height={44}
-      />
-      <label
-        color="0x85858FFF"
-        translation={[95, 1000]}
-        text="Usa las flechas y OK del control remoto para navegar."
-        width={1000}
-        height={42}
-      />
+      {playing() ? (
+        <group width={1920} height={1080}>
+          {PlayerScreen({
+            source: playing()!,
+            title: selectedMedia()?.title ?? "CloudStream",
+            onState: state => {
+              playback.onNativeState(state);
+              setPlaybackState(state);
+            },
+            onError: error => {
+              playback.onNativeError(error);
+              setPlaybackState("error");
+              setMessage(error);
+            },
+          })}
+          <button
+            text="Volver"
+            translation={[80, 60]}
+            onButtonSelected={() => {
+              setPlaying(undefined);
+              playback.reset();
+              setPlaybackState("idle");
+            }}
+          />
+        </group>
+      ) : (
+        <group width={1920} height={1080}>
+          <label color="0xFFFFFFFF" translation={[90, 48]} text="CloudStream" width={600} height={76} />
+          <label color="0x9D9DA8FF" translation={[92, 124]} text="ROKU EDITION" width={350} height={32} />
+          <buttonGroupPlaceholder />
+          <group translation={[90, 190]}>
+            {sections.map(section => (
+              <button
+                text={section}
+                onButtonSelected={() => {
+                  setActiveSection(section);
+                  if (section === "Inicio") void loadHome();
+                  else if (section === "Buscar") setMessage("La búsqueda se activa al configurar un proveedor JSON compatible.");
+                  else if (section === "Favoritos") setMessage("Los favoritos aparecerán al conectar el almacenamiento Roku.");
+                  else setMessage("Ajustes: idioma español · subtítulos del sistema Roku.");
+                }}
+              />
+            ))}
+          </group>
+          {selectedMedia() ? (
+            <group translation={[90, 300]}>
+              <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70} />
+              <label color="0xBDBDC7FF" text={selectedMedia()!.overview ?? "Sin descripción disponible."} width={1600} height={90} />
+              {episodes().map(episode => (
+                <button
+                  text={episode.title}
+                  onButtonSelected={() => void loadEpisodeSources(episode)}
+                />
+              ))}
+              {sources().map(source => (
+                <button
+                  text={source.label}
+                  onButtonSelected={() => startPlayback(source)}
+                />
+              ))}
+              <button text="Atrás al catálogo" onButtonSelected={() => {
+                setSelectedMedia(undefined);
+                setEpisodes([]);
+                setSources([]);
+                setMessage("");
+              }} />
+            </group>
+          ) : (
+            <group translation={[90, 300]}>
+              <label color="0xFFFFFFFF" text={activeSection()} width={1500} height={66} />
+              <label color="0xBDBDC7FF" text={busy() ? "Cargando..." : message()} width={1600} height={75} />
+              {rows().map(row => (
+                <group>
+                  <label color="0xFFFFFFFF" text={row.title} width={1500} height={58} />
+                  {row.items.map(item => (
+                    <button
+                      text={item.title}
+                      onButtonSelected={() => void openMedia(item)}
+                    />
+                  ))}
+                </group>
+              ))}
+            </group>
+          )}
+          <label color="0x85858FFF" translation={[90, 1010]} text={`Estado del reproductor: ${playbackState()}`} width={1000} height={36} />
+        </group>
+      )}
     </group>
   );
 };
 
-export default defineAnchorNode(
-  CloudStreamAppDescriptor,
-  CloudStreamApp,
-);
+export default defineAnchorNode(CloudStreamAppDescriptor, CloudStreamApp);
