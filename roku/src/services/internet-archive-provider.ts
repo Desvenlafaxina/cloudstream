@@ -20,14 +20,25 @@ async function getJson<T>(url: string): Promise<T> {
   return await response.json() as T;
 }
 
+function lengthSeconds(value?: string | number): number {
+  if (typeof value === "number") return value;
+  if (!value) return 0;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return numeric;
+  const parts = value.split(":").map(part => Number(part));
+  if (parts.some(part => !Number.isFinite(part))) return 0;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return 0;
+}
+
 function playable(file: ArchiveFile): boolean {
   const format = (file.format ?? "").toLowerCase();
   const name = (file.name ?? "").toLowerCase();
   return (format.includes("mpeg4") || format.includes("h.264") ||
-    format.includes("matroska") || /\.(mp4|m4v|mov|mkv)$/.test(name)) &&
-    Number(file.length ?? 0) >= 10;
+    format.includes("matroska") || /\\.(mp4|m4v|mov|mkv)$/.test(name)) &&
+    lengthSeconds(file.length) >= 10;
 }
-
 function mime(file: ArchiveFile): string | undefined {
   const name = (file.name ?? "").toLowerCase();
   if (/\.(mp4|m4v|mov)$/.test(name)) return "video/mp4";
