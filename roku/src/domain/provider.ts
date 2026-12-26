@@ -1,6 +1,5 @@
+import type { AbortSignal as RokuAbortSignal } from "@roku-sdk/interfaces";
 import type { MediaCard, MediaEpisode, PlaybackSource } from "./media";
-
-export type RokuRokuAbortSignal = RokuAbortSignal;
 
 /**
  * Roku provider boundary. Android CloudStream extensions (.cs3/DEX) cannot
