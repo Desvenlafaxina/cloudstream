@@ -14,10 +14,10 @@
 - Artifact `cloudstream-roku-sideload` was created for that earlier commit. It does not contain the newer catalog changes yet.
 
 ## Not complete / not verified
-- The new catalog-provider changes have not yet passed CI.
-- TMDB movies remain disabled until a key is added to `src/config/catalog.json`.
+- Catalog and persistent-storage changes must pass a fresh CI build before a sideload ZIP is considered ready.
+- TMDB movie metadata is configured through `src/config/catalog.json`; the key is client-side and visible in the package.
 - TVmaze/Kitsu/TMDB provide metadata and episode listings, not video streams. Playback requires a separate authorized source provider.
-- Favorites, persistent settings and watch history are not wired to Roku storage.
+- Favorites and recent watch history are now wired to the RSG 2.0 device registry; storage is limited to small records (Roku registry limit ~32 KB).
 - Poster-grid presentation and full remote-focus navigation still need refinement.
 - No physical TV installation, playback, subtitle or codec test has been completed. The user will perform the TV test.
 - Android `.cs3`/DEX plugins cannot run on Roku; providers must be ported individually. Only authorized sources can be integrated.
