@@ -1,16 +1,41 @@
 # CloudStream Roku
 
-Roku-native port foundation for the CloudStream v4.9.1 project. This is a separate Roku channel under `roku/`; the Android application remains unchanged.
+Roku-native port foundation for CloudStream v4.9.1. This is a separate Roku channel under `roku/`; the Android application remains unchanged.
 
 ## Target and toolchain
 
 - Device target: JVC LT-55KB765, Roku OS 16.0 (reported hardware ID LD94X)
 - RSG 2.0 TypeScript SDK
-- Node.js 24+
-- pnpm 11
-- Roku developer mode enabled; device and development computer on the same network
+- Node.js 24+, pnpm 11
 
-Roku setup: https://developer.roku.com/dev/docs/rsg-sdk-standing-docs-getting-started-first-app
+## Catalog providers
+
+The home screen now has category filters for All, Movies, Series and Anime.
+
+- **TVmaze**: public series metadata, search and episode lists. It does not provide video streams.
+- **Kitsu**: public anime metadata, search and episode lists. It does not provide video streams.
+- **TMDB**: Spanish-language movie metadata, trending/popular rows and search. Requires a personal TMDB v3 API key.
+- **Dailymotion**: secondary public-video catalog; a playable source is offered only when its player metadata endpoint returns a Roku-compatible stream.
+- **Custom JSON API**: optional integration for a service you own or are authorized to use, configured in `src/config/providers.json`.
+
+### Enable the movie catalog
+
+1. Create a TMDB account and request a v3 API key through TMDB's developer settings.
+2. Put the key in `src/config/catalog.json`:
+   ```json
+   {
+     "tmdbApiKey": "YOUR_TMDB_V3_API_KEY"
+   }
+   ```
+3. Rebuild the Roku package. The key is included in the client app, so use a read-only key and do not treat it as a secret.
+
+TVmaze and Kitsu metadata catalogs do not need a key. If TMDB is not configured, the Movies filter will be empty.
+
+## Playback and rights
+
+The movie, TVmaze and Kitsu integrations are **metadata catalogs**, not streaming providers. They show titles, descriptions, posters, years, ratings, categories and episode lists; they do not resolve copyrighted video streams. Playback requires a separate provider/API that is authorized to supply the actual stream. Dailymotion may return a playable public video, but it is not a complete film/series/anime streaming catalog.
+
+Do not add scrapers for sites that distribute copyrighted works without authorization. The Roku app does not execute Android CloudStream `.cs3`/DEX extensions; providers must be ported individually to Roku.
 
 ## Development
 
@@ -20,38 +45,24 @@ From this directory:
 corepack enable
 corepack prepare pnpm@11 --activate
 pnpm install
-pnpm type-check
 pnpm build
 ```
 
-To deploy to a Roku device, configure the device credentials/IP using the official `rk` tooling and run `pnpm dev`.
+A push to the configured branch runs GitHub Actions, which type-checks/builds the Roku package and uploads `cloudstream-roku-sideload` as a workflow artifact. To install, use Roku Developer Mode and the web installer on the same network; USB only stores/transfers the ZIP and does not install it directly.
 
 ## Implemented
 
-- RSG 2.0 TypeScript anchor-node entry point.
-- Remote-first main menu (Home, Search, Favorites, Settings).
-- Platform-neutral media and episode models.
-- Provider contract, registry, and configurable HTTP JSON adapter.
-- Native Internet Archive and Dailymotion provider adapters for catalog/search/source resolution.
-- Home catalog and search results wired to configured providers.
-- Title details, episode selection, and source selection wired to provider responses.
-- HTTP(S) stream validation and format detection for Roku Video's documented HLS, MP4, DASH, ISM and MKV formats.
-- Native Roku Video-node playback component with trick-play, HTTP headers, and sidecar subtitle tracks.
-- Repository contract for preferences, favorites and watch progress.
-- Port status and unverified work tracked in [PORT_STATUS.md](./PORT_STATUS.md).
+- RSG 2.0 TypeScript anchor-node entry point and native Roku Video player.
+- Home/Search/Favorites/Settings navigation and category filters.
+- Public catalog adapters for TMDB movies (key required), TVmaze series and Kitsu anime.
+- Search across registered providers, metadata details and episode lists.
+- Dailymotion secondary public-video adapter and configurable authorized JSON API adapter.
+- Roku-native HLS/MP4 playback path, HTTP headers and sidecar subtitle metadata.
 
-## Important limitations
+## Remaining limitations
 
-This is not an APK conversion. Android Views/Compose, Media3/ExoPlayer, Android storage and Android DEX/`.cs3` extensions cannot execute on Roku. Every provider must be ported to the Roku provider interface. The storage contract still needs a concrete Roku registry adapter. The original CloudStream screens have not yet been reproduced pixel-for-pixel.
-
-The Roku Video node only supports formats/codecs and DRM combinations supported by the device firmware. The player maps provider HTTP headers to Roku content metadata and registers sidecar SRT/TTML/DFXP subtitle tracks. DRM support still requires per-provider and device testing. Internet Archive rights vary by item; verify its license/rights statement. Dailymotion videos remain subject to uploader rights and Dailymotion's terms.
-
-## Configure an authorized provider
-
-Edit `src/config/providers.json` and add one or more `JsonProviderConfig` objects. The configured API must return the response shapes described in `src/services/http-json-provider.ts` and `src/services/provider-config.example.json`. The base URL should end in `/`. Never commit API keys or private tokens; use a provider service you own or are authorized to access. An empty configuration means the app will correctly show an empty catalog. This adapter does not execute Android CloudStream extensions.
-
-Only connect providers and streams you are authorized to access. Preserve CloudStream's GPL-3.0 notices and source-distribution obligations when distributing a derivative.
-
-## Validation status
-
-No SDK install, type-check, package build, sideload, or physical-TV playback test has been completed from this environment. A GitHub Actions workflow is included to run the SDK checks after dependencies are installed.
+- Favorites, persistent settings and watch history are not wired to Roku storage.
+- Posters are represented in catalog data; a polished poster-grid UI and full remote-focus/navigation pass remain.
+- Metadata providers do not provide video playback. Authorized playback integrations must be supplied separately.
+- Physical installation, remote navigation, subtitles, codecs and real playback still require testing on the JVC TV.
+- This is not a pixel-perfect Android CloudStream reproduction.
