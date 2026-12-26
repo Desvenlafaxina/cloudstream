@@ -49,20 +49,11 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const [playbackState, setPlaybackState] = createSignal("idle");
   const [searchQuery, setSearchQuery] = createSignal("");
   const [searchResults, setSearchResults] = createSignal<MediaCard[]>([]);
-  const [favorites, setFavorites] = createSignal<string[]>([]);
-  const [history, setHistory] = createSignal<string[]>([]);
+  const [favorites, setFavorites] = createSignal<MediaCard[]>([]);
+  const [history, setHistory] = createSignal<MediaCard[]>([]);
   const [storageReady, setStorageReady] = createSignal(false);
-  const favoriteItems = () => {
-    const ids = new Set(favorites());
-    const all = [...rows().flatMap(row => row.items), ...searchResults()];
-    const unique = new Map(all.map(item => [item.id, item]));
-    return [...unique.values()].filter(item => ids.has(item.id));
-  };
-  const historyItems = () => {
-    const all = [...rows().flatMap(row => row.items), ...searchResults()];
-    const unique = new Map(all.map(item => [item.id, item]));
-    return history().map(id => unique.get(id)).filter((item): item is MediaCard => !!item);
-  };
+  const favoriteItems = () => favorites();
+  const historyItems = () => history();
   const refreshSavedData = async () => {
     try {
       const [savedFavorites, savedHistory] = await Promise.all([repository.getFavorites(), repository.getHistory()]);
@@ -72,7 +63,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const toggleFavorite = async (item: MediaCard) => {
     const next = !favorites().includes(item.id);
     try {
-      await repository.setFavorite(item.id, next);
+      await repository.setFavorite(item, next);
       setFavorites(await repository.getFavorites());
       setMessage(next ? "Añadido a favoritos." : "Eliminado de favoritos.");
     } catch { setMessage("No se pudo guardar el favorito en el dispositivo."); }
@@ -91,7 +82,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   })).filter(row => row.items.length > 0);
   const openMedia = async (item: MediaCard) => {
     setSelectedMedia(item); setEpisodes([]); setSources([]); setPlaying(undefined);
-    try { await repository.addHistory(item.id); setHistory(await repository.getHistory()); } catch (error) { console.warn("Could not save watch history", error); }
+    try { await repository.addHistory(item); setHistory(await repository.getHistory()); } catch (error) { console.warn("Could not save watch history", error); }
     setBusy(true); setMessage("Cargando información...");
     const provider = item.providerId ? registry.get(item.providerId) : undefined;
     if (!provider) { setMessage("No se encontró el proveedor de este título."); setBusy(false); return; }
@@ -166,7 +157,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
               <label color="0xBDBDC7FF" text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
               <label color="0xBDBDC7FF" translation={[0,52]} text={selectedMedia()!.overview??"Sin descripción disponible."} width={1600} height={100}/>
-              <button translation={[0,112]} text={favorites().includes(selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
+              <button translation={[0,112]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
               {episodes().slice(0,8).map((episode,index)=><button translation={[(index%4)*390,235+Math.floor(index/4)*80]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>)}
               {sources().map((source,index)=><button translation={[(index%4)*390,415+Math.floor(index/4)*75]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>)}
               <label color="0xBDBDC7FF" translation={[0,570]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
