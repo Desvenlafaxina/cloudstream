@@ -14,6 +14,7 @@ import { PlaybackSession } from "../services/playback-session";
 import type { MediaCard, MediaEpisode, PlaybackSource, CloudStreamMediaType } from "../domain/media";
 import type { MediaRow } from "../domain/provider";
 import { PlayerScreen } from "./player-screen";
+import { AppRepository, RokuRegistryStorage } from "../services/storage";
 
 const CloudStreamAppDescriptor = { componentName: "CloudStreamApp", extends: "Group" as const, inputFields: {}, outputFields: {} };
 const registry = new ProviderRegistry();
@@ -30,6 +31,7 @@ for (const config of providerConfigs as JsonProviderConfig[]) {
   catch (error) { console.warn("CloudStream provider configuration rejected", error); }
 }
 const playback = new PlaybackSession();
+const repository = new AppRepository(new RokuRegistryStorage());
 const categories: Array<{ label: string; type?: CloudStreamMediaType }> = [
   { label: "Todo" }, { label: "Películas", type: "movie" },
   { label: "Series", type: "series" }, { label: "Anime", type: "anime" },
@@ -47,6 +49,34 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const [playbackState, setPlaybackState] = createSignal("idle");
   const [searchQuery, setSearchQuery] = createSignal("");
   const [searchResults, setSearchResults] = createSignal<MediaCard[]>([]);
+  const [favorites, setFavorites] = createSignal<string[]>([]);
+  const [history, setHistory] = createSignal<string[]>([]);
+  const [storageReady, setStorageReady] = createSignal(false);
+  const favoriteItems = () => {
+    const ids = new Set(favorites());
+    const all = [...rows().flatMap(row => row.items), ...searchResults()];
+    const unique = new Map(all.map(item => [item.id, item]));
+    return [...unique.values()].filter(item => ids.has(item.id));
+  };
+  const historyItems = () => {
+    const all = [...rows().flatMap(row => row.items), ...searchResults()];
+    const unique = new Map(all.map(item => [item.id, item]));
+    return history().map(id => unique.get(id)).filter((item): item is MediaCard => !!item);
+  };
+  const refreshSavedData = async () => {
+    try {
+      const [savedFavorites, savedHistory] = await Promise.all([repository.getFavorites(), repository.getHistory()]);
+      setFavorites(savedFavorites); setHistory(savedHistory); setStorageReady(true);
+    } catch (error) { console.warn("Roku registry unavailable", error); setMessage("No se pudo acceder al almacenamiento del dispositivo."); }
+  };
+  const toggleFavorite = async (item: MediaCard) => {
+    const next = !favorites().includes(item.id);
+    try {
+      await repository.setFavorite(item.id, next);
+      setFavorites(await repository.getFavorites());
+      setMessage(next ? "Añadido a favoritos." : "Eliminado de favoritos.");
+    } catch { setMessage("No se pudo guardar el favorito en el dispositivo."); }
+  };
   const loadHome = async () => {
     setBusy(true); setMessage("Cargando catálogo...");
     try {
@@ -61,6 +91,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   })).filter(row => row.items.length > 0);
   const openMedia = async (item: MediaCard) => {
     setSelectedMedia(item); setEpisodes([]); setSources([]); setPlaying(undefined);
+    try { await repository.addHistory(item.id); setHistory(await repository.getHistory()); } catch (error) { console.warn("Could not save watch history", error); }
     setBusy(true); setMessage("Cargando información...");
     const provider = item.providerId ? registry.get(item.providerId) : undefined;
     if (!provider) { setMessage("No se encontró el proveedor de este título."); setBusy(false); return; }
@@ -101,7 +132,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     setPlaying(source); setPlaybackState("loading"); setMessage("");
   };
   void loadHome();
-  const sections = ["Inicio", "Buscar", "Favoritos", "Ajustes"];
+  void refreshSavedData();
+  const sections = ["Inicio", "Buscar", "Favoritos", "Historial", "Ajustes"];
   return (
     <group>
       <rectangle color="0x101014FF" width={1920} height={1080} />
@@ -124,7 +156,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               setActiveSection(section);
               if(section==="Inicio")void loadHome();
               else if(section==="Buscar"){setSearchResults([]);setMessage("Busca películas, series o anime.");}
-              else if(section==="Favoritos")setMessage("Los favoritos se habilitarán al integrar almacenamiento persistente.");
+              else if(section==="Favoritos")setMessage(storageReady()?"Tus títulos guardados.":"Cargando favoritos...");
+              else if(section==="Historial")setMessage(storageReady()?"Tus títulos vistos recientemente.":"Cargando historial...");
               else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
             }}/>)}
           </group>
@@ -133,10 +166,11 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
               <label color="0xBDBDC7FF" text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
               <label color="0xBDBDC7FF" translation={[0,52]} text={selectedMedia()!.overview??"Sin descripción disponible."} width={1600} height={100}/>
-              {episodes().slice(0,8).map((episode,index)=><button translation={[(index%4)*390,170+Math.floor(index/4)*80]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>)}
-              {sources().map((source,index)=><button translation={[(index%4)*390,350+Math.floor(index/4)*75]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>)}
-              <label color="0xBDBDC7FF" translation={[0,520]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
-              <button translation={[0,620]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
+              <button translation={[0,112]} text={favorites().includes(selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
+              {episodes().slice(0,8).map((episode,index)=><button translation={[(index%4)*390,235+Math.floor(index/4)*80]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>)}
+              {sources().map((source,index)=><button translation={[(index%4)*390,415+Math.floor(index/4)*75]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>)}
+              <label color="0xBDBDC7FF" translation={[0,570]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
+              <button translation={[0,670]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
             </group>
           ) : activeSection()==="Buscar" ? (
             <group translation={[90,300]}>
@@ -147,7 +181,19 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               {searchResults().slice(0,12).map((item,index)=><button translation={[(index%4)*390,260+Math.floor(index/4)*90]} text={item.title} onButtonSelected={()=>void openMedia(item)}/>)}
             </group>
           ) : activeSection()==="Favoritos" ? (
-            <group translation={[90,300]}><label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66}/><label color="0xBDBDC7FF" text="La persistencia de favoritos aún no está implementada." width={1600} height={80}/></group>
+            <group translation={[90,300]}>
+              <label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66}/>
+              <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${favoriteItems().length} títulos guardados`:"Cargando almacenamiento..."} width={1500} height={50}/>
+              {favoriteItems().slice(0,15).map((item,index)=><button translation={[(index%4)*390,140+Math.floor(index/4)*90]} text={item.title} onButtonSelected={()=>void openMedia(item)}/>)}
+              {storageReady()&&favoriteItems().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Aún no tienes favoritos. Abre una ficha y pulsa Añadir a favoritos." width={1500} height={70}/>:null}
+            </group>
+          ) : activeSection()==="Historial" ? (
+            <group translation={[90,300]}>
+              <label color="0xFFFFFFFF" text="Vistos recientemente" width={1500} height={66}/>
+              <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${history().length} títulos en el historial`:"Cargando historial..."} width={1500} height={50}/>
+              {historyItems().slice(0,15).map((item,index)=><button translation={[(index%4)*390,140+Math.floor(index/4)*90]} text={item.title} onButtonSelected={()=>void openMedia(item)}/>)}
+              {storageReady()&&history().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Todavía no has abierto ningún título." width={1500} height={70}/>:null}
+            </group>
           ) : activeSection()==="Ajustes" ? (
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Ajustes" width={1500} height={66}/>
