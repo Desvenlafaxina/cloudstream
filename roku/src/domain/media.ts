@@ -33,6 +33,7 @@ export interface PlaybackSource {
   url: string;
   mimeType?: string;
   subtitles?: SubtitleTrack[];
+  /** Optional HTTP headers passed to Roku Video content metadata. */
   headers?: Record<string, string>;
 }
 
