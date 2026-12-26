@@ -144,12 +144,17 @@ export class HttpJsonProvider implements CloudStreamProvider {
     return array(await this.request(this.config.endpoints.home, undefined, signal), "home rows")
       .map(raw => {
         const row = record(raw, "home row");
-        return { id: string(row.id), title: string(row.title), items: array(row.items, "row items").map(media) };
+        return {
+          id: string(row.id),
+          title: string(row.title),
+          items: array(row.items, "row items").map(item => ({ ...media(item), providerId: this.id })),
+        };
       });
   }
 
   async search(query: string, signal?: AbortSignal): Promise<MediaCard[]> {
-    return array(await this.request(this.config.endpoints.search, { q: query }, signal), "search results").map(media);
+    return array(await this.request(this.config.endpoints.search, { q: query }, signal), "search results")
+      .map(item => ({ ...media(item), providerId: this.id }));
   }
 
   async getEpisodes(mediaId: string, signal?: AbortSignal): Promise<MediaEpisode[]> {
