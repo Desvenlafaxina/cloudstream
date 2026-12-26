@@ -31,8 +31,7 @@ To deploy to a Roku device, configure the device credentials/IP using the offici
 - RSG 2.0 TypeScript anchor-node entry point.
 - Remote-first main menu (Home, Search, Favorites, Settings).
 - Platform-neutral media and episode models.
-- Provider contract, registry, and configurable HTTP JSON adapter.
-- Home catalog and search results wired to configured providers.
+- Provider contract, registry, and configurable HTTP JSON adapter.\n- Native Internet Archive and Dailymotion provider adapters for catalog/search/source resolution.\n- Home catalog and search results wired to configured providers.
 - Title details, episode selection, and source selection wired to provider responses.
 - HTTP(S) stream validation and format detection for Roku Video's documented HLS, MP4, DASH, ISM and MKV formats.
 - Native Roku Video-node playback component with trick-play, HTTP headers, and sidecar subtitle tracks.
