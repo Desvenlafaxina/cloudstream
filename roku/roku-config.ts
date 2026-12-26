@@ -11,8 +11,7 @@ const config: RokuConfig = {
       minor_version: 1,
       build_version: 0
     }
-  },
-  staticAssetsDir: "./pkg"
+  }
 };
 
 export default config;
