@@ -4,10 +4,8 @@
 - RSG 2.0 TypeScript anchor-node bootstrap and remote-first top-level navigation.
 - Roku-specific media, episode, route and provider contracts.
 - Provider registry with per-provider error isolation.
-- Configurable HTTP JSON provider adapter for authorized APIs.
-- Stream-format detection and source validation.
-- Roku Video-node playback surface with native trick-play UI.
-- Sidecar subtitle track mapping and per-source HTTP headers through Roku content metadata.
+- Configurable HTTP JSON provider adapter for authorized APIs.\n- Home catalog, search, title details, episode and source selection wired to provider responses.\n- Stream-format detection and source validation.
+- Roku Video-node playback surface with native trick-play UI, per-source HTTP headers and sidecar subtitle tracks.\n- Sidecar subtitle track mapping and per-source HTTP headers through Roku content metadata.
 - Playback session state machine.
 - Persistence repository contract for preferences, favorites and watch progress.
 - GitHub Actions validation workflow.
