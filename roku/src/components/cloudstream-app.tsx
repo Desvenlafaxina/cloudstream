@@ -1,5 +1,4 @@
 import { createSignal } from "@roku-sdk/solid";
-import { ButtonGroup } from "@roku-sdk/components";
 import {
   defineAnchorNode,
   type AnchorNodeImplementation,
