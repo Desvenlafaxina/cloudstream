@@ -42,8 +42,5 @@ export function validatePlaybackSource(source: PlaybackSource): string[] {
   if (!inferStreamFormat(source)) {
     errors.push("No se pudo identificar un formato compatible de reproducción.");
   }
-  if (source.headers && Object.keys(source.headers).length > 0) {
-    errors.push("Las cabeceras personalizadas requieren una adaptación específica al reproductor Roku.");
-  }
   return errors;
 }
