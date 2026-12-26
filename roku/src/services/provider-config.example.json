@@ -1,0 +1,16 @@
+{
+  "note": "Example schema only. Replace with an API you own or are authorized to use; no provider is bundled.",
+  "id": "my-catalog",
+  "name": "Mi catálogo",
+  "baseUrl": "https://media.example.org/api/",
+  "endpoints": {
+    "home": "home",
+    "search": "search",
+    "episodes": "episodes",
+    "sources": "sources"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "timeoutMs": 12000
+}
