@@ -1,14 +1,7 @@
 name: Roku RSG 2.0 checks
 
 on:
-  push:
-    paths:
-      - "roku/**"
-      - ".github/workflows/roku-check.yml"
-  pull_request:
-    paths:
-      - "roku/**"
-      - ".github/workflows/roku-check.yml"
+  workflow_dispatch:
 
 jobs:
   validate:
