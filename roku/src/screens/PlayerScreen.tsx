@@ -72,6 +72,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
           <NativePlayerScreen
             source={source}
             title={props.item.title}
+            posterUrl={props.item.posterUrl}
             initialPosition={resumePosition()}
             onState={(state: string) => {
               if (state === "buffering") armWatchdog();
