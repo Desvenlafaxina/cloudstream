@@ -152,7 +152,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const initialize = async () => {
     try {
       const savedIds = await deviceStorage.get<string[]>("installed-provider-ids");
-      const installed = savedIds ?? providerCatalog.map(provider => provider.id);
+      const installed = savedIds && savedIds.length > 0 ? savedIds : providerCatalog.map(provider => provider.id);
       for (const id of installed) {
         try {
           const factory = providerFactories[id];
