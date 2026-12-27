@@ -14,7 +14,7 @@ function toTitle(item: MediaCard, index: number): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
   return {
     ...item,
-    subtitle: [kind, item.year ? String(item.year) : "", item.providerId ?? ""].filter(Boolean).join(" · "),
+    subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
     accent: accents[index % accents.length],
     rowTitle: "Resultados de búsqueda",
   };
