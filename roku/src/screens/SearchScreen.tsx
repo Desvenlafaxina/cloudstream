@@ -37,9 +37,9 @@ export function SearchScreen(props: {
   const [count, setCount] = createSignal(0);
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
-    numCols: 100,
-    cellSize: [220, 330],
-    cellSpacing: [30, 30],
+    numCols: SEARCH_COLUMNS,
+    cellSize: [196, 286],
+    cellSpacing: [22, 24],
     translation: [0, 290],
     width: 1370,
     height: 680,
