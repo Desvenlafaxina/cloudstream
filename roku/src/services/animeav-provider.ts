@@ -101,22 +101,21 @@ function nearbyValue(html: string, anchorIndex: number, pattern: RegExp): string
 function parseCards(html: string): MediaCard[] {
   const results: MediaCard[] = [];
   const seen = new Set<string>();
-  const links = /<a\b([^>]*?href\s*=\s*(?:"([^"]*\/media\/[^"]*)"|'([^']*\/media\/[^']*)'|([^\s>]*\/media\/[^\s>]*))[^>]*)>([\s\S]*?)<\/a>/gi;
+  const links = /<a[^>]*href=["'][^"']*[/]media[/][^"']*["'][^>]*>[^]*?<[/]a>/gi;
 
   for (const match of html.matchAll(links)) {
     const tag = match[0].slice(0, match[0].indexOf(">") + 1);
-    const href = match[2] ?? match[3] ?? match[4];
-    const url = absoluteUrl(href);
+    const url = absoluteUrl(attribute(tag, "href"));
     if (!url || !url.includes("/media/") || seen.has(url)) continue;
 
-    const anchorText = cleanText(match[5] ?? "");
-    const nearbyHeading = nearbyValue(html, match.index ?? 0, /<h[1-4]\b[^>]*>[\s\S]*?<\/h[1-4]>/i);
-    const headingText = nearbyHeading ? cleanText(nearbyHeading.replace(/^<h[1-4]\b[^>]*>/i, "").replace(/<\/h[1-4]>$/i, "")) : "";
+    const anchorText = cleanText(match[0].slice(match[0].indexOf(">") + 1).replace(/<[/]a>$/i, ""));
+    const nearbyHeading = nearbyValue(html, match.index ?? 0, /<h[1-4][^>]*>[^]*?<[/]h[1-4]>/i);
+    const headingText = nearbyHeading ? cleanText(nearbyHeading.replace(/^<h[1-4][^>]*>/i, "").replace(/<[/]h[1-4]>$/i, "")) : "";
     const title = (headingText || cleanText(attribute(tag, "title") ?? "") || anchorText)
-      .replace(/^ver\s+/i, "").replace(/\s+/g, " ").trim();
+      .replace(/^ver +/i, "").replace(/ +/g, " ").trim();
     if (!title) continue;
 
-    const imageTag = nearbyValue(html, match.index ?? 0, /<img\b[^>]*>/i) ?? "";
+    const imageTag = nearbyValue(html, match.index ?? 0, /<img[^>]*>/i) ?? "";
     const posterUrl = absoluteUrl(
       attribute(imageTag, "src") ??
       attribute(imageTag, "data-src") ??
@@ -126,7 +125,7 @@ function parseCards(html: string): MediaCard[] {
 
     seen.add(url);
     results.push({
-      id: `animeav:${encodeURIComponent(url)}`,
+      id: "animeav:" + encodeURIComponent(url),
       providerId: "animeav",
       title,
       posterUrl,
