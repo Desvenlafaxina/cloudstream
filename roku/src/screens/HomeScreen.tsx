@@ -7,6 +7,13 @@ import { catalogProviders, ensureImportedProvidersLoaded } from "../services/cat
 import { PosterCard } from "../components/PosterCard";
 import { FocusActionButton } from "../components/FocusActionButton";
 
+export interface HomeScreenProps {
+  gridFocusId: object;
+  restoreRow: number;
+  restoreColumn: number;
+  onOpen: (item: DemoTitle, row: number, column: number) => void;
+}
+
 const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
 let cachedCatalogRows: DemoTitle[][] | null = null;
 let cachedProviderKey: string | null = null;
