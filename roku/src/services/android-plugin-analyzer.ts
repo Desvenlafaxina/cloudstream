@@ -40,6 +40,33 @@ const apiPatterns: Array<[string, RegExp]> = [
   ["jsoup", /org\/jsoup\//],
   ["kotlinx.coroutines", /kotlinx\/coroutines/],
 ];
+function validateZipExpansion(bytes: Uint8Array): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const min = Math.max(0, bytes.length - 65557);
+  let end = -1;
+  for (let i = bytes.length - 22; i >= min; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) throw new Error("No se encontró el directorio central ZIP.");
+  const entries = view.getUint16(end + 10, true);
+  const directorySize = view.getUint32(end + 12, true);
+  let offset = view.getUint32(end + 16, true);
+  if (entries > 2000 || offset + directorySize > bytes.length)
+    throw new Error("El índice ZIP supera los límites admitidos.");
+  let expanded = 0;
+  for (let i = 0; i < entries; i++) {
+    if (offset + 46 > bytes.length || view.getUint32(offset, true) !== 0x02014b50)
+      throw new Error("Directorio central ZIP inválido.");
+    const uncompressed = view.getUint32(offset + 24, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    if (uncompressed === 0xffffffff) throw new Error("ZIP64 todavía no está admitido para el análisis.");
+    expanded += uncompressed;
+    if (expanded > MAX_UNPACKED_BYTES) throw new Error("El contenido expandido supera el límite de seguridad de 48 MB.");
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+}
 function bytesToText(bytes: Uint8Array): string {
   // The inspected DEX identifiers and API descriptors are ASCII-compatible.
   // Decode in chunks to avoid argument-count limits on large byte arrays.
@@ -59,6 +86,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   if (buffer.byteLength > MAX_ARCHIVE_BYTES) throw new Error("El plugin supera el límite de 12 MB para el análisis.");
   if (buffer.length < 4 || buffer[0] !== 0x50 || buffer[1] !== 0x4b)
     throw new Error("El archivo no parece un paquete .cs3 ZIP válido.");
+  validateZipExpansion(buffer);
   let entries: Record<string, Uint8Array>;
   try { entries = unzipSync(buffer); }
   catch { throw new Error("El paquete ZIP está dañado o usa una compresión no compatible."); }
