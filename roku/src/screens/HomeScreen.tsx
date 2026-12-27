@@ -20,7 +20,7 @@ export const homeCategoryFocusRegionId = {};
 const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}];
 let cachedProviderKey: string | null = null;
 
-const GRID_COLUMNS = 6;
+const GRID_COLUMNS = 5;
 function makeGridRows(items: DemoTitle[]): DemoTitle[][] {
   const rows: DemoTitle[][] = [];
   for (let i = 0; i < items.length; i += GRID_COLUMNS) rows.push(items.slice(i, i + GRID_COLUMNS));
@@ -50,11 +50,11 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: GRID_COLUMNS,
-    cellSize: [245, 320],
+    cellSize: [260, 320],
     cellSpacing: [22, 24],
     translation: [0, 520],
-    width: 1720,
-    height: 560,
+    width: 1500,
+    height: 450,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
@@ -152,8 +152,8 @@ export function HomeScreen(props: HomeScreenProps) {
 
       {featured() ? (
         <group translation={[0, 92]}>
-          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1720} height={230} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1720} height={300} color="0x12232AEF" effect={<effect borderRadius={28} />} />
+          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={230} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+          <rectangle width={1500} height={300} color="0x12232AEF" effect={<effect borderRadius={28} />} />
           <rectangle width={8} height={300} color="0xA7E8C5FF" effect={<effect borderRadius={4} />} />
           <label translation={[42, 22]} text="RECOMENDADO" color="0x70D8EFFF" width={600} height={28} font="font:SmallBoldSystemFont" />
           <label translation={[42, 58]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
@@ -162,11 +162,11 @@ export function HomeScreen(props: HomeScreenProps) {
           <group translation={[42, 184]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
-          <poster uri={featured()!.posterUrl ?? ""} translation={[1430, 10]} width={220} height={270} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+          <poster uri={featured()!.posterUrl ?? ""} translation={[1240, 10]} width={220} height={270} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : (
         <group translation={[0, 92]}>
-          <rectangle width={1370} height={300} color="0x101D2DFF" effect={<effect borderRadius={22} />} />
+          <rectangle width={1500} height={300} color="0x101D2DFF" effect={<effect borderRadius={22} />} />
           <label translation={[42, 38]} text="TU CATÁLOGO, EN UN SOLO LUGAR" color="0xF4F7FCFF" width={1000} height={52} font="font:LargeBoldSystemFont" />
           <label translation={[42, 104]} text={status()} color="0xAABBD0FF" width={1160} height={70} />
           <group translation={[42, 208]}>
@@ -175,7 +175,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-4, 400]} width={1730} height={92} color="0x12232AFF" effect={<effect borderRadius={22} />} />
+      <rectangle translation={[-4, 400]} width={1500} height={92} color="0x12232AFF" effect={<effect borderRadius={22} />} />
       <label translation={[24, 408]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={homeCategoryFocusRegionId}
