@@ -2,7 +2,7 @@ import { FocusBoundary } from "@roku-sdk/navigation";
 import { Show } from "@roku-sdk/solid";
 import type { AppSection } from "../components/SideMenu";
 import type { DemoTitle } from "../domain/demo-catalog";
-import { HomeScreen } from "./HomeScreen";
+import { HomeScreen, homeCategoryFocusRegionId } from "./HomeScreen";
 import { SearchScreen } from "./SearchScreen";
 import { DetailScreen } from "./DetailScreen";
 import { PlayerScreen } from "./PlayerScreen";
@@ -30,7 +30,7 @@ export function ContentRouter(props: {
   const routedItem = "item" in props.route ? props.route.item : undefined;
   return (
     <group translation={[64, 128]} clippingRect={[0, 0, 1792, 930]}>
-      <FocusBoundary focusId={props.regionId} initialFocus={props.route.name === "Inicio" ? props.gridFocusId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
+      <FocusBoundary focusId={props.regionId} initialFocus={props.route.name === "Inicio" ? homeCategoryFocusRegionId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
         {props.route.name === "Inicio" ? (
           <HomeScreen
             gridFocusId={props.gridFocusId}
