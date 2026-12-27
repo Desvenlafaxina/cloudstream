@@ -28,6 +28,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   };
 }
 
+// Build 188: expanded catalogue layout and category navigation.
 export function HomeScreen(props: HomeScreenProps) {
   const [status, setStatus] = createSignal("Conectando con los catálogos...");
   const [count, setCount] = createSignal(0);
