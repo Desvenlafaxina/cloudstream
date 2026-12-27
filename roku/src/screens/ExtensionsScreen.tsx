@@ -35,6 +35,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   const [busyId, setBusyId] = createSignal("");
   const [inputMode, setInputMode] = createSignal<"roku" | "android" | "analyze">("roku");
   const [importReport, setImportReport] = createSignal<RokuConversionReport | null>(null);
+  const [showNativePorts, setShowNativePorts] = createSignal(false);
   const [pluginAnalysis, setPluginAnalysis] = createSignal<AndroidPluginAnalysis | null>(null);
   const [repoIndex, setRepoIndex] = createSignal(0);
   const [entryPage, setEntryPage] = createSignal(0);
@@ -236,6 +237,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         <group translation={[820, 0]}>
           <FocusActionButton label="ADAM KNIGHT MEGAREPO" width={390} onSelect={() => { void importAdamKnightRepo(); }} />
         </group>
+        <group translation={[1215, 0]}><FocusActionButton label="PORTS NATIVOS" width={250} onSelect={() => { setShowNativePorts(true); setImportReport(null); setPluginAnalysis(null); }} /></group>
       </group>
       <rectangle translation={[0, 190]} width={1320} height={2} color="0x303030FF" />
       <label translation={[0, 210]} text={status()} color="0xD4DCEEFF" width={1300} height={54} />
@@ -315,6 +317,24 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       ) : (
         <label translation={[0, 550]} text="No hay repositorios. Añade un índice Roku compatible." color="0xA0A0A0FF" width={1200} height={42} />
       )}
+      {showNativePorts() ? (
+        <group translation={[0, 0]}>
+          <rectangle width={1400} height={1120} color="0x090B10FF" />
+          <label translation={[30, 24]} text="PROVEEDORES NATIVOS PARA ROKU" color="0xFFFFFFFF" width={1000} height={48} font="font:LargeBoldSystemFont" />
+          <label translation={[30, 78]} text="Los catálogos de metadatos no entregan vídeo por sí solos." color="0xB8C0D0FF" width={1280} height={36} />
+          {catalogProviders.list().map((provider, index) => (
+            <group translation={[30, 140 + index * 112]}>
+              <rectangle width={1320} height={96} color={index % 2 === 0 ? "0x171D28FF" : "0x202633FF"} />
+              <label translation={[20, 12]} text={provider.name} color="0xFFFFFFFF" width={520} height={34} />
+              <label translation={[20, 50]} text={provider.id === "open-media" ? "Películas completas Creative Commons MP4" : provider.id === "internet-archive" ? "Cine MP4 con licencia pública verificada" : provider.id === "invidious-youtube" ? "Vídeos Creative Commons MP4" : provider.id === "dailymotion" ? "Catálogo público de vídeos" : "Metadatos; no entrega archivos de vídeo"} color="0xB8C0D0FF" width={950} height={30} />
+              <label translation={[1040, 32]} text={provider.id === "tmdb-movies" || provider.id === "tmdb-series" || provider.id === "tvmaze" || provider.id === "kitsu" ? "METADATOS" : "PORT ROKU"} color="0x91D6A0FF" width={250} height={30} />
+            </group>
+          ))}
+          <group translation={[30, 1010]}>
+            <FocusActionButton label="VOLVER A EXTENSIONES" width={420} onSelect={() => setShowNativePorts(false)} />
+          </group>
+        </group>
+      ) : null}
       {showKeyboard() && (
         <StandardKeyboardDialog
           title={inputMode() === "android" ? "Importar repositorio CloudStream Android" : inputMode() === "analyze" ? "Analizar plugin .cs3" : "Añadir repositorio Roku"}
