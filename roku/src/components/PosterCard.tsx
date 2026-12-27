@@ -27,7 +27,7 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       translation={[22, 19]}
       width={60}
       height={20}
-      color="0xB9F2D2FF"
+      color="0xFFE0E3FF"
       font="font:SmallBoldSystemFont"
       text={props.item?.type === "anime" ? "ANIME" : props.item?.type === "movie" ? "FILM" : props.item?.type === "series" ? "SERIE" : "PLAY"}
     />
@@ -43,15 +43,15 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       translation={[15, props.height * 0.90]}
       width={props.width - 30}
       height={24}
-      color="0xB7C5D8FF"
+      color="0xD6C3C8FF"
       text={props.item?.subtitle ?? ""}
     />
     <rectangle
       width={props.width}
       height={props.height}
       color="0x00000000"
-      effect={<effect borderRadius={14} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xB9F2D2FF" : "0xFFFFFF24"} />}
+      effect={<effect borderRadius={14} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xFFE0E3FF" : "0xFFFFFF24"} />}
     />
-    {props.focused() ? <rectangle translation={[0, props.height - 5]} width={props.width} height={5} color="0xB9F2D2FF" effect={<effect borderRadius={2} />} /> : null}
+    {props.focused() ? <rectangle translation={[0, props.height - 5]} width={props.width} height={5} color="0xFFE0E3FF" effect={<effect borderRadius={2} />} /> : null}
   </group>
 );
