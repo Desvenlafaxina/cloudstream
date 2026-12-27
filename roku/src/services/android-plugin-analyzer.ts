@@ -13,6 +13,7 @@ export interface AndroidPluginAnalysis {
   packages: string[];
   capabilities: string[];
   androidApis: string[];
+  detectedMethods: string[];
   complexity: "low" | "medium" | "high";
   recommendation: string;
 }
@@ -102,6 +103,55 @@ function extractDexStrings(bytes: Uint8Array): string[] {
   }
   return output;
 }
+/**
+ * Read DEX method_ids and resolve owner/name through type_ids and string_ids.
+ * This is structural metadata only; it does not execute or decompile bytecode.
+ */
+function extractDexMethods(bytes: Uint8Array): string[] {
+  if (bytes.length < 0x70 || bytes[0] !== 0x64 || bytes[1] !== 0x65 || bytes[2] !== 0x78 || bytes[3] !== 0x0a) return [];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fileSize = view.getUint32(32, true);
+  const stringCount = view.getUint32(56, true);
+  const stringOffset = view.getUint32(60, true);
+  const typeCount = view.getUint32(64, true);
+  const typeOffset = view.getUint32(68, true);
+  const methodCount = view.getUint32(88, true);
+  const methodOffset = view.getUint32(92, true);
+  if (fileSize > bytes.length || fileSize < 0x70 ||
+      stringCount > 250000 || stringOffset > fileSize || stringCount * 4 > fileSize - stringOffset ||
+      typeCount > 250000 || typeOffset > fileSize || typeCount * 4 > fileSize - typeOffset ||
+      methodCount > 500000 || methodOffset > fileSize || methodCount * 8 > fileSize - methodOffset)
+    throw new Error("Tablas de métodos DEX fuera de rango.");
+  const strings: string[] = [];
+  for (let i = 0; i < stringCount; i++) {
+    const dataOffset = view.getUint32(stringOffset + i * 4, true);
+    if (dataOffset >= fileSize) { strings.push(""); continue; }
+    let cursor = readUleb128(bytes, dataOffset).next;
+    const start = cursor;
+    while (cursor < fileSize && bytes[cursor] !== 0) cursor++;
+    strings.push(cursor < fileSize ? decodeUtf8(bytes.subarray(start, cursor)) : "");
+  }
+  const typeDescriptors: string[] = [];
+  for (let i = 0; i < typeCount; i++) {
+    const stringIndex = view.getUint32(typeOffset + i * 4, true);
+    typeDescriptors.push(strings[stringIndex] ?? "");
+  }
+  const found = new Set<string>();
+  for (let i = 0; i < methodCount; i++) {
+    const offset = methodOffset + i * 8;
+    const classIndex = view.getUint16(offset, true);
+    const nameIndex = view.getUint32(offset + 4, true);
+    const owner = typeDescriptors[classIndex] ?? "";
+    const name = strings[nameIndex] ?? "";
+    if (!name) continue;
+    if (/search|getMainPage|mainPage|load|loadLinks|loadEpisodes|loadLinks|extract|resolve|subtitle/i.test(name)) {
+      const normalizedOwner = owner.startsWith("L") && owner.endsWith(";")
+        ? owner.slice(1, -1).replace(/\\//g, ".") : owner;
+      found.add((normalizedOwner ? normalizedOwner + "." : "") + name);
+    }
+  }
+  return [...found].slice(0, 100);
+}
 function validateZipExpansion(bytes: Uint8Array): void {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const min = Math.max(0, bytes.length - 65557);
@@ -162,6 +212,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const textParts = names.filter(name => /\.(dex|class|xml|json|properties)$/i.test(name))
     .map(name => bytesToText(entries[name]));
   const dexStrings = dexFiles.flatMap(name => extractDexStrings(entries[name]));
+  const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);
   // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
   const text = [...textParts, ...dexStrings].join("\n");
   const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
@@ -178,5 +229,5 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
       ? "Separar la lógica de catálogo, parseo y red. Sustituir las API Android detectadas por módulos Roku equivalentes."
       : "Requiere un port por módulos. WebView, cookies o dependencias Android deben reemplazarse; no existe conversión binaria directa.";
   const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
-  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, complexity, recommendation };
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, complexity, recommendation };
 }
