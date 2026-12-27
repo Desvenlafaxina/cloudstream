@@ -53,6 +53,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     return stack;
   });
 
+  const route = currentRoute();
+
   return (
     <RootFocusBoundary
       keyEvent={inputs.keyEvent as RemoteKeyEvent | null}
@@ -62,8 +64,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       navigation="horizontal"
       onUnhandledKey={canGoBack() ? { back: onPress(goBack) } : {}}
     >
-      {currentRoute().name === "player" && "item" in currentRoute() ? (
-        <PlayerScreen item={currentRoute().item} onReturn={goBack} initialFocusId={screenFocusId} />
+      {route.name === "player" && "item" in route ? (
+        <PlayerScreen item={route.item} onReturn={goBack} initialFocusId={screenFocusId} />
       ) : (
         <>
           <rectangle color="0x10131DFF" width={1920} height={1080} />
