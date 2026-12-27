@@ -65,6 +65,9 @@ export class InternetArchiveProvider implements CloudStreamProvider {
   readonly id = "internet-archive";
   readonly name = "Internet Archive";
   private readonly base = "https://archive.org";
+  private lookupErrors: string[] = [];
+
+  getLastLookupErrors(): string[] { return [...this.lookupErrors]; }
 
   private async searchPage(query: string, page: number): Promise<MediaCard[]> {
     const params = [
@@ -114,8 +117,14 @@ export class InternetArchiveProvider implements CloudStreamProvider {
 
   async findSourcesForTitle(title: string, year?: number): Promise<PlaybackSource[]> {
     const query = title.trim();
+    this.lookupErrors = [];
     if (!query) return [];
-    const candidates = await this.search(query);
+    let candidates: MediaCard[] = [];
+    try { candidates = await this.search(query); }
+    catch (error) {
+      this.lookupErrors.push(error instanceof Error ? error.message : String(error));
+      return [];
+    }
     const normalize = (value: string) => value.toLowerCase().normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "").replace(/\([^)]*\)/g, " ")
       .replace(/\b(the|a|an|la|el|los|las|un|una)\b/g, " ")
@@ -142,6 +151,8 @@ export class InternetArchiveProvider implements CloudStreamProvider {
           label: `Internet Archive · ${candidate.item.title} · ${source.label}`,
         })));
       } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        this.lookupErrors.push(candidate.item.title + ": " + detail);
         console.warn("Internet Archive candidate skipped", candidate.item.title, error);
       }
       if (results.length >= 4) break;
