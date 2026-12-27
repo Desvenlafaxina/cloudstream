@@ -1,7 +1,12 @@
-export function LibraryScreen(_props: { initialFocusId: object }) {
+import { FocusActionButton } from "../components/FocusActionButton";
+
+export function LibraryScreen(props: { initialFocusId: object; onBack: () => void }) {
   return (
     <group>
-      <label text="MI BIBLIOTECA" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
+      <label text="MI BIBLIOTECA" color="0xF4F7FCFF" width={800} height={58} font="font:LargeBoldSystemFont" />
+      <group translation={[1040, 0]}>
+        <FocusActionButton label="VOLVER AL INICIO" focusId={props.initialFocusId} onSelect={props.onBack} width={300} />
+      </group>
       <label translation={[0, 58]} text="Tu espacio personal dentro de StreamBox." color="0xA4B6B0FF" width={1300} height={34} />
       <group translation={[0, 118]}>
         <rectangle width={1370} height={250} color="0x14252BFF" effect={<effect borderRadius={22} />} />
