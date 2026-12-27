@@ -82,7 +82,11 @@ export class InternetArchiveProvider implements CloudStreamProvider {
   }
 
   async search(query: string): Promise<MediaCard[]> {
+    const escaped = query.replace(/[+\-!(){}\[\]^"~*?:\\\\/]/g, "\\  async search(query: string): Promise<MediaCard[]> {
     return this.searchPage(`mediatype:movies AND (${query})`, 1);
+  }");
+    const phrase = `"${escaped}"`;
+    return this.searchPage(`mediatype:movies AND (title:${phrase} OR description:${phrase})`, 1);
   }
 
   private async metadata(identifier: string): Promise<ArchiveMetadata> {
