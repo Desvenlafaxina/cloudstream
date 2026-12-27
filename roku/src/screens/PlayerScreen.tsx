@@ -12,6 +12,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   const [progressReady, setProgressReady] = createSignal(false);
   const [playbackStatus, setPlaybackStatus] = createSignal("Conectando con la fuente…");
   const [playbackError, setPlaybackError] = createSignal("");
+  const [playbackDiagnostic, setPlaybackDiagnostic] = createSignal("Aún no se ha confirmado la descarga de segmentos.");
   const [stalled, setStalled] = createSignal(false);
   let lastPositionSeconds = 0;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +36,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     watchdog = setTimeout(() => {
       setStalled(true);
       setPlaybackStatus("La fuente no respondió");
-      setPlaybackError("La reproducción no comenzó después de 30 segundos. Vuelve a la ficha y prueba otra fuente.");
+      setPlaybackError("La reproducción no comenzó después de 30 segundos.");
+      setPlaybackDiagnostic(previous => previous + " · Roku sigue sin iniciar reproducción; revisa si hubo evento de segmento.");
     }, 30000);
   };
   onCleanup(() => {
@@ -98,12 +100,14 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
               setPlaybackStatus("No se pudo reproducir");
               setPlaybackError(message || "Roku devolvió un error sin descripción.");
             }}
+            onDiagnostic={(message: string) => { setPlaybackDiagnostic(message); console.log("[STREAMBOX-PLAYBACK]", message); }}
             onPosition={(seconds: number) => { if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 12 * 60 * 60) lastPositionSeconds = seconds; }}
             onExit={() => { clearWatchdog(); saveProgress(); props.onReturn(); }}
           />
           <group translation={[70, 870]}>
             {playbackStatus() ? <label text={playbackStatus()} color="0xFFFFFFFF" width={1500} height={42} /> : null}
             {playbackError() ? <label translation={[0, 48]} text={playbackError()} color="0xFFB0A8FF" width={1700} height={76} /> : null}
+            {playbackError() ? <label translation={[0, 92]} text={playbackDiagnostic().slice(0, 220)} color="0xFFD28AFF" width={1700} height={64} /> : null}
             {stalled() || playbackError() ? (
               <group translation={[0, 132]}>
                 <FocusActionButton label="VOLVER A LA PELÍCULA" focusId={props.initialFocusId} onSelect={() => { clearWatchdog(); props.onReturn(); }} width={560} />
