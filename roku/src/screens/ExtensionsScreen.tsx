@@ -221,7 +221,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   return (
     <group>
       <label text="CENTRO DE EXTENSIONES" color="0xFFFFFFFF" width={1300} height={54} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 48]} text="Añade proveedores compatibles y amplía tu catálogo." color="0xAEB8CBFF" width={1300} height={34} />
+      <label translation={[0, 48]} text="Añade proveedores compatibles y amplía tu catálogo." color="0xA0A0A0FF" width={1300} height={34} />
       <group translation={[0, 104]}>
         <FocusActionButton label="＋ REPO ROKU" focusId={props.initialFocusId} width={390} onSelect={() => openInput("roku")} />
         <group translation={[410, 0]}>
@@ -231,26 +231,26 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <FocusActionButton label="ADAM KNIGHT MEGAREPO" width={390} onSelect={() => { void importAdamKnightRepo(); }} />
         </group>
       </group>
-      <rectangle translation={[0, 190]} width={1320} height={2} color="0x343B4DFF" />
+      <rectangle translation={[0, 190]} width={1320} height={2} color="0x303030FF" />
       <label translation={[0, 210]} text={status()} color="0xD4DCEEFF" width={1300} height={54} />
       {importReport() ? (
         <group translation={[0, 270]}>
           <label text={"REPOSITORIO ANDROID · " + importReport()!.repository.name} color="0xFFFFFFFF" width={1280} height={32} />
-          <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xAEB8CBFF" width={1280} height={32} />
-          <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xE7C58FFF" width={1280} height={44} />
-          <label translation={[0, 116]} text={"CINE / SERIES COMPATIBLES: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length + " · ENTRADAS ACTIVAS DEL REPO"} color="0xA8D9C7FF" width={1280} height={30} />
-          <label translation={[0, 78]} text="Explora el listado completo abajo. Los adaptadores portables se instalan; los demás muestran su estado y permiten analizar el .cs3." color="0xE7C58FFF" width={1280} height={46} />
+          <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xA0A0A0FF" width={1280} height={32} />
+          <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xFFB0B0FF" width={1280} height={44} />
+          <label translation={[0, 116]} text={"CINE / SERIES COMPATIBLES: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length + " · ENTRADAS ACTIVAS DEL REPO"} color="0xA8D8A8FF" width={1280} height={30} />
+          <label translation={[0, 78]} text="Explora el listado completo abajo. Los adaptadores portables se instalan; los demás muestran su estado y permiten analizar el .cs3." color="0xFFB0B0FF" width={1280} height={46} />
         </group>
       ) : pluginAnalysis() ? (
         <group translation={[0, 270]}>
           <label text={"ARCHIVO · " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB"} color="0xFFFFFFFF" width={1280} height={32} />
-          <label translation={[0, 34]} text={"Complejidad " + pluginAnalysis()!.complexity + " · " + pluginAnalysis()!.classFiles + " clases · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xAEB8CBFF" width={1280} height={32} />
-          <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xE7C58FFF" width={1280} height={52} />
+          <label translation={[0, 34]} text={"Complejidad " + pluginAnalysis()!.complexity + " · " + pluginAnalysis()!.classFiles + " clases · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xA0A0A0FF" width={1280} height={32} />
+          <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xFFB0B0FF" width={1280} height={52} />
         </group>
       ) : null}
-      <rectangle translation={[0, 390]} width={1320} height={1} color="0x343B4DFF" />
+      <rectangle translation={[0, 390]} width={1320} height={1} color="0x303030FF" />
       <label translation={[0, 410]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[900, 410]} text={(repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xAEB8CBFF" width={300} height={34} />
+      <label translation={[900, 410]} text={importReport() ? String(importReport()!.plugins.length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
       <group translation={[0, 452]}>
         <FocusActionButton label={importReport() ? "‹ ANTERIOR" : "‹ REPO ANTERIOR"} width={250} onSelect={() => {
           if (importReport()) setAndroidPage(Math.max(0, androidPage() - 1));
@@ -263,7 +263,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           }} />
         </group>
         {importReport() ? (
-          <label translation={[620, 18]} text={"Página " + String(androidPage() + 1) + " de " + String(androidPageCount()) + " · " + String(importReport()!.plugins.length) + " extensiones"} color="0xAEB8CBFF" width={370} height={32} />
+          <label translation={[620, 18]} text={"Página " + String(androidPage() + 1) + " de " + String(androidPageCount()) + " · " + String(importReport()!.plugins.length) + " extensiones"} color="0xA0A0A0FF" width={370} height={32} />
         ) : (
           <group translation={[1010, 0]}>
             <FocusActionButton label="QUITAR REPO" width={260} onSelect={() => { void removeRepository(); }} />
@@ -274,9 +274,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         <group translation={[0, 530]}>
           {visibleAndroidPlugins().map((plugin, index) => (
             <group translation={[0, index * 92]}>
-              <rectangle width={1320} height={80} color={index % 2 === 0 ? "0x1B2130FF" : "0x171D2AFF"} effect={<effect borderRadius={12} />} />
+              <rectangle width={1320} height={80} color={index % 2 === 0 ? "0x171717FF" : "0x202020FF"} effect={<effect borderRadius={12} />} />
               <label translation={[18, 8]} text={plugin.name + " · v" + String(plugin.version)} color="0xFFFFFFFF" width={690} height={30} />
-              <label translation={[18, 42]} text={(plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ") + " · " + (plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR ROKU" : "REQUIERE PORT ROKU")} color={plugin.conversion === "roku-adapter-generated" ? "0xA8D9C7FF" : "0xE7C58FFF"} width={880} height={28} />
+              <label translation={[18, 42]} text={(plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ") + " · " + (plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR ROKU" : "REQUIERE PORT ROKU")} color={plugin.conversion === "roku-adapter-generated" ? "0xA8D8A8FF" : "0xFFB0B0FF"} width={880} height={28} />
               <group translation={[950, 12]}>
                 <FocusActionButton label={plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR LISTO" : "ANALIZAR .CS3"} width={340} onSelect={() => {
                   if (plugin.conversion !== "roku-adapter-generated") void analyzePluginUrl(plugin.url);
@@ -290,9 +290,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label text={selectedRepository()!.name} color="0xDDE5F5FF" width={1280} height={38} font="font:MediumBoldSystemFont" />
           {visibleEntries().map((entry, index) => (
             <group translation={[0, 48 + index * 112]}>
-              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x1B2130FF" : "0x171D2AFF"} effect={<effect borderRadius={14} />} />
+              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x171717FF" : "0x202020FF"} effect={<effect borderRadius={14} />} />
               <label translation={[20, 12]} text={entry.name + (entry.version ? "  ·  v" + entry.version : "")} color="0xFFFFFFFF" width={820} height={34} />
-              <label translation={[20, 50]} text={entry.description ?? "Proveedor Roku compatible"} color="0xAEB8CBFF" width={820} height={30} />
+              <label translation={[20, 50]} text={entry.description ?? "Proveedor Roku compatible"} color="0xA0A0A0FF" width={820} height={30} />
               <group translation={[930, 16]}>
                 <FocusActionButton label={installedIds().includes(entry.id) ? "INSTALADA" : busyId() === entry.id ? "INSTALANDO…" : "INSTALAR"} width={350} onSelect={() => { void downloadExtension(entry); }} />
               </group>
@@ -303,11 +303,11 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
             <group translation={[270, 0]}>
               <FocusActionButton label="MÁS EXTENSIONES ›" width={300} onSelect={() => setEntryPage(Math.min(pageCount() - 1, entryPage() + 1))} />
             </group>
-            <label translation={[620, 18]} text={"Página " + String(entryPage() + 1) + " de " + String(pageCount())} color="0xAEB8CBFF" width={300} height={32} />
+            <label translation={[620, 18]} text={"Página " + String(entryPage() + 1) + " de " + String(pageCount())} color="0xA0A0A0FF" width={300} height={32} />
           </group>
         </group>
       ) : (
-        <label translation={[0, 550]} text="No hay repositorios. Añade un índice Roku compatible." color="0xAEB8CBFF" width={1200} height={42} />
+        <label translation={[0, 550]} text="No hay repositorios. Añade un índice Roku compatible." color="0xA0A0A0FF" width={1200} height={42} />
       )}
       {showKeyboard() && (
         <StandardKeyboardDialog
