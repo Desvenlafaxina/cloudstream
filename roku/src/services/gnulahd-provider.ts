@@ -1,5 +1,5 @@
 import type { CloudStreamProvider, MediaRow } from "../domain/provider";
-import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
+import type { CloudStreamMediaType, MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 
 const BASE = "https://ww3.gnulahd.nu";
 const HEADERS = { Accept: "text/html,application/json,*/*", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36" };
@@ -19,7 +19,7 @@ function cards(html:string):MediaCard[]{const out:MediaCard[]=[];const seen=new 
 export class GnulaHDProvider implements CloudStreamProvider {
  readonly id="gnulahd"; readonly name="GnulaHD";
  async getHomeRows():Promise<MediaRow[]>{return Promise.all(ROWS.slice(0,5).map(async([id,title,path])=>({id:"gnula-"+id,title,items:cards(await get(BASE+path)).slice(0,18)}))).then(rows=>rows.filter(row=>row.items.length));}
- async search(query:string):Promise<MediaCard[]>{const data=await get(`${BASE}/wp-json/gnrd/v1/search?q=${encodeURIComponent(query)}`);const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>};return (json.results??[]).map(item=>({id:"gnula:"+item.url,providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie",language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");}
+ async search(query:string):Promise<MediaCard[]>{const data=await get(`${BASE}/wp-json/gnrd/v1/search?q=${encodeURIComponent(query)}`);const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>};return (json.results??[]).map(item=>({id:"gnula:"+item.url,providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");}
  async getEpisodes(mediaId:string):Promise<MediaEpisode[]>{if(!mediaId.startsWith("gnula:"))return[];const html=await get(mediaId.slice(6));const links=html.match(/<a\b[^>]*class=["'][^"']*gnrd-epc[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)??[];return links.map((a,i)=>({id:"gnula:"+(/href=["']([^"']+)["']/i.exec(a)?.[1]??mediaId),title:text(/<[^>]*class=["'][^"']*gnrd-epc-title[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1]??"Episodio "+(i+1)),season:1,episode:i+1}));}
  async getPlaybackSources(_id:string,_episode?:string):Promise<PlaybackSource[]>{return[];}
 }
