@@ -264,8 +264,8 @@ export class AnimeAVProvider implements CloudStreamProvider {
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
-    // AnimeAV publica la lista de servidores en el estado de la página del episodio.
-    // El servidor HLS de player.zilla expone la playlist bajo /m3u8/ (no el player web).
+    // AnimeAV publica servidores SUB/DUB en el estado de la página del episodio.
+    // Solo aceptamos URLs directas cuya respuesta sea una playlist HLS real.
     const seriesUrl = pageUrl(mediaId);
     const episodeUrl = episodeId && /^https:\/\//i.test(episodeId) ? episodeId : undefined;
     const target = episodeUrl ?? seriesUrl;
@@ -278,69 +278,81 @@ export class AnimeAVProvider implements CloudStreamProvider {
         .map(item => item.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))
         .find(item => item.includes("node_ids")) ?? "";
       const embeds = script.split("embeds:")[1]?.split("downloads:")[0] ?? "";
-      const subBlock = /SUB\s*:\s*\[([^\]]*)\]/.exec(embeds)?.[1] ?? "";
+      const languageBlocks = [...embeds.matchAll(/(SUB|DUB)\s*:\s*\[([^\]]*)\]/gi)];
       const serverPattern = /\{\s*server\s*:\s*"([^"]*)"\s*,\s*url\s*:\s*"([^"]*)"\s*\}/g;
-      const sources: PlaybackSource[] = [];
-      for (const match of subBlock.matchAll(serverPattern)) {
-        const server = match[1];
-        const rawUrl = match[2].replace(/\\\//g, "/");
-        const host = /^https?:\/\/([^/:?#]+)/i.exec(rawUrl)?.[1]?.toLowerCase() ?? "";
-        if (!host.includes("player.zilla") && server.toLowerCase() !== "hls") continue;
-        const playlistUrl = rawUrl.replace("/play/", "/m3u8/");
-        if (!/^https:\/\//i.test(playlistUrl)) continue;
-        // Do not label an embed/player page as a playable HLS source.
-        // Confirm that the transformed endpoint actually returns an M3U8 playlist.
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8500);
-        let isPlaylist = false;
-        try {
-          const response = await fetch(playlistUrl, {
+      const sources = new Map<string, PlaybackSource>();
+
+      for (const block of languageBlocks) {
+        const language = block[1].toUpperCase();
+        const sourceBlock = block[2];
+        for (const match of sourceBlock.matchAll(serverPattern)) {
+          const server = match[1];
+          const rawUrl = match[2].replace(/\\\//g, "/");
+          const host = /^https?:\/\/([^/:?#]+)/i.exec(rawUrl)?.[1]?.toLowerCase() ?? "";
+          if (!host.includes("player.zilla") && server.toLowerCase() !== "hls") continue;
+          const playlistUrl = rawUrl.replace("/play/", "/m3u8/");
+          if (!/^https:\/\//i.test(playlistUrl) || sources.has(playlistUrl)) continue;
+
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 8500);
+          let isPlaylist = false;
+          try {
+            const response = await fetch(playlistUrl, {
+              headers: {
+                Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
+                "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+                Referer: target,
+              },
+              signal: controller.signal,
+            });
+            if (response.ok) {
+              const body = (await response.text()).trimStart();
+              isPlaylist = body.startsWith("#EXTM3U") &&
+                (/#EXT-X-(?:STREAM-INF|I-FRAMES-ONLY)/i.test(body) || /#EXTINF:/i.test(body));
+            }
+          } catch (error) {
+            console.warn("AnimeAV HLS playlist preflight failed", error);
+          } finally {
+            clearTimeout(timer);
+          }
+
+          if (!isPlaylist) {
+            console.warn("AnimeAV HLS endpoint did not return an M3U8 playlist", playlistUrl);
+            continue;
+          }
+          sources.set(playlistUrl, {
+            id: "animeav-" + language.toLowerCase() + "-hls-" + sources.size,
+            label: "AnimeAV · " + language + " · HLS",
+            url: playlistUrl,
+            mimeType: "application/vnd.apple.mpegurl",
             headers: {
-              Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
               "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
-              "Sec-Fetch-Site": "same-origin",
+              Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
               Referer: target,
             },
-            signal: controller.signal,
           });
-          if (response.ok) {
-            const body = (await response.text()).trimStart();
-            isPlaylist = body.startsWith("#EXTM3U") && /#EXT-X-(?:STREAM-INF|I-FRAMES-ONLY)/i.test(body) || (body.startsWith("#EXTM3U") && /#EXTINF:/i.test(body));
-          }
-        } catch (error) {
-          console.warn("AnimeAV HLS playlist preflight failed", error);
-        } finally {
-          clearTimeout(timer);
         }
-        if (!isPlaylist) {
-          console.warn("AnimeAV HLS endpoint did not return an M3U8 playlist", playlistUrl);
-          continue;
-        }
-        sources.push({
-          id: "animeav-sub-hls",
-          label: "AnimeAV · SUB · HLS",
-          url: playlistUrl,
-          mimeType: "application/vnd.apple.mpegurl",
+      }
+
+      // Add any additional direct MP4/HLS URLs explicitly published in the page.
+      // Keeping these alongside Zilla playlists gives the user another route if
+      // one valid manifest is rejected by the Roku decoder or CDN.
+      for (const url of findPublishedMediaUrls(html, target)) {
+        if (sources.has(url)) continue;
+        const isHls = /\.m3u8(?:$|[?#])/i.test(url);
+        sources.set(url, {
+          id: "animeav-direct-" + sources.size,
+          label: "AnimeAV · " + (isHls ? "HLS directo" : "MP4 directo"),
+          url,
+          mimeType: isHls ? "application/vnd.apple.mpegurl" : "video/mp4",
           headers: {
             "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
             Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
-            "Sec-Fetch-Site": "same-origin",
             Referer: target,
           },
         });
       }
-      if (sources.length) return sources;
-      return findPublishedMediaUrls(html, target).map((url, index) => ({
-        id: "animeav-direct-" + index,
-        label: "AnimeAV · " + (/\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
-        url,
-        mimeType: /\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
-          Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
-          Referer: target,
-        },
-      }));
+      return [...sources.values()];
     } catch (error) {
       console.warn("AnimeAV source lookup failed", error);
       return [];
