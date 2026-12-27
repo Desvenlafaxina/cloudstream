@@ -73,6 +73,9 @@ const detail = await read("../src/screens/DetailScreen.tsx");
 assert.match(detail, /FocusBoundary focusId=\{episodeFocusRegionId\} navigation="horizontal"/);
 assert.match(detail, /FocusBoundary focusId=\{sourceFocusRegionId\} navigation="horizontal"/);
 assert.match(side, /CINE · SERIES · ANIME/);
-assert.match(app, /navigation="horizontal"/);\nassert.match(side, /navigation="vertical"/);\nassert.match(router, /translation=\{\[310, 42\]\}/);\nassert.match(home, /const GRID_COLUMNS = 5/);
+assert.match(app, /navigation="horizontal"/);
+assert.match(side, /navigation="vertical"/);
+assert.match(router, /translation=\{\[310, 42\]\}/);
+assert.match(home, /const GRID_COLUMNS = 5/);
 
 console.log("StreamBox regression guard: OK");
