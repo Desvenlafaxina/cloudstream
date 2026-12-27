@@ -11,8 +11,21 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
 
+const builtInDemoRepository: RokuExtensionRepository = {
+  name: "CloudStream Roku · Extensión de demostración",
+  url: "https://raw.githubusercontent.com/Desvenlafaxina/cloudstream/fix/roku-v1/roku/repository-demo/index.json",
+  extensions: [{
+    id: "bbb-open-movie",
+    name: "Big Buck Bunny · Película abierta",
+    description: "Proveedor Roku de prueba con catálogo, búsqueda y fuente MP4 pública autorizada.",
+    version: "1.0.0",
+    providerType: "json-api",
+    manifestUrl: "https://raw.githubusercontent.com/Desvenlafaxina/cloudstream/fix/roku-v1/roku/repository-demo/big-buck-bunny.json",
+  }],
+};
+
 export function ExtensionsScreen(props: { initialFocusId: object }) {
-  const [repositories, setRepositories] = createSignal<RokuExtensionRepository[]>([]);
+  const [repositories, setRepositories] = createSignal<RokuExtensionRepository[]>([builtInDemoRepository]);
   const [installedIds, setInstalledIds] = createSignal<string[]>([]);
   const [showKeyboard, setShowKeyboard] = createSignal(false);
   const [inputUrl, setInputUrl] = createSignal("");
@@ -30,11 +43,11 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         const urls: string[] = saved ? JSON.parse(saved) as string[] : [];
         const loaded = await Promise.allSettled(urls.map(url => fetchRepository(url)));
         const valid = loaded.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
-        setRepositories(valid);
+        setRepositories([builtInDemoRepository, ...valid.filter(repository => repository.url !== builtInDemoRepository.url)]);
         const configs = await getImportedProviderConfigs();
         setInstalledIds(configs.map(config => config.id));
         if (urls.length && valid.length < urls.length) setStatus("Algunos repos guardados no respondieron o tienen formato incorrecto.");
-        else if (valid.length) setStatus("Repositorios listos. Selecciona Descargar extensión para instalar un proveedor.");
+        else setStatus("La extensión de demostración ya está disponible. Selecciona Descargar extensión para instalarla.");
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "No se pudieron cargar los repositorios guardados.");
       }
@@ -155,7 +168,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       <label text="Extensiones y repositorios" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
       <label translation={[0, 72]} text="Añade repositorios y descarga únicamente las extensiones que quieras instalar." color="0xAEB3C2FF" width={1400} height={50} />
       <group translation={[0, 145]}>
-        <FocusActionButton label="＋ Añadir repositorio Roku compatible" width={560} focusId={props.initialFocusId} onSelect={() => { setInputMode("roku"); setInputUrl(""); setShowKeyboard(true); }} />
+        <FocusActionButton label="＋ Añadir repositorio Roku compatible" width={560} onSelect={() => { setInputMode("roku"); setInputUrl(""); setShowKeyboard(true); }} />
         <group translation={[590, 0]}>
           <FocusActionButton label="Importar repo Android CloudStream" width={600} onSelect={() => { setInputMode("android"); setInputUrl(""); setShowKeyboard(true); }} />
         </group>
@@ -194,7 +207,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
               <label text={entry.name + (entry.version ? " · v" + entry.version : "")} color="0xDDE3F2FF" width={820} height={34} />
               <label translation={[0, 35]} text={entry.description ?? "Proveedor Roku compatible"} color="0x8792A8FF" width={900} height={30} />
               <group translation={[970, 8]}>
-                <FocusActionButton label={installedIds().includes(entry.id) ? "Instalada" : busyId() === entry.id ? "Descargando…" : "Descargar extensión"} width={330} onSelect={() => { void downloadExtension(entry); }} />
+                <FocusActionButton label={installedIds().includes(entry.id) ? "Instalada" : busyId() === entry.id ? "Descargando…" : "Descargar extensión"} width={330} focusId={repoIndex === 0 && index === 0 ? props.initialFocusId : undefined} onSelect={() => { void downloadExtension(entry); }} />
               </group>
             </group>
           ))}
