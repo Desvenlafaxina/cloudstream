@@ -41,7 +41,13 @@ const apiPatterns: Array<[string, RegExp]> = [
   ["kotlinx.coroutines", /kotlinx\/coroutines/],
 ];
 function bytesToText(bytes: Uint8Array): string {
-  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  // The inspected DEX identifiers and API descriptors are ASCII-compatible.
+  // Decode in chunks to avoid argument-count limits on large byte arrays.
+  let output = "";
+  for (let offset = 0; offset < bytes.length; offset += 8192) {
+    output += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 8192, bytes.length)));
+  }
+  return output;
 }
 export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<AndroidPluginAnalysis> {
   if (!/^https:\/\//i.test(url)) throw new Error("El archivo .cs3 debe tener una URL HTTPS.");
