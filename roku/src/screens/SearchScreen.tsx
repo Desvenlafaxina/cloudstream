@@ -117,19 +117,28 @@ export function SearchScreen(props: {
 
   return (
     <group>
-      <label text="BUSCAR CONTENIDO" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 58]} text="Una búsqueda. Todos tus catálogos conectados." color="0xC4AEB2FF" width={1300} height={34} />
-      <group translation={[0, 112]}>
-        <rectangle width={1370} height={112} color="0x21171DFF" effect={<effect borderRadius={18} />} />
-        <rectangle width={5} height={112} color="0xFF5364FF" effect={<effect borderRadius={2} />} />
-        <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0xFF5364FF" width={760} height={26} font="font:SmallBoldSystemFont" />
-        <label translation={[24, 48]} text={query() || "Pulsa el botón para escribir un título"} color="0xF4F7FCFF" width={760} height={38} font="font:MediumBoldSystemFont" />
-        <group translation={[900, 20]}>
-          <FocusActionButton label="⌕  BUSCAR TÍTULO" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
+      <label text="BUSCAR" color="0xFFFFFFFF" width={900} height={56} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 54]} text="Encuentra películas, series y anime en todos tus catálogos." color="0x92929AFF" width={1300} height={30} />
+      <group translation={[0, 108]}>
+        <rectangle width={1370} height={118} color="0x18181EFF" effect={<effect borderRadius={14} />} />
+        <rectangle width={7} height={118} color="0xE50914FF" />
+        <label translation={[28, 16]} text="¿QUÉ TE GUSTARÍA VER?" color="0xFF737BFF" width={650} height={24} font="font:SmallBoldSystemFont" />
+        <label translation={[28, 52]} text={query() || "Escribe el título de una película, serie o anime"} color={query() ? "0xFFFFFFFF" : "0x85858DFF"} width={820} height={42} font="font:MediumBoldSystemFont" />
+        <group translation={[920, 22]}>
+          <FocusActionButton label="⌕  ABRIR TECLADO" focusId={props.initialFocusId} onSelect={openKeyboard} width={400} />
         </group>
       </group>
-      <label translation={[0, 246]} text={status()} color="0xC8B9BEFF" width={1370} height={38} />
-      {count() > 0 ? grid.element : null}
+      <group translation={[0, 244]}>
+        <label text={count() ? "RESULTADOS  ·  " + count() : "RESULTADOS"} color="0xFFFFFFFF" width={900} height={30} font="font:MediumBoldSystemFont" />
+        <label translation={[0, 34]} text={status()} color="0xA5A5ADFF" width={1370} height={42} />
+      </group>
+      {count() > 0 ? grid.element : (
+        <group translation={[0, 340]}>
+          <rectangle width={1370} height={220} color="0x141419FF" effect={<effect borderRadius={14} />} />
+          <label translation={[36, 48]} text={query() ? "No hay resultados para esta búsqueda" : "Tu próxima película está a una búsqueda de distancia"} color="0xE4E4E8FF" width={1260} height={42} font="font:MediumBoldSystemFont" />
+          <label translation={[36, 104]} text={query() ? "Prueba con otro título o revisa los proveedores conectados." : "Pulsa «Abrir teclado» para empezar."} color="0x92929AFF" width={1260} height={34} />
+        </group>
+      )}
       {showKeyboard() ? (
         <StandardKeyboardDialog
           id="cloudstream-search-keyboard"
