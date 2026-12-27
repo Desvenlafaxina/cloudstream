@@ -231,7 +231,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label text={selectedRepository()!.name} color="0xDDE5F5FF" width={1280} height={38} font="font:MediumBoldSystemFont" />
           {visibleEntries().map((entry, index) => (
             <group translation={[0, 48 + index * 112]}>
-              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x1B2130FF" : "0x171D2AFF"} />
+              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x1B2130FF" : "0x171D2AFF"} effect={<effect borderRadius={14} />} />
               <label translation={[20, 12]} text={entry.name + (entry.version ? "  ·  v" + entry.version : "")} color="0xFFFFFFFF" width={820} height={34} />
               <label translation={[20, 50]} text={entry.description ?? "Proveedor Roku compatible"} color="0xAEB8CBFF" width={820} height={30} />
               <group translation={[930, 16]}>
