@@ -299,6 +299,11 @@ async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0)
   return [];
 }
 
+/** Shared resolver for ordinary public media embeds exposed by provider APIs. */
+export async function resolvePublicMediaEmbed(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
+  return resolveLaMovieEmbed(embedUrl, referer);
+}
+
 export class LaMovieProvider implements CloudStreamProvider {
   readonly id = "lamovie";
   readonly name = "LaMovie";
