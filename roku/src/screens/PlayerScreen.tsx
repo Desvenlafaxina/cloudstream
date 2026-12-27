@@ -7,7 +7,22 @@ import { AppRepository, RokuRegistryStorage } from "../services/storage";
 const repository = new AppRepository(new RokuRegistryStorage());
 
 export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; initialFocusId: object }) {
-  const source = props.item.playbackSources?.[0];
+  const sources = props.item.playbackSources ?? [];
+  const [sourceIndex, setSourceIndex] = createSignal(0);
+  const source = () => sources[sourceIndex()];
+  let attemptStarted = false;
+  const tryNextSource = (reason: string) => {
+    if (attemptStarted || sourceIndex() >= sources.length - 1) return false;
+    clearWatchdog();
+    attemptStarted = false;
+    lastPositionSeconds = 0;
+    setSourceIndex(index => index + 1);
+    setStalled(false);
+    setPlaybackError("");
+    setPlaybackDiagnostic("La fuente anterior falló (" + reason.slice(0, 100) + "). Probando la siguiente: " + (sources[sourceIndex() + 1]?.label ?? "fuente alternativa"));
+    setPlaybackStatus("Probando otra fuente…");
+    return true;
+  };
   const [resumePosition, setResumePosition] = createSignal(0);
   const [progressReady, setProgressReady] = createSignal(false);
   const [playbackStatus, setPlaybackStatus] = createSignal("Conectando con la fuente…");
@@ -49,7 +64,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     // Build 188: some Roku firmware/network failures never emit a state transition.
     // Start the watchdog as soon as the player screen mounts, not only after
     // receiving a "buffering" event.
-    if (source) armWatchdog();
+    if (source()) armWatchdog();
     void repository.getProgress(props.item.id).then(progress => {
       const savedPosition = progress?.positionSeconds ?? 0;
       setResumePosition(Number.isFinite(savedPosition) && savedPosition >= 0 && savedPosition <= 12 * 60 * 60 ? savedPosition : 0);
