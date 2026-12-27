@@ -50,7 +50,7 @@ export class OpenMediaProvider implements CloudStreamProvider {
   async getEpisodes(_id: string): Promise<MediaEpisode[]> { return []; }
   async findSourcesForTitle(title: string, year?: number): Promise<PlaybackSource[]> {
     const normalize = (value: string) => value.toLowerCase().normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
     const wanted = normalize(title);
     const match = entries.find(entry => normalize(entry.title) === wanted && (!year || !entry.year || entry.year === year));
     return match ? [match.source] : [];
