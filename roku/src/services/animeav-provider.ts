@@ -304,7 +304,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
           });
           if (response.ok) {
             const body = (await response.text()).trimStart();
-            isPlaylist = body.startsWith("#EXTM3U");
+            isPlaylist = body.startsWith("#EXTM3U") && /#EXT-X-(?:STREAM-INF|I-FRAMES-ONLY)/i.test(body) || (body.startsWith("#EXTM3U") && /#EXTINF:/i.test(body));
           }
         } catch (error) {
           console.warn("AnimeAV HLS playlist preflight failed", error);
@@ -322,6 +322,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
           mimeType: "application/vnd.apple.mpegurl",
           headers: {
             "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+            Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
             Referer: target,
           },
         });
@@ -334,6 +335,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
         mimeType: /\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+          Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
           Referer: target,
         },
       }));
