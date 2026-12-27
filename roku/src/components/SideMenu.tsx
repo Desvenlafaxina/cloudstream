@@ -28,7 +28,7 @@ export function SideMenu(props: { regionId: object; itemIds: object[]; active: A
       <rectangle translation={[28, 42]} width={54} height={54} color="0xE50914FF" effect={<effect borderRadius={12} />} />
       <label translation={[43, 47]} text="S" color="0xFFFFFFFF" width={28} height={42} font="font:LargeBoldSystemFont" />
       <label translation={[28, 110]} text="STREAMBOX" color="0xFFFFFFFF" width={210} height={34} font="font:LargeBoldSystemFont" />
-      <label translation={[30, 145]} text="CINE  ·  SERIES  ·  ANIME" color="0x77777FFF" width={210} height={22} font="font:SmallBoldSystemFont" />
+      <label translation={[30, 145]} text="CINE · SERIES · ANIME" color="0x77777FFF" width={210} height={22} font="font:SmallBoldSystemFont" />
       <rectangle translation={[28, 190]} width={194} height={2} color="0x26262BFF" />
       <label translation={[30, 216]} text="MENÚ PRINCIPAL" color="0x77777FFF" width={200} height={22} font="font:SmallBoldSystemFont" />
       <FocusBoundary focusId={props.regionId} navigation="vertical" initialFocus={props.itemIds[0]} rememberLastFocus={true}>
