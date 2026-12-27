@@ -35,11 +35,11 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 8,
     numCols: 30,
-    cellSize: [184, 276],
-    cellSpacing: [22, 24],
-    translation: [0, 418],
+    cellSize: [200, 300],
+    cellSpacing: [20, 22],
+    translation: [0, 490],
     width: 1370,
-    height: 540,
+    height: 500,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, Math.min(7, props.restoreRow)), Math.max(0, Math.min(29, props.restoreColumn))],
@@ -95,10 +95,18 @@ export function HomeScreen(props: HomeScreenProps) {
     <group>
       <label text="STREAMBOX" color="0xFFFFFFFF" width={1300} height={54} font="font:LargeBoldSystemFont" />
       <label translation={[0, 52]} text={count() ? `${count()} títulos en tus catálogos` : status()} color="0xAEB5C8FF" width={1300} height={34} />
+      <group translation={[0, 54]}>
+        <rectangle width={1370} height={30} color="0x171B28FF" />
+        <label translation={[18, 3]} text="PELÍCULAS" color="0xD7D9E4FF" width={180} height={26} />
+        <label translation={[210, 3]} text="SERIES" color="0xD7D9E4FF" width={140} height={26} />
+        <label translation={[370, 3]} text="ANIME" color="0xD7D9E4FF" width={140} height={26} />
+        <label translation={[530, 3]} text="CORTOMETRAJES" color="0xD7D9E4FF" width={240} height={26} />
+        <label translation={[1110, 3]} text="CATÁLOGO" color="0xB8A7FFFF" width={220} height={26} />
+      </group>
       {featured() ? (
-        <group translation={[0, 94]}>
+        <group translation={[0, 96]}>
           <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1370} height={300} color="0x080B14D9" />
+          <rectangle width={1370} height={300} color="0x080B14E8" />
           <rectangle translation={[0, 270]} width={1370} height={30} color="0x10131DFF" />
           <label translation={[42, 38]} text="DESTACADO" color="0xC5B9FFFF" width={600} height={32} />
           <label translation={[42, 78]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
@@ -109,8 +117,13 @@ export function HomeScreen(props: HomeScreenProps) {
           <poster uri={featured()!.posterUrl ?? ""} translation={[1080, 20]} width={190} height={250} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : null}
+      <group translation={[0, 410]}>
+        <rectangle width={1370} height={54} color="0x191D2AFF" />
+        <label translation={[22, 12]} text="EXPLORA POR CATEGORÍA" color="0xFFFFFFFF" width={420} height={34} font="font:MediumBoldSystemFont" />
+        <label translation={[760, 12]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xAEB5C8FF" width={590} height={34} />
+      </group>
       {grid.element}
-      <label translation={[0, 1000]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0x7F8799FF" width={1300} height={28} />
+      <label translation={[0, 1020]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0x7F8799FF" width={1300} height={28} />
     </group>
   );
 }
