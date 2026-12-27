@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [router, providers, player, openMedia, config, nativePlayer, extensions, cards, home, side, app, animeav, search, library, settings] = await Promise.all([
+const [router, providers, player, config, nativePlayer, extensions, cards, home, side, app, animeav, search, library, settings] = await Promise.all([
   read("../src/screens/ContentRouter.tsx"),
   read("../src/services/catalog-service.ts"),
   read("../src/screens/PlayerScreen.tsx"),
-  read("../src/services/open-media-provider.ts"),
   read("../roku-config.ts"),
   read("../src/components/player-screen.tsx"),
   read("../src/screens/ExtensionsScreen.tsx"),
@@ -23,12 +22,13 @@ const [router, providers, player, openMedia, config, nativePlayer, extensions, c
 assert.match(router, /import \{ Show \} from "@roku-sdk\/solid"/);
 assert.match(router, /<Show when=\{props\.route\.item\.playbackStatus \?\? "none"\} keyed>/);
 assert.match(router, /<DetailScreen[\s\S]*item=\{\(props\.route as Extract<Route, \{ name: "detail" \}>\)\.item\}/);
-assert.match(openMedia, /archive\.org\/download\/BigBuckBunny_124/);
-assert.match(openMedia, /title: "Big Buck Bunny"/);
-assert.match(providers, /registry\.register\(new InvidiousProvider\(\)\)/);
-assert.match(providers, /registry\.register\(new DailymotionProvider\(\)\)/);
-assert.ok(!/InternetArchiveProvider|internet-archive-provider|archive\.org/.test(providers), "Internet Archive must not be bundled as a Roku provider");
-await assert.rejects(read("../src/services/internet-archive-provider.ts"), "Internet Archive provider source must be removed");
+assert.ok(!/OpenMediaProvider|InvidiousProvider|DailymotionProvider/.test(providers), "Retired providers must not be registered");
+assert.match(providers, /"youtube", "invidious", "twitch", "dailymotion"/);
+assert.match(providers, /"internet-archive", "internet archive", "open-media"/);
+assert.match(providers, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
+for (const retiredFile of ["open-media-provider.ts", "invidious-provider.ts", "dailymotion-provider.ts"]) {
+  await assert.rejects(read("../src/services/" + retiredFile), retiredFile + " must be removed");
+}
 
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
@@ -80,11 +80,6 @@ assert.match(gnula, /resolvePublicMp4Upload\(decoded,\s*embedUrl\)/);
 assert.match(gnula, /videosOriginal/);
 assert.match(gnula, /playerContainer/);
 assert.match(gnula, /GnulaHD public MP4 embed failed/);
-const dailymotion = await read("../src/services/dailymotion-provider.ts");
-assert.match(dailymotion, /Referer: embedUrl/);
-assert.match(dailymotion, /player\/metadata\/video/);
-
-
 
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
 assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-mpegURL,\*\/\*"/);
