@@ -80,7 +80,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         const provider = catalogProviders.get(item.providerId ?? "");
         if (provider) {
           try {
-            sources = await provider.getPlaybackSources(item.id);
+            sources = await withLookupTimeout(provider.getPlaybackSources(item.id), provider.name);
           } catch (error) {
             const detail = error instanceof Error ? error.message : String(error);
             lookupErrors.push(provider.name + ": " + detail);
