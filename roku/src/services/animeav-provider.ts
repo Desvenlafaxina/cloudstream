@@ -116,7 +116,7 @@ function parseCards(html: string): MediaCard[] {
       .replace(/^ver +/i, "").replace(/ +/g, " ").trim();
     if (!title) continue;
 
-    const imageTag = anchorImage || nearbyValue(html, match.index ?? 0, /<img[^>]*>/i) ?? "";
+    const imageTag = anchorImage || (nearbyValue(html, match.index ?? 0, /<img[^>]*>/i) ?? "");
     const posterUrl = absoluteUrl(
       attribute(imageTag, "src") ??
       attribute(imageTag, "data-src") ??
