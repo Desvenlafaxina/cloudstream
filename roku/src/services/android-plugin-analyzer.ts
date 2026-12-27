@@ -1,0 +1,83 @@
+/**
+ * Static inspector for CloudStream Android .cs3 plugin archives.
+ * Extracts DEX/JAR metadata and known Android API references; it does not
+ * execute plugin code or claim to translate arbitrary bytecode.
+ */
+import { unzipSync } from "fflate";
+
+export interface AndroidPluginAnalysis {
+  fileName: string;
+  archiveBytes: number;
+  dexFiles: string[];
+  classFiles: number;
+  packages: string[];
+  capabilities: string[];
+  androidApis: string[];
+  complexity: "low" | "medium" | "high";
+  recommendation: string;
+}
+const MAX_ARCHIVE_BYTES = 12 * 1024 * 1024;
+const MAX_UNPACKED_BYTES = 48 * 1024 * 1024;
+const patterns: Array<[string, RegExp]> = [
+  ["Búsqueda y catálogo", /search\w*|\bsearch\b|getMainPage|mainPage/i],
+  ["Carga de fichas", /load\w*|load\(|loadLinks|loadEpisodes/i],
+  ["Extracción de fuentes", /loadLinks|ExtractorLink|ExtractorApi|getUrl|extractor/i],
+  ["Parseo HTML", /org\.jsoup|Jsoup|Document\.select|\.select\(/i],
+  ["Cliente HTTP", /okhttp3|retrofit2|ktor\.client|java\.net\.HttpURLConnection/i],
+  ["Cookies y sesiones", /CookieManager|CookieJar|setCookie|CookieStore/i],
+  ["WebView / navegador", /android\.webkit\.WebView|WebViewClient|evaluateJavascript/i],
+  ["Corrutinas", /kotlinx\.coroutines|Continuation|CoroutineScope/i],
+  ["JSON", /kotlinx\.serialization|org\.json|Gson|Moshi/i],
+];
+const apiPatterns: Array<[string, RegExp]> = [
+  ["android.webkit", /android\/webkit|android\.webkit/],
+  ["android.content", /android\/content|android\.content/],
+  ["android.app", /android\/app|android\.app/],
+  ["android.os", /android\/os|android\.os/],
+  ["android.util", /android\/util|android\.util/],
+  ["androidx", /androidx\//],
+  ["okhttp", /okhttp3?\//],
+  ["jsoup", /org\/jsoup\//],
+  ["kotlinx.coroutines", /kotlinx\/coroutines/],
+];
+function bytesToText(bytes: Uint8Array): string {
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<AndroidPluginAnalysis> {
+  if (!/^https:\/\//i.test(url)) throw new Error("El archivo .cs3 debe tener una URL HTTPS.");
+  const response = await fetch(url, { headers: { Accept: "application/octet-stream, application/zip" } });
+  if (!response.ok) throw new Error("No se pudo descargar el plugin: HTTP " + response.status);
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > MAX_ARCHIVE_BYTES) throw new Error("El plugin supera el límite de 12 MB para el análisis.");
+  const buffer = new Uint8Array(await response.arrayBuffer());
+  if (buffer.byteLength > MAX_ARCHIVE_BYTES) throw new Error("El plugin supera el límite de 12 MB para el análisis.");
+  if (buffer.length < 4 || buffer[0] !== 0x50 || buffer[1] !== 0x4b)
+    throw new Error("El archivo no parece un paquete .cs3 ZIP válido.");
+  let entries: Record<string, Uint8Array>;
+  try { entries = unzipSync(buffer); }
+  catch { throw new Error("El paquete ZIP está dañado o usa una compresión no compatible."); }
+  const names = Object.keys(entries);
+  const dexFiles = names.filter(name => /(^|\/)classes(?:\d+)?\.dex$/i.test(name));
+  const classFiles = names.filter(name => /\.class$/i.test(name)).length;
+  const total = names.reduce((sum, name) => sum + entries[name].byteLength, 0);
+  if (total > MAX_UNPACKED_BYTES) throw new Error("El contenido expandido supera el límite de seguridad de 48 MB.");
+  if (!dexFiles.length && !classFiles)
+    throw new Error("El ZIP no contiene classes.dex ni archivos .class reconocibles.");
+  const text = names.filter(name => /\.(dex|class|xml|json|properties)$/i.test(name))
+    .map(name => bytesToText(entries[name])).join("\n");
+  const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
+  const androidApis = apiPatterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
+  const packages = [...new Set([...text.matchAll(/L([a-zA-Z0-9_/$]+);/g)]
+    .map(match => match[1].replace(/\//g, ".").split(".").slice(0, 4).join("."))
+    .filter(name => name.includes(".")).slice(0, 100))].slice(0, 20);
+  const complexity = androidApis.includes("android.webkit") || capabilities.includes("WebView / navegador")
+    ? "high" : androidApis.length >= 4 || capabilities.length >= 6 ? "high"
+    : androidApis.length >= 2 || capabilities.length >= 3 ? "medium" : "low";
+  const recommendation = complexity === "low"
+    ? "Priorizar un port directo de la lógica de red/datos a un proveedor Roku. Revisar manualmente las referencias detectadas."
+    : complexity === "medium"
+      ? "Separar la lógica de catálogo, parseo y red. Sustituir las API Android detectadas por módulos Roku equivalentes."
+      : "Requiere un port por módulos. WebView, cookies o dependencias Android deben reemplazarse; no existe conversión binaria directa.";
+  const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, complexity, recommendation };
+}
