@@ -201,7 +201,7 @@ function unpackPacker(script: string): string {
 function collectPublicMediaUrls(value: unknown, output: string[] = [], depth = 0): string[] {
   if (depth > 6 || value == null) return output;
   if (typeof value === "string") {
-    const candidate = value.trim().replace(/\\\\\//g, "/").replace(/\\u0026/gi, "&").replace(/&amp;/gi, "&");
+    const candidate = value.trim().replace(/\\\//g, "/").replace(/\\u0026/gi, "&").replace(/&amp;/gi, "&");
     if (isDirectMedia(candidate) && !output.includes(candidate)) output.push(candidate);
     return output;
   }
