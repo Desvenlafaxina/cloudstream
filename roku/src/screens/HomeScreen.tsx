@@ -47,12 +47,12 @@ export function HomeScreen(props: HomeScreenProps) {
 
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
-    numCols: 30,
-    cellSize: [236, 354],
-    cellSpacing: [28, 28],
-    translation: [0, 564],
+    numCols: GRID_COLUMNS,
+    cellSize: [196, 286],
+    cellSpacing: [22, 24],
+    translation: [0, 460],
     width: 1370,
-    height: 430,
+    height: 600,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
@@ -78,8 +78,9 @@ export function HomeScreen(props: HomeScreenProps) {
     else if (category === "AnimeAV") filtered = filtered.filter(item => item.providerId === "animeav");
     else if (category === "GnulaHD") filtered = filtered.filter(item => item.providerId === "gnulahd");
     else if (category === "FlixLatam") filtered = filtered.filter(item => item.providerId === "flixlatam");
-    grid.setNumRows(1);
-    grid.updateRows(0, [filtered]);
+    const categoryRows = makeGridRows(filtered);
+    grid.setNumRows(categoryRows.length);
+    grid.updateRows(0, categoryRows);
     setCount(filtered.length);
     setFeatured(filtered[0]);
     setStatus(filtered.length ? category + " · " + filtered.length + " títulos" : category + " · No hay títulos cargados.");
@@ -94,8 +95,9 @@ export function HomeScreen(props: HomeScreenProps) {
       if (!force && cachedCatalogRows && cachedCatalogRows.length > 0 && cachedProviderKey === providerKey) {
         const titles = cachedCatalogRows.flat();
         setAllTitles(titles);
-        grid.setNumRows(1);
-        grid.updateRows(0, [titles]);
+        const cachedRows = makeGridRows(titles);
+        grid.setNumRows(cachedRows.length);
+        grid.updateRows(0, cachedRows);
         setFeatured(titles[0]);
         setCount(titles.length);
         setStatus("Catálogo listo · " + catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count).join(" · "));
@@ -108,8 +110,9 @@ export function HomeScreen(props: HomeScreenProps) {
       cachedProviderKey = providerKey;
       const titles = rows.flat();
       setAllTitles(titles);
-      grid.setNumRows(1);
-      grid.updateRows(0, [titles]);
+      const catalogGridRows = makeGridRows(titles);
+      grid.setNumRows(catalogGridRows.length);
+      grid.updateRows(0, catalogGridRows);
       setFeatured(titles[0]);
       setCount(titles.length);
       const diagnostics = catalogProviders.getHomeDiagnostics().map(item =>
