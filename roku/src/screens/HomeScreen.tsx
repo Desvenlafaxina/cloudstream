@@ -5,13 +5,7 @@ import type { DemoTitle } from "../domain/demo-catalog";
 import type { MediaCard } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { PosterCard } from "../components/PosterCard";
-
-export interface HomeScreenProps {
-  gridFocusId: object;
-  restoreRow: number;
-  restoreColumn: number;
-  onOpen: (item: DemoTitle, row: number, column: number) => void;
-}
+import { FocusActionButton } from "../components/FocusActionButton";
 
 const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
 let cachedCatalogRows: DemoTitle[][] | null = null;
@@ -30,16 +24,15 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
 export function HomeScreen(props: HomeScreenProps) {
   const [status, setStatus] = createSignal("Conectando con los catálogos...");
   const [count, setCount] = createSignal(0);
+  const [featured, setFeatured] = createSignal<DemoTitle | undefined>(undefined);
   const grid = createFlexGrid<DemoTitle>({
-    // FlexGrid virtualizes its viewport. Keep a generous column capacity while
-    // retaining the existing poster layout and focus strategies.
     numRows: 8,
     numCols: 30,
-    cellSize: [220, 330],
-    cellSpacing: [26, 28],
-    translation: [0, 144],
+    cellSize: [184, 276],
+    cellSpacing: [22, 24],
+    translation: [0, 418],
     width: 1370,
-    height: 790,
+    height: 540,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, Math.min(7, props.restoreRow)), Math.max(0, Math.min(29, props.restoreColumn))],
@@ -59,21 +52,18 @@ export function HomeScreen(props: HomeScreenProps) {
   onMount(() => {
     void (async () => {
       try {
-        // Restore installed adapters before deciding whether the cached catalog
-        // is still valid. Installing an extension must make its titles visible
-        // when the user returns to Home without restarting the channel.
         await ensureImportedProvidersLoaded();
         const providerKey = catalogProviders.list().map(provider => provider.id).sort().join("|");
         if (cachedCatalogRows && cachedProviderKey === providerKey) {
           grid.setNumRows(cachedCatalogRows.length);
           grid.updateRows(0, cachedCatalogRows);
+          setFeatured(cachedCatalogRows[0]?.[0]);
           setCount(cachedCatalogRows.reduce((sum, row) => sum + row.length, 0));
           setStatus("Catálogo en caché");
           return;
         }
 
         const providerRows = await catalogProviders.getHomeRows();
-        // Keep every row and every returned card; do not truncate provider output.
         const rows = providerRows.map(providerRow =>
           providerRow.items.map((item, columnIndex) => toTitle(item, columnIndex, providerRow.title))
         );
@@ -81,6 +71,7 @@ export function HomeScreen(props: HomeScreenProps) {
         grid.updateRows(0, rows);
         cachedCatalogRows = rows;
         cachedProviderKey = providerKey;
+        setFeatured(rows[0]?.[0]);
         const total = rows.reduce((sum, row) => sum + row.length, 0);
         setCount(total);
         const failures = catalogProviders.getHomeErrors();
@@ -95,10 +86,24 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="Descubre" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 60]} text={count() ? `Catálogos reales · ${count()} títulos · TMDB / TVmaze / Kitsu / Blender / NASA / Internet Archive` : status()} color="0x9EA3B5FF" width={1300} height={38} />
+      <label text="STREAMBOX" color="0xFFFFFFFF" width={1300} height={54} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 52]} text={count() ? `${count()} títulos en tus catálogos` : status()} color="0xAEB5C8FF" width={1300} height={34} />
+      {featured() ? (
+        <group translation={[0, 94]}>
+          <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+          <rectangle width={1370} height={300} color="0x080B14D9" />
+          <rectangle translation={[0, 270]} width={1370} height={30} color="0x10131DFF" />
+          <label translation={[42, 38]} text="DESTACADO" color="0xC5B9FFFF" width={600} height={32} />
+          <label translation={[42, 78]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
+          <label translation={[42, 150]} text={featured()!.overview ?? featured()!.subtitle} color="0xE1E4ECFF" width={900} height={72} />
+          <group translation={[42, 224]}>
+            <FocusActionButton label="▶  VER AHORA" onSelect={() => props.onOpen(featured()!, 0, 0)} width={300} />
+          </group>
+          <poster uri={featured()!.posterUrl ?? ""} translation={[1080, 20]} width={190} height={250} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+        </group>
+      ) : null}
       {grid.element}
-      <label translation={[0, 956]} text="Este producto utiliza la API de TMDB y no está avalado ni certificado por TMDB." color="0x7F8799FF" width={1300} height={28} />
+      <label translation={[0, 1000]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0x7F8799FF" width={1300} height={28} />
     </group>
   );
 }
