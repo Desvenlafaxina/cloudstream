@@ -3,9 +3,9 @@ import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 
 const entries: Array<MediaCard & { source: PlaybackSource }> = [
   {
-    id: "prueba-bbb-10s", title: "Prueba de vídeo", year: 2008, type: "movie",
+    id: "prueba-google-mp4", title: "Prueba de vídeo", year: 2008, type: "movie",
     providerId: "open-media", overview: "Archivo MP4 público de demostración para aislar la reproducción nativa de Roku.",
-    source: { id: "bbb-test-10s", label: "Prueba · H.264 MP4 · 720p", url: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", mimeType: "video/mp4" },
+    source: { id: "google-sample-short", label: "Prueba corta · MP4 H.264", url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4", mimeType: "video/mp4" },
   },
   {
     id: "blender-big-buck-bunny", title: "Big Buck Bunny", year: 2008, type: "movie",
