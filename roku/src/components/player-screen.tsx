@@ -39,7 +39,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
 
   let videoRef!: VideoRef;
   let restoredPosition = false;
-  let lastPosition = props.initialPosition ?? 0;
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(([name, value]) => `${name}:${value}`);
   const subtitleTracks = (props.source.subtitles ?? []).map(track => ({
