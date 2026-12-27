@@ -10,7 +10,7 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
-const PAGE_SIZE = 3;\nconst ADAM_KNIGHT_REPO = "https://raw.githubusercontent.com/admknight/CloudstreamExtensions/refs/heads/master/repo.json";
+const PAGE_SIZE = 3;
 
 const builtInDemoRepository: RokuExtensionRepository = {
   name: "StreamBox · Contenido abierto",
@@ -228,6 +228,11 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label text={"REPOSITORIO ANDROID · " + importReport()!.repository.name} color="0xFFFFFFFF" width={1280} height={32} />
           <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xAEB8CBFF" width={1280} height={32} />
           <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xE7C58FFF" width={1280} height={44} />
+          <label translation={[0, 116]} text={"CINE / SERIES COMPATIBLES: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length + " · ENTRADAS ACTIVAS DEL REPO"} color="0xA8D9C7FF" width={1280} height={30} />
+          {importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).slice(0, 5).map((plugin, index) => (
+            <label translation={[0, 152 + index * 34]} text={plugin.name + " · " + (plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ")} color="0xD4DCEEFF" width={1280} height={30} />
+          ))}
+          <label translation={[0, 330]} text="Listado informativo: cada extensión Android requiere adaptación Roku antes de poder buscar o reproducir." color="0xE7C58FFF" width={1280} height={34} />
         </group>
       ) : pluginAnalysis() ? (
         <group translation={[0, 270]}>
