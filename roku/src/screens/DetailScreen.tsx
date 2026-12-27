@@ -1,4 +1,4 @@
-import { FocusBoundary, onPress, useFocusActions } from "@roku-sdk/navigation";
+import { FocusBoundary, onPress } from "@roku-sdk/navigation";
 import { createSignal } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { isRokuPlayableSource } from "../domain/stream-format";
@@ -17,7 +17,6 @@ export function DetailScreen(props: {
   onReturn: () => void;
 }) {
   const [episodeWindowStart, setEpisodeWindowStart] = createSignal(0);
-  const { setFocus } = useFocusActions();
   const episodeCount = props.item.episodes?.length ?? 0;
   const maxEpisodeWindowStart = () => Math.max(0, episodeCount - 6);
   const visibleEpisodes = () => (props.item.episodes ?? []).slice(episodeWindowStart(), episodeWindowStart() + 6);
