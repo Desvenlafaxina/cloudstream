@@ -17,7 +17,7 @@ export interface HomeScreenProps {
 
 let cachedCatalogRows: DemoTitle[][] | null = null;
 export const homeCategoryFocusRegionId = {};
-const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}];
+const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}, {}];
 let cachedProviderKey: string | null = null;
 
 const GRID_COLUMNS = 5;
@@ -82,6 +82,7 @@ export function HomeScreen(props: HomeScreenProps) {
     else if (category === "Anime") filtered = filtered.filter(item => item.type === "anime" || item.providerId === "animeav" || item.providerId === "kitsu");
     else if (category === "AnimeAV") filtered = filtered.filter(item => item.providerId === "animeav");
     else if (category === "GnulaHD") filtered = filtered.filter(item => item.providerId === "gnulahd");
+    else if (category === "LaMovie") filtered = filtered.filter(item => item.providerId === "lamovie");
     else if (category === "FlixLatam") filtered = filtered.filter(item => item.providerId === "flixlatam");
     const categoryRows = makeGridRows(filtered);
     grid.setNumRows(categoryRows.length);
@@ -142,6 +143,7 @@ export function HomeScreen(props: HomeScreenProps) {
     { label: "ANIMEAV", value: "AnimeAV" },
     { label: "GNULAHD", value: "GnulaHD" },
     { label: "FLIXLATAM", value: "FlixLatam" },
+    { label: "LAMOVIE", value: "LaMovie" },
   ];
 
   return (
@@ -186,10 +188,10 @@ export function HomeScreen(props: HomeScreenProps) {
       >
         <group translation={[24, 470]}>
           {categories.map((category, index) => (
-            <group translation={[index * 194, 0]}>
+            <group translation={[index * 170, 0]}>
               <FocusActionButton
                 label={category.label}
-                width={182}
+                width={158}
                 compact={true}
                 focusId={categoryFocusIds[index]}
                 onSelect={() => applyCategory(category.value)}
