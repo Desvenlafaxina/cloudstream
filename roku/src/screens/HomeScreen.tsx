@@ -26,6 +26,7 @@ export function HomeScreen(props: HomeScreenProps) {
     width: 1370,
     height: 790,
     focusId: props.gridFocusId,
+    declineUnhandledNavigation: true,
     initialFocus: [
       Math.max(0, Math.min(4, props.restoreRow)),
       Math.max(0, Math.min(4, props.restoreColumn)),
