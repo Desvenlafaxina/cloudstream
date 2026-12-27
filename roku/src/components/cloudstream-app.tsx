@@ -19,15 +19,21 @@ import { AppRepository, RokuRegistryStorage } from "../services/storage";
 
 const CloudStreamAppDescriptor = { componentName: "CloudStreamApp", extends: "Group" as const, inputFields: {}, outputFields: {} };
 const registry = new ProviderRegistry();
-registry.register(new InternetArchiveProvider());
 const tmdbKey = (catalogConfig as { tmdbApiKey?: string }).tmdbApiKey || "";
-if (tmdbKey.trim()) {
-  try { registry.register(new TmdbMovieProvider(tmdbKey)); }
-  catch (error) { console.warn("TMDB catalog disabled", error); }
-}
-registry.register(new TvMazeProvider());
-registry.register(new KitsuProvider());
-registry.register(new DailymotionProvider());
+const providerFactories: Record<string, () => import("../domain/provider").CloudStreamProvider> = {
+  "internet-archive": () => new InternetArchiveProvider(),
+  "tmdb-movies": () => new TmdbMovieProvider(tmdbKey),
+  "tvmaze": () => new TvMazeProvider(),
+  "kitsu": () => new KitsuProvider(),
+  "dailymotion": () => new DailymotionProvider(),
+};
+const providerCatalog = [
+  { id: "internet-archive", name: "Internet Archive", detail: "Vídeos y películas públicas; disponibilidad según derechos y formato." },
+  { id: "tmdb-movies", name: "TMDB · Películas", detail: "Pósteres, fichas y búsqueda. No proporciona archivos de vídeo." },
+  { id: "tvmaze", name: "TVmaze · Series", detail: "Catálogo, fichas y episodios. No proporciona archivos de vídeo." },
+  { id: "kitsu", name: "Kitsu · Anime", detail: "Catálogo y episodios de anime. No proporciona archivos de vídeo." },
+  { id: "dailymotion", name: "Dailymotion", detail: "Vídeos públicos; reproducción solo si entrega una fuente compatible." },
+];
 for (const config of providerConfigs as JsonProviderConfig[]) {
   try { registry.register(new HttpJsonProvider(config)); }
   catch (error) { console.warn("CloudStream provider configuration rejected", error); }
@@ -130,6 +136,15 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   };
   const initialize = async () => {
     try {
+      const savedIds = await deviceStorage.get<string[]>("installed-provider-ids");
+      const installed = savedIds ?? providerCatalog.map(provider => provider.id);
+      for (const id of installed) {
+        try {
+          const factory = providerFactories[id];
+          if (factory && !registry.get(id) && (id !== "tmdb-movies" || tmdbKey.trim())) registry.register(factory());
+        } catch (error) { console.warn("Built-in provider skipped", id, error); }
+      }
+      if (!savedIds) await deviceStorage.set("installed-provider-ids", installed.filter(id => id !== "tmdb-movies" || tmdbKey.trim()));
       const saved = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
       const loaded: string[] = [];
       for (const config of saved) {
@@ -137,7 +152,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         catch (error) { console.warn("Saved provider skipped", error); }
       }
       setCustomProviderIds(loaded);
-    } catch (error) { console.warn("Could not restore custom providers", error); }
+    } catch (error) { console.warn("Could not restore providers", error); }
     await Promise.all([loadHome(), refreshSavedData()]);
   };
   void initialize();
@@ -166,19 +181,22 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
           <FocusableGroup>
-          <Focusable id="nav-main" hasPreferredFocus={true} nextFocusRight={selectedMedia()?"detail-content":activeSection()==="Buscar"?"search-content":activeSection()==="Favoritos"?"favorites-content":activeSection()==="Historial"?"history-content":activeSection()==="Extensiones"?"extensions-content":activeSection()==="Ajustes"?"settings-content":"home-categories"}>
-            <ButtonGroup translation={[70,190]} width={270} buttonHeight={76} buttons={sections} onButtonSelected={(index:number)=>{
-              const section=sections[index];
-              setActiveSection(section);
-              setSelectedMedia(undefined);
-              if(section==="Inicio")void loadHome();
-              else if(section==="Buscar"){setSearchResults([]);setMessage("Busca películas, series o anime.");}
-              else if(section==="Favoritos")setMessage(storageReady()?"Tus títulos guardados.":"Cargando favoritos...");
-              else if(section==="Historial")setMessage(storageReady()?"Tus títulos vistos recientemente.":"Cargando historial...");
-              else if(section==="Extensiones")setMessage("Proveedores compatibles con Roku. Las extensiones Android .cs3 no se pueden instalar aquí.");
-              else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
-            }}/>
-          </Focusable>
+          {sections.map((section,index)=>(
+            <Focusable id={`nav-item-${index}`} hasPreferredFocus={index===0}
+              nextFocusUp={index>0?`nav-item-${index-1}`:""}
+              nextFocusDown={index<sections.length-1?`nav-item-${index+1}`:""}
+              nextFocusRight={selectedMedia()?"detail-content":section==="Buscar"?"search-content":section==="Favoritos"?"favorites-content":section==="Historial"?"history-content":section==="Extensiones"?"extensions-content":section==="Ajustes"?"settings-content":"home-categories"}>
+              <button translation={[70,190+index*82]} text={section} onButtonSelected={()=>{
+                setActiveSection(section); setSelectedMedia(undefined);
+                if(section==="Inicio")void loadHome();
+                else if(section==="Buscar"){setSearchResults([]);setMessage("Busca películas, series o anime.");}
+                else if(section==="Favoritos")setMessage(storageReady()?"Tus títulos guardados.":"Cargando favoritos...");
+                else if(section==="Historial")setMessage(storageReady()?"Tus títulos vistos recientemente.":"Cargando historial...");
+                else if(section==="Extensiones")setMessage("Catálogo de extensiones compatibles con Roku.");
+                else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
+              }}/>
+            </Focusable>
+          ))}
           {selectedMedia() ? (
             <Focusable id="detail-content" nextFocusUp="nav-main">
             <group translation={[430,300]}>
@@ -221,39 +239,38 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Extensiones" ? (
-            <Focusable id="extensions-content" nextFocusUp="nav-main">
+            <Focusable id="extensions-content" nextFocusUp="nav-item-4">
             <group translation={[430,285]}>
-              <label color="0xFFFFFFFF" text="Extensiones y proveedores" width={1500} height={66}/>
-              <label color="0xBDBDC7FF" translation={[0,66]} text="Instala proveedores Roku mediante un manifiesto JSON de una API que controles o tengas autorización para usar." width={1700} height={64}/>
-              <label color="0x85858FFF" translation={[0,132]} text={`Activos: ${registry.list().map(p=>p.name).join(" · ")}`} width={1700} height={72}/>
-              <VoiceTextEditBox translation={[0,220]} text={providerManifestText()} active={true} hintText='Pega el JSON del proveedor compatible' maxTextLength={3000} voiceEnabled={false} voiceTextBoxWidth={1450} cursorPosition={providerManifestText().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setProviderManifestText}/>
-              <button translation={[0,310]} text="Instalar proveedor" onButtonSelected={async ()=>{
+              <label color="0xFFFFFFFF" text="Catálogo de extensiones Roku" width={1500} height={66}/>
+              <label color="0xBDBDC7FF" translation={[0,65]} text="Instala o desinstala integraciones compatibles con este dispositivo." width={1600} height={50}/>
+              {providerCatalog.map((provider,index)=>(
+                <group translation={[0,130+index*142]}>
+                  <label color="0xFFFFFFFF" text={provider.name} width={620} height={42}/>
+                  <label color="0xAFAFBAFF" translation={[0,42]} text={provider.detail} width={900} height={55}/>
+                  <button translation={[1040,10]} text={registry.get(provider.id)?"Desinstalar":"Instalar"} onButtonSelected={async()=>{
+                    if(registry.get(provider.id)) registry.unregister(provider.id);
+                    else if(providerFactories[provider.id]) {
+                      try { registry.register(providerFactories[provider.id]()); }
+                      catch(error) { setMessage(error instanceof Error?error.message:"No se pudo instalar la extensión."); return; }
+                    }
+                    const ids=providerCatalog.filter(item=>registry.get(item.id)).map(item=>item.id);
+                    await deviceStorage.set("installed-provider-ids",ids);
+                    setMessage(registry.get(provider.id)?"Instalada: "+provider.name:"Desinstalada: "+provider.name);
+                  }}/>
+                </group>
+              ))}
+              <label color="0xBDBDC7FF" translation={[0,850]} text="Nota: estas integraciones Roku vienen incluidas en la app y se activan desde aquí. Los paquetes Android .cs3/DEX no se pueden instalar en Roku." width={1650} height={90}/>
+              <label color="0xFFFFFFFF" translation={[0,950]} text="Añadir una API propia (JSON)" width={1500} height={44}/>
+              <VoiceTextEditBox translation={[0,1000]} text={providerManifestText()} active={true} hintText='Manifiesto JSON de una API autorizada' maxTextLength={3000} voiceEnabled={false} voiceTextBoxWidth={1120} cursorPosition={providerManifestText().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setProviderManifestText}/>
+              <button translation={[1160,1000]} text="Añadir" onButtonSelected={async()=>{
                 try {
-                  const config = JSON.parse(providerManifestText()) as JsonProviderConfig;
-                  if (customProviderIds().includes(config.id)) throw new Error("Ese proveedor ya está instalado.");
+                  const config=JSON.parse(providerManifestText()) as JsonProviderConfig;
                   registry.register(new HttpJsonProvider(config));
-                  const nextIds = [...customProviderIds(), config.id];
-                  setCustomProviderIds(nextIds);
-                  const savedConfigs = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
-                  await deviceStorage.set("custom-providers", [...savedConfigs.filter(item=>item.id!==config.id), config]);
-                  setProviderManifestText("");
-                  setMessage("Proveedor instalado y guardado en este dispositivo: "+config.name);
-                } catch(error) {
-                  setMessage(error instanceof Error ? error.message : "Manifiesto inválido. Revisa el JSON y sus endpoints.");
-                }
-              }}/>
-              <label color="0xBDBDC7FF" translation={[0,390]} text="Los proveedores Roku instalados se guardan en este dispositivo. Los paquetes Android .cs3/DEX no son compatibles con Roku." width={1700} height={100}/>
-              <label color="0xFFFFFFFF" translation={[0,510]} text="Proveedores personalizados (selecciona para desinstalar)" width={1600} height={48}/>
-              <ButtonGroup translation={[0,565]} buttons={registry.list().filter(p=>customProviderIds().includes(p.id)).map(p=>"Quitar · "+p.name)} onButtonSelected={async (index:number)=>{
-                const custom = registry.list().filter(p=>customProviderIds().includes(p.id));
-                const selected = custom[index];
-                if (!selected) return;
-                registry.unregister(selected.id);
-                const next = customProviderIds().filter(id=>id!==selected.id);
-                setCustomProviderIds(next);
-                const configs = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
-                await deviceStorage.set("custom-providers", configs.filter(config=>config.id!==selected.id));
-                setMessage("Proveedor desinstalado: "+selected.name);
+                  const saved=await deviceStorage.get<JsonProviderConfig[]>("custom-providers")??[];
+                  await deviceStorage.set("custom-providers",[...saved.filter(item=>item.id!==config.id),config]);
+                  setCustomProviderIds([...customProviderIds(),config.id]); setProviderManifestText("");
+                  setMessage("API añadida: "+config.name);
+                } catch(error) { setMessage(error instanceof Error?error.message:"JSON inválido o proveedor duplicado."); }
               }}/>
             </group>
             </Focusable>
@@ -268,24 +285,27 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </Focusable>
           ) : (
             <group translation={[430,285]}>
-              <Focusable id="home-categories" nextFocusUp="nav-main" nextFocusDown="home-row-0">
-              <ButtonGroup buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
+              <Focusable id="home-categories" nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
+                <ButtonGroup buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
               </Focusable>
-              <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1600} height={54}/>
-              {visibleRows().slice(0,3).map((row,rowIndex)=>(
-                <group translation={[0,125+rowIndex*330]}>
-                  <label color="0xFFFFFFFF" text={row.title} width={1500} height={52}/>
+              <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
+              {visibleRows().slice(0,2).map((row,rowIndex)=>(
+                <group translation={[0,125+rowIndex*420]}>
+                  <label color="0xFFFFFFFF" text={row.title} width={1450} height={48}/>
                   {row.items.slice(0,4).map((item,itemIndex)=>(
-                    <group translation={[itemIndex*260,58]}>
-                      <rectangle color="0x25252EFF" width={160} height={200}/>
-                      <poster width={160} height={200} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
+                    <group translation={[itemIndex*330,58]}>
+                      <rectangle color="0x25252EFF" width={230} height={280}/>
+                      <poster width={230} height={280} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
+                      <label color="0xFFFFFFFF" translation={[0,286]} text={item.title.length>28?item.title.slice(0,25)+"...":item.title} width={245} height={48}/>
+                      <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
+                        nextFocusUp={rowIndex===0?"home-categories":`home-card-0-${itemIndex}`}
+                        nextFocusDown={rowIndex===0?`home-card-1-${itemIndex}`:""}
+                        nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
+                        nextFocusRight={itemIndex<3?`home-card-${rowIndex}-${itemIndex+1}`:""}>
+                        <button translation={[0,340]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
+                      </Focusable>
                     </group>
                   ))}
-                  <group translation={[0,205]}>
-                    <Focusable id={`home-row-${rowIndex}`} nextFocusUp={rowIndex===0?"home-categories":`home-row-${rowIndex-1}`} nextFocusDown={rowIndex<2?`home-row-${rowIndex+1}`:""}>
-                    <ButtonGroup buttons={row.items.slice(0,4).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
-                    </Focusable>
-                  </group>
                 </group>
               ))}
               {!busy()&&visibleRows().length===0?<label color="0xBDBDC7FF" translation={[0,160]} text="No hay títulos para esta categoría." width={1500} height={70}/>:null}
