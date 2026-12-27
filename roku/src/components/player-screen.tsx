@@ -40,6 +40,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let videoRef: VideoRef | undefined;
   let restoredPosition = false;
   let hasStarted = false;
+  let audioClockDiagnosticSent = false;
   let availableAudioTracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }> = [];
   let activeAudioTrack = "";
   const [currentState, setCurrentState] = createSignal("buffering");
@@ -158,8 +159,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
           audioTrack={selectedAudioTrack()}
           width={1920}
           height={1080}
-          enableUI={true}
-          enableTrickPlay={true}
+          enableUI={false}
+          enableTrickPlay={false}
           enableDecoderStats={true}
           notificationInterval={1}
           onState={(state: string) => {
@@ -203,6 +204,16 @@ export function PlayerScreen(props: PlayerScreenProps) {
           onDecoderStats={(info: unknown) => props.onDiagnostic?.("DECODIFICADOR: " + JSON.stringify(info))}
           onDownloadedSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
           onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
+          onPositionInfo={(info: { audio: number; video: number; clip_id: number; epoch: number }) => {
+            if (audioClockDiagnosticSent) return;
+            if (Number.isFinite(info.audio) && info.audio > 0) {
+              audioClockDiagnosticSent = true;
+              props.onDiagnostic?.("RELOJ DE AUDIO ACTIVO · audio=" + info.audio.toFixed(2) + " s · video=" + info.video.toFixed(2) + " s");
+            } else if (Number.isFinite(info.video) && info.video > 0) {
+              audioClockDiagnosticSent = true;
+              props.onDiagnostic?.("EL VIDEO AVANZA PERO EL RELOJ DE AUDIO SIGUE EN CERO · video=" + info.video.toFixed(2) + " s");
+            }
+          }}
           onPosition={(value: number) => {
             if (!Number.isFinite(value) || value < 0 || value > MAX_VOD_SECONDS) return;
             setPositionSeconds(value);
