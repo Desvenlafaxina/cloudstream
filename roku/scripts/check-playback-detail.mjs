@@ -138,6 +138,7 @@ assert.match(lamovie, /image\.tmdb\.org\/t\/p/);
 assert.match(lamovie, /\/listing\//);
 assert.match(lamovie, /\/single\/episodes\/list/);
 assert.match(lamovie, /\/player\?postId=/);
+assert.match(lamovie, /const postId = episode\?\.\[1\] \?\? parsed\.postId/);
 assert.match(lamovie, /findPublishedMediaUrls/);
 assert.match(lamovie, /value\.replace\(\/\^http:\/i, "https:"\)/);
 assert.match(lamovie, /resolveVoePublic/);
