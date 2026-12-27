@@ -5,7 +5,7 @@ const entries: Array<MediaCard & { source: PlaybackSource }> = [
   {
     id: "prueba-google-mp4", title: "Prueba de vídeo", year: 2008, type: "movie",
     providerId: "open-media", overview: "Archivo MP4 público de demostración para aislar la reproducción nativa de Roku.",
-    source: { id: "google-sample-short", label: "Prueba corta · MP4 H.264", url: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4", mimeType: "video/mp4" },
+    source: { id: "google-sample-short", label: "Prueba corta · MP4 H.264 (fuente verificada)", url: "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4", mimeType: "video/mp4" },
   },
   {
     id: "blender-big-buck-bunny", title: "Big Buck Bunny", year: 2008, type: "movie",
