@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [router, providers, player, openMedia, config, nativePlayer, extensions, cards, home, side, app] = await Promise.all([
+const [router, providers, player, openMedia, config, nativePlayer, extensions, cards, home, side, app, animeav] = await Promise.all([
   read("../src/screens/ContentRouter.tsx"),
   read("../src/services/catalog-service.ts"),
   read("../src/screens/PlayerScreen.tsx"),
@@ -14,6 +14,7 @@ const [router, providers, player, openMedia, config, nativePlayer, extensions, c
   read("../src/screens/HomeScreen.tsx"),
   read("../src/components/SideMenu.tsx"),
   read("../src/components/cloudstream-app.tsx"),
+  read("../src/services/animeav-provider.ts"),
 ]);
 
 assert.match(router, /import \{ Show \} from "@roku-sdk\/solid"/);
@@ -38,7 +39,8 @@ assert.match(nativePlayer, /content=\{/);
 assert.match(nativePlayer, /<VideoContentNode/);
 assert.match(nativePlayer, /streamformat=\{streamformat\}/);
 assert.match(nativePlayer, /httpHeaders=\{httpHeaders\}/);
-assert.ok(providers.includes('"User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)"'));
+assert.ok(animeav.includes('"User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)"'));
+assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-mpegURL,\*\/\*"/);
 assert.match(nativePlayer, /control="play"/);
 assert.ok(nativePlayer.indexOf("content={") < nativePlayer.indexOf('control="play"'), "Video content must be assigned before playback control");
 assert.match(extensions, /const ANDROID_PAGE_SIZE = 3/);
