@@ -4,7 +4,7 @@ import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 function withinTenSeconds<T>(work: Promise<T>, providerName: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${providerName}: tiempo de espera agotado (10 s).`)), 10000);
+    timer = setTimeout(() => reject(new Error(`${providerName}: tiempo de espera agotado (15 s).`)), 15000);
   });
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer!));
 }

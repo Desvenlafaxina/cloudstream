@@ -66,7 +66,7 @@ function attribute(tag: string, name: string): string | undefined {
 
 async function requestHtml(url: string): Promise<string> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 8500);
   try {
     const response = await fetch(url, {
       headers: {
@@ -79,7 +79,7 @@ async function requestHtml(url: string): Promise<string> {
     if (!response.ok) throw new Error(`AnimeAV respondió HTTP ${response.status}`);
     return await response.text();
   } catch (error) {
-    if (controller.signal.aborted) throw new Error("AnimeAV agotó el límite de 12 segundos.");
+    if (controller.signal.aborted) throw new Error("AnimeAV agotó el límite de 8.5 segundos.");
     throw error;
   } finally {
     clearTimeout(timer);
@@ -101,7 +101,7 @@ function nearbyValue(html: string, anchorIndex: number, pattern: RegExp): string
 function parseCards(html: string): MediaCard[] {
   const results: MediaCard[] = [];
   const seen = new Set<string>();
-  const links = /<a[^>]*href=["'][^"']*[/]media[/][^"']*["'][^>]*>[^]*?<[/]a>/gi;
+  const links = /<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi;
 
   for (const match of html.matchAll(links)) {
     const tag = match[0].slice(0, match[0].indexOf(">") + 1);
@@ -111,11 +111,11 @@ function parseCards(html: string): MediaCard[] {
     const anchorText = cleanText(match[0].slice(match[0].indexOf(">") + 1).replace(/<[/]a>$/i, ""));
     const nearbyHeading = nearbyValue(html, match.index ?? 0, /<h[1-4][^>]*>[^]*?<[/]h[1-4]>/i);
     const headingText = nearbyHeading ? cleanText(nearbyHeading.replace(/^<h[1-4][^>]*>/i, "").replace(/<[/]h[1-4]>$/i, "")) : "";
-    const title = (headingText || cleanText(attribute(tag, "title") ?? "") || anchorText)
+    const anchorImage = /<img\\b[^>]*>/i.exec(match[0])?.[0] ?? "";\n    const title = (headingText || cleanText(attribute(tag, "title") ?? "") || cleanText(attribute(anchorImage, "alt") ?? "") || anchorText)
       .replace(/^ver +/i, "").replace(/ +/g, " ").trim();
     if (!title) continue;
 
-    const imageTag = nearbyValue(html, match.index ?? 0, /<img[^>]*>/i) ?? "";
+    const imageTag = anchorImage || nearbyValue(html, match.index ?? 0, /<img[^>]*>/i) ?? "";
     const posterUrl = absoluteUrl(
       attribute(imageTag, "src") ??
       attribute(imageTag, "data-src") ??
@@ -211,7 +211,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
   readonly name = "AnimeAV";
 
   async getHomeRows(): Promise<MediaRow[]> {
-    const selected = CATEGORIES.slice(0, 6);
+    const selected = CATEGORIES.slice(0, 4);
     const rows = await Promise.all(selected.map(async category => {
       const url = `${MAIN}${category.path.startsWith("/") ? category.path : `/catalogo${category.path}`}`;
       const html = await requestHtml(url);
