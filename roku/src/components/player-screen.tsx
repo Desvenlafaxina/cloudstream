@@ -1,7 +1,6 @@
 import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
-import { onCleanup, onMount } from "@roku-sdk/solid";
+import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
 import { useFocusable } from "@roku-sdk/navigation";
-import { createSignal } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -41,7 +40,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let videoRef: VideoRef | undefined;
   let restoredPosition = false;
   let hasStarted = false;
-  let currentState = "buffering";
+  const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(false);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
   const [durationSeconds, setDurationSeconds] = createSignal(0);
@@ -121,7 +120,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         notificationInterval={2}
         onState={(state: string) => {
           props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + " · formato=" + String(streamformat) + " · host=" + ((/^https?:\/\/([^/:?#]+)/i.exec(props.source.url)?.[1]) ?? "desconocido"));
-          currentState = state;
+          setCurrentState(state);
           if (state === "playing") hasStarted = true;
           props.onState?.(state);
           if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
@@ -131,7 +130,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
           }
         }}
-        onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string }>) => {\n          props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));\n          if (tracks.length === 0) props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");\n        }}\n        onCurrentAudioTrack={(track: string) => props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track)}\n        mute={false}\n        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
+        onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string }>) => {\n          props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));\n          if (tracks.length === 0) props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");\n        }}\n        onCurrentAudioTrack={(track: string) => props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track)}\n        audioSelectionPreferences={{ overrideSystem: false, values: [{ language: ["spa", "es", "eng"] }] }}\n        mute={false}\n        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
         onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
         onErrorStr={(message: string) => props.onError?.(message)}
         onErrorInfo={(info: unknown) => {
