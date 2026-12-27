@@ -1,7 +1,9 @@
 import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@roku-sdk/flex-grid";
 import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight";
+import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
-import { demoCatalog } from "../domain/demo-catalog";
+import type { MediaCard } from "../domain/media";
+import { catalogProviders } from "../services/catalog-service";
 import { PosterCard } from "../components/PosterCard";
 
 export interface HomeScreenProps {
@@ -11,12 +13,19 @@ export interface HomeScreenProps {
   onOpen: (item: DemoTitle, row: number, column: number) => void;
 }
 
-export function HomeScreen(props: HomeScreenProps) {
-  const rows: DemoTitle[][] = [];
-  for (let row = 0; row < 5; row += 1) {
-    rows.push(demoCatalog.slice(row * 5, row * 5 + 5));
-  }
+const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
+function toTitle(item: MediaCard, index: number): DemoTitle {
+  const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
+  return {
+    ...item,
+    subtitle: [kind, item.year ? String(item.year) : "", item.providerId ?? ""].filter(Boolean).join(" · "),
+    accent: accents[index % accents.length],
+  };
+}
 
+export function HomeScreen(props: HomeScreenProps) {
+  const [status, setStatus] = createSignal("Conectando con los catálogos...");
+  const [count, setCount] = createSignal(0);
   const grid = createFlexGrid<DemoTitle>({
     numRows: 5,
     numCols: 5,
@@ -44,12 +53,31 @@ export function HomeScreen(props: HomeScreenProps) {
     },
   });
 
-  grid.updateRows(0, rows);
+  onMount(() => {
+    void (async () => {
+      try {
+        const providerRows = await catalogProviders.getHomeRows();
+        const unique = new Map<string, MediaCard>();
+        for (const row of providerRows) for (const item of row.items) {
+          if (item.posterUrl && !unique.has(item.id)) unique.set(item.id, item);
+        }
+        const items = [...unique.values()].slice(0, 25).map(toTitle);
+        const rows: DemoTitle[][] = [];
+        for (let i = 0; i < 5; i += 1) rows.push(items.slice(i * 5, i * 5 + 5));
+        grid.updateRows(0, rows);
+        setCount(items.length);
+        const failures = catalogProviders.getHomeErrors();
+        setStatus(items.length ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado") : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
+      }
+    })();
+  });
 
   return (
     <group>
       <label text="Descubre" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 60]} text="Catálogo de demostración · 25 títulos" color="0x9EA3B5FF" width={1300} height={38} />
+      <label translation={[0, 60]} text={count() ? `Catálogo real · ${count()} títulos · TMDB / TVmaze / Kitsu` : status()} color="0x9EA3B5FF" width={1300} height={38} />
       {grid.element}
     </group>
   );
