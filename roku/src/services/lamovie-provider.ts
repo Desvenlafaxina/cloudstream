@@ -62,7 +62,6 @@ function toCard(post: LaMoviePost): MediaCard | undefined {
   if (!post.title || !post.slug || !post._id) return undefined;
   const postType = post.type ?? "movies";
   const type: CloudStreamMediaType = postType === "tvshows" ? "series" : postType === "animes" ? "anime" : "movie";
-  const url = BASE + "/" + pathFromType(postType) + "/" + post.slug;
   return {
     id: "lamovie:" + postType + ":" + post.slug + ":" + post._id,
     providerId: "lamovie",
@@ -143,22 +142,23 @@ export class LaMovieProvider implements CloudStreamProvider {
     const first = await request<ApiResponse<EpisodesData>>(firstUrl);
     const seasons = first.data?.seasons?.length ? first.data.seasons : ["1"];
     const episodes = [...(first.data?.posts ?? [])];
-    for (const season of seasons) {
-      if (season === "1") continue;
+    const otherSeasons = await Promise.all(seasons.filter(season => season !== "1").map(async season => {
       const url = API + "/single/episodes/list?_id=" + postId + "&season=" + encodeURIComponent(season) + "&page=1&postsPerPage=200";
       try {
         const response = await request<ApiResponse<EpisodesData>>(url);
-        episodes.push(...(response.data?.posts ?? []));
+        return response.data?.posts ?? [];
       } catch (error) {
         console.warn("LaMovie season lookup failed", season, error);
+        return [];
       }
-    }
+    }));
+    for (const seasonEpisodes of otherSeasons) episodes.push(...seasonEpisodes);
     return episodes.map((episode, index) => ({
       id: "lamovie-episode:" + postId + ":" + String(episode._id ?? postId),
       title: clean(episode.title ?? "Episodio " + (index + 1)),
       season: episode.season_number ?? 1,
       episode: episode.episode_number ?? index + 1,
-      thumbnailUrl: absolute(episode.still_path),
+      thumbnailUrl: episode.still_path ? (/^https?:\\/\\//i.test(episode.still_path) ? episode.still_path : "https://image.tmdb.org/t/p/w500" + episode.still_path) : undefined,
     })).sort((a, b) => (a.season ?? 1) - (b.season ?? 1) || (a.episode ?? 0) - (b.episode ?? 0));
   }
 
@@ -172,9 +172,9 @@ export class LaMovieProvider implements CloudStreamProvider {
       const response = await request<ApiResponse<PlayerData>>(playerUrl, BASE + "/");
       const embeds = response.data?.embeds ?? [];
       const sources = new Map<string, PlaybackSource>();
-      for (const embed of embeds) {
+      await Promise.all(embeds.map(async embed => {
         const embedUrl = absolute(embed.url);
-        if (!embedUrl || !/^https:\/\//i.test(embedUrl)) continue;
+        if (!embedUrl || !/^https:\/\//i.test(embedUrl)) return;
         const label = ["LaMovie", embed.lang, embed.server, embed.quality].filter(Boolean).join(" · ");
         if (/\.(?:mp4|m3u8)(?:$|[?#])/i.test(embedUrl)) {
           const hls = /\.m3u8(?:$|[?#])/i.test(embedUrl);
@@ -185,7 +185,7 @@ export class LaMovieProvider implements CloudStreamProvider {
             mimeType: hls ? "application/vnd.apple.mpegurl" : "video/mp4",
             headers: { Referer: BASE + "/", "User-Agent": HEADERS["User-Agent"] },
           });
-          continue;
+          return;
         }
         if (/mp4upload\.com\//i.test(embedUrl)) {
           try {
@@ -200,7 +200,7 @@ export class LaMovieProvider implements CloudStreamProvider {
           } catch (error) {
             console.warn("LaMovie public MP4 embed resolution failed", error);
           }
-          continue;
+          return;
         }
         // Only accept direct MP4/HLS URLs explicitly published in public page markup.
         // Protected players, login walls and DRM flows are deliberately not bypassed.
@@ -220,7 +220,7 @@ export class LaMovieProvider implements CloudStreamProvider {
         } catch (error) {
           console.warn("LaMovie public embed lookup failed", error);
         }
-      }
+      }));
       return [...sources.values()];
     } catch (error) {
       console.warn("LaMovie source lookup failed", error);
