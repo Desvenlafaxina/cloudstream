@@ -228,12 +228,14 @@ function parseEpisodes(html: string, url: string): MediaEpisode[] {
 
 /** Decode the public Dean Edwards P.A.C.K.E.R. wrapper used by some embeds. */
 function unpackPublicPacker(script: string): string {
-  const match = /}\s*\(\s*(['"])([\s\S]*?)\1\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(['"])([\s\S]*?)\5\.split\(['"]\|['"]\)/.exec(script);
+  // Match the same Packer argument layout used by CloudStream's extractor.
+  // The payload is greedy because escaped apostrophes may occur inside it.
+  const match = /}\\s*\\(\\s*'(.*)',\\s*(\\d+),\\s*(\\d+),\\s*'(.*?)'\\.split\\('\\|'\\)/s.exec(script);
   if (!match) return script;
-  const payload = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
-  const radix = Number(match[3]);
-  const count = Number(match[4]);
-  const symbols = match[6].split("|");
+  const payload = match[1].replace(/\\\\'/g, "'");
+  const radix = Number(match[2]);
+  const count = Number(match[3]);
+  const symbols = match[4].split("|");
   if (!Number.isInteger(radix) || radix < 2 || radix > 62 || symbols.length !== count) return script;
   const alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const decode = (word: string): number => {
