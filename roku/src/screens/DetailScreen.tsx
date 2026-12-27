@@ -61,10 +61,10 @@ export function DetailScreen(props: {
             <group translation={[0, 78]}>
               {visibleEpisodes().map((episode, index) => (
                 <group translation={[index * 238, 0]}>
-                  <rectangle width={220} height={112} color={episode.id === props.item.selectedEpisodeId ? "0x3A171DFF" : "0x1A1A20FF"} effect={<effect borderRadius={10} borderWidth={episode.id === props.item.selectedEpisodeId ? 3 : 1} borderColor={episode.id === props.item.selectedEpisodeId ? "0xE50914FF" : "0x34343BFF"} />} />
+                  <rectangle width={220} height={132} color={episode.id === props.item.selectedEpisodeId ? "0x3A171DFF" : "0x1A1A20FF"} effect={<effect borderRadius={10} borderWidth={episode.id === props.item.selectedEpisodeId ? 3 : 1} borderColor={episode.id === props.item.selectedEpisodeId ? "0xE50914FF" : "0x34343BFF"} />} />
                   <label translation={[16, 12]} text={"EPISODIO " + String(episodeWindowStart() + index + 1).padStart(2, "0")} color="0xFF737BFF" width={188} height={22} font="font:SmallBoldSystemFont" />
-                  <label translation={[16, 42]} text={episode.title} color="0xFFFFFFFF" width={188} height={48} font="font:MediumBoldSystemFont" />
-                  <FocusActionButton label="SELECCIONAR" focusId={episodeFocusIds[index]} onSelect={() => props.onSelectEpisode(episode.id)} width={220} compact={true} />
+                  <label translation={[16, 42]} text={episode.title} color="0xFFFFFFFF" width={188} height={28} font="font:MediumBoldSystemFont" />
+                  <group translation={[0, 78]}><FocusActionButton label="VER EPISODIO  ›" focusId={episodeFocusIds[index]} onSelect={() => props.onSelectEpisode(episode.id)} width={220} compact={true} /></group>
                 </group>
               ))}
             </group>
