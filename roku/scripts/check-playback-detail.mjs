@@ -17,7 +17,9 @@ assert.match(openMedia, /id: "prueba-bbb-10s"/);
 assert.match(openMedia, /Big_Buck_Bunny_720_10s_1MB\.mp4/);
 assert.match(providers, /registry\.register\(new InvidiousProvider\(\)\)/);
 assert.match(providers, /registry\.register\(new DailymotionProvider\(\)\)/);
-assert.match(player, /state === "playing" \? ""/);
+assert.match(player, /state === "playing"/);
+assert.match(player, /setStalled\(true\)/);
+assert.match(player, /VOLVER A LA PELÍCULA/);
 assert.match(config, /build_version: 185/);
 
 console.log("Playback detail regression guard: OK");
