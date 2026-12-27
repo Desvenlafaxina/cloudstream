@@ -169,12 +169,14 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 332]} text={"Operaciones por clase: " + (pluginAnalysis()!.providerClasses.slice(0, 3).map(item => item.name.split(".").pop() + ": " + item.methods.join(", ")).join(" | ") || "sin clases candidatas")} color="0xAEB3C2FF" width={1400} height={76} />
           <label translation={[0, 492]} text={"Llamadas dentro del código: " + (pluginAnalysis()!.detectedCalls.slice(0, 6).map(value => value.split(".").slice(-2).join(".")).join(", ") || "sin llamadas reconocidas")} color="0xAEB3C2FF" width={1400} height={68} />
           <label translation={[0, 562]} text={"Endpoints detectados: " + (pluginAnalysis()!.networkEndpoints.slice(0, 6).join(" · ") || "sin rutas de red reconocibles")} color="0xAEB3C2FF" width={1400} height={68} />
-          <label translation={[0, 632]} text={"Cuerpos DEX examinados: " + pluginAnalysis()!.analyzedMethodBodies + " · " + pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
+          <label translation={[0, 632]} text={"Operaciones detectadas: " + Object.entries(pluginAnalysis()!.operationCoverage).filter(([, found]) => found).map(([name]) => name).join(", ") + " · evaluación: " + pluginAnalysis()!.portabilityAssessment} color="0xB8C4DFFF" width={1400} height={68} />
+          <label translation={[0, 702]} text={"Dependencias por portar: " + (pluginAnalysis()!.portabilityFindings.slice(0, 3).join(" | ") || "sin dependencias adicionales reconocidas")} color="0xAEB3C2FF" width={1400} height={82} />
+          <label translation={[0, 790]} text={"Cuerpos DEX examinados: " + pluginAnalysis()!.analyzedMethodBodies + " · " + pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
         </group>
       )}
-      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 980 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
+      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 1140 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
       {repositories().map((repository, index) => (
-        <group translation={[0, (importReport() ? 745 : pluginAnalysis() ? 1035 : 370) + index * 95]}>
+        <group translation={[0, (importReport() ? 745 : pluginAnalysis() ? 1195 : 370) + index * 95]}>
           <label text={repository.name + " · " + repository.extensions.length + " extensiones"} color="0xFFFFFFFF" width={800} height={38} />
           <label translation={[0, 40]} text={repository.url} color="0x8792A8FF" width={1000} height={30} />
           <group translation={[1040, 0]}>
