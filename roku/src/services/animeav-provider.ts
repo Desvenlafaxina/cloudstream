@@ -262,9 +262,40 @@ export class AnimeAVProvider implements CloudStreamProvider {
     return parseEpisodes(html, url);
   }
 
-  async getPlaybackSources(_mediaId: string, _episodeId?: string): Promise<PlaybackSource[]> {
-    // Playback remains disabled until an authorized, Roku-compatible source exists.
-    return [];
+  async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    // Only accept media URLs explicitly exposed by native video/source tags in the
+    // provider page. Do not follow iframe players, unpack scripts, or decode tokens.
+    const seriesUrl = pageUrl(mediaId);
+    const episodeUrl = episodeId && /^https:\/\//i.test(episodeId) ? episodeId : undefined;
+    const target = episodeUrl ?? seriesUrl;
+    if (!target) return [];
+    try {
+      const parsed = new URL(target);
+      if (parsed.hostname !== "animeav1.com" && parsed.hostname !== "www.animeav1.com") return [];
+      const html = await requestHtml(target);
+      const videoBlocks = html.match(/<video\\b[^>]*>[\\s\\S]*?<\\/video>/gi) ?? [];
+      const candidates: string[] = [];
+      for (const block of videoBlocks) {
+        const videoTag = /^<video\\b[^>]*>/i.exec(block)?.[0] ?? "";
+        const videoSrc = attribute(videoTag, "src");
+        if (videoSrc) candidates.push(videoSrc);
+        for (const match of block.matchAll(/<source\\b[^>]*>/gi)) {
+          const src = attribute(match[0], "src");
+          if (src) candidates.push(src);
+        }
+      }
+      const unique = [...new Set(candidates.map(value => absoluteUrl(decodeHtml(value))).filter((value): value is string => !!value && /^https:\/\//i.test(value)))];
+      return unique.filter(url => /\\.(m3u8|mp4)(?:$|[?#])/i.test(url)).map((url, index) => ({
+        id: "animeav-direct-" + index,
+        label: "AnimeAV · " + (/\\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
+        url,
+        mimeType: /\\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
+        headers: { Referer: target },
+      }));
+    } catch (error) {
+      console.warn("AnimeAV direct source lookup failed", error);
+      return [];
+    }
   }
 
   async getDetails(mediaId: string): Promise<AnimeDetails | undefined> {
