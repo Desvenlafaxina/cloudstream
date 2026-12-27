@@ -1,5 +1,5 @@
-import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@roku-sdk/flex-grid";
-import { FocusBoundary, useFocusActions } from "@roku-sdk/navigation";
+import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy, Position } from "@roku-sdk/flex-grid";
+import { FocusBoundary, useFocusActions, onPress } from "@roku-sdk/navigation";
 import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight";
 import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
@@ -38,7 +38,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
 }
 
 export function HomeScreen(props: HomeScreenProps) {
-  const { focusedId } = useFocusActions();
+  const { focusedId, setFocus } = useFocusActions();
   const gridRegionIsFocused = () => focusedId() === props.gridFocusId;
   const [status, setStatus] = createSignal("Conectando con los catálogos...");
   const [count, setCount] = createSignal(0);
@@ -64,6 +64,9 @@ export function HomeScreen(props: HomeScreenProps) {
     },
     getCellComponent: () => PosterCard,
     plugins: [createFocusHighlightPlugin({ visible: gridRegionIsFocused, renderNode: false })],
+    onEdgeReached: edge => {
+      if (edge === Position.Top) setFocus(categoryFocusRegionId);
+    },
     onItemSelected: (row, column, item) => {
       if (!item) return false;
       props.onOpen(item, row, column);
@@ -179,6 +182,7 @@ export function HomeScreen(props: HomeScreenProps) {
         navigation="horizontal"
         initialFocus={categoryFocusIds[0]}
         rememberLastFocus={true}
+        onUnhandledKey={{ down: onPress(() => setFocus(props.gridFocusId)) }}
       >
         <group translation={[24, 440]}>
           {categories.map((category, index) => (
