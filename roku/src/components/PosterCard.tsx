@@ -6,12 +6,12 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
   <group>
     <rectangle width={props.width} height={props.height} color="0x171B26FF" effect={<effect borderRadius={15} />} />
     <poster
+      shaderCompatible
       uri={props.item?.posterUrl ?? ""}
       width={props.width - 8}
       height={props.height - 8}
       translation={[4, 4]}
       loadDisplayMode="scaleToFill"
-      shaderCompatible
       effect={<effect borderRadius={13} />}
       visible={!!props.item?.posterUrl}
     />
