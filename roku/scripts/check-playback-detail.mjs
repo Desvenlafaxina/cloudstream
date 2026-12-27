@@ -44,6 +44,7 @@ assert.ok(!/streamformat=\s*\{/.test(nativePlayer), "Do not pass unsupported str
 assert.match(nativePlayer, /audioTrack=\{selectedAudioTrack\(\)\}/);
 assert.match(nativePlayer, /onAvailableAudioTracks=/);
 assert.match(nativePlayer, /onCurrentAudioTrack=/);
+await assert.rejects(read("../src/components/player-screen (4).tsx"), "Experimental duplicate player must not remain in the build source tree");
 assert.match(nativePlayer, /httpHeaders=\{httpHeaders\}/);
 assert.ok(animeav.includes('"User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)"'));
 assert.match(animeav, /item.includes\("embeds:"\)/);
