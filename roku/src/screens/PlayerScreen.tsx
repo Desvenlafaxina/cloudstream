@@ -25,8 +25,11 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     if (watchdog !== undefined) clearTimeout(watchdog);
     watchdog = undefined;
   };
-  const tryNextSource = (reason: string) => {
-    if (attemptStarted || sourceIndex() >= sources.length - 1) return false;
+  const tryNextSource = (reason: string, force = false) => {
+    // A playback error (including an audio-track/decoder failure) is a failed
+    // source even if Roku briefly reported "playing". Only natural completion
+    // is excluded from fallback because it does not call this handler.
+    if ((attemptStarted && !force) || sourceIndex() >= sources.length - 1) return false;
     clearWatchdog();
     attemptStarted = false;
     lastPositionSeconds = 0;
@@ -110,7 +113,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
               }}
               onError={(message: string) => {
                 const detail = message || "Roku devolvió un error sin descripción.";
-                if (tryNextSource(detail)) return;
+                if (tryNextSource(detail, true)) return;
                 clearWatchdog();
                 setPlaybackStatus("No se pudo reproducir");
                 setPlaybackError(detail);
