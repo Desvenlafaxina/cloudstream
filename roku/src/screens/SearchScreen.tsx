@@ -8,7 +8,13 @@ import { PosterCard } from "../components/PosterCard";
 import { FocusActionButton } from "../components/FocusActionButton";
 
 const searchGridFocusId = {};
-const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];\nconst SEARCH_COLUMNS = 6;\nfunction makeSearchRows(items: DemoTitle[]): DemoTitle[][] {\n  const rows: DemoTitle[][] = [];\n  for (let i = 0; i < items.length; i += SEARCH_COLUMNS) rows.push(items.slice(i, i + SEARCH_COLUMNS));\n  return rows.length ? rows : [[]];\n}
+const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
+const SEARCH_COLUMNS = 6;
+function makeSearchRows(items: DemoTitle[]): DemoTitle[][] {
+  const rows: DemoTitle[][] = [];
+  for (let i = 0; i < items.length; i += SEARCH_COLUMNS) rows.push(items.slice(i, i + SEARCH_COLUMNS));
+  return rows.length ? rows : [[]];
+}
 
 function toTitle(item: MediaCard, index: number): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
@@ -60,7 +66,8 @@ export function SearchScreen(props: {
     }
     setStatus("Buscando en " + catalogProviders.list().map(provider => provider.name).join(", ") + "...");
     setCount(0);
-    grid.setNumRows(1);\n    grid.updateRows(0, [[]]);
+    grid.setNumRows(1);
+    grid.updateRows(0, [[]]);
     try {
       await ensureImportedProvidersLoaded();
       const results = await catalogProviders.search(term);
@@ -70,7 +77,9 @@ export function SearchScreen(props: {
         if (!unique.has(key)) unique.set(key, item);
       }
       const cards = [...unique.values()].map(toTitle);
-      const resultRows = makeSearchRows(cards);\n      grid.setNumRows(resultRows.length);\n      grid.updateRows(0, resultRows);
+      const resultRows = makeSearchRows(cards);
+      grid.setNumRows(resultRows.length);
+      grid.updateRows(0, resultRows);
       setCount(cards.length);
       const failures = catalogProviders.getSearchErrors();
       setStatus(cards.length
