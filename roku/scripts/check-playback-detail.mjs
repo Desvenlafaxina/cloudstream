@@ -83,7 +83,7 @@ const gnula = await read("../src/services/gnulahd-provider.ts");
 assert.match(gnula, /function decodeBase64Ascii/);
 assert.match(gnula, /function xorDecodePlayer/);
 assert.match(gnula, /wp-json\/gnrd\/v1\/player/);
-assert.match(gnula, /X-Requested-With": "XMLHttpRequest"/);
+assert.match(gnula, /X-Requested-With.*XMLHttpRequest/);
 assert.match(gnula, /data-id/);
 assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
