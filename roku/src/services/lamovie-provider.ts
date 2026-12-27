@@ -277,8 +277,13 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
 // Only resolve direct MP4/HLS URLs publicly exposed by the host page. Protected players, login walls and DRM flows are deliberately not bypassed.
 async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0): Promise<Array<{url:string;headers:Record<string,string>}>> {
   if (depth > 2 || !/^https:\/\//i.test(embedUrl)) return [];
+  // Some LaMovie server records expose the signed HLS playlist itself instead of
+  // a Vimeos player page. Preserve its query string: it carries temporary access.
+  if (isDirectMedia(embedUrl)) {
+    return [{ url: embedUrl, headers: { "User-Agent": PLAYER_UA, Referer: referer } }];
+  }
   const host = hostFrom(embedUrl);
-  if (/^(?:vimeos\.net)$/.test(host)) return resolveVimeosPublic(embedUrl, referer);
+  if (/^(?:vimeos\.net|vimeos\.zip)$/.test(host)) return resolveVimeosPublic(embedUrl, referer);
   if (/^(?:hlswish\.com|streamwish\.com|streamwish\.to|strwish\.com|wishfast\.top|hanerix\.com|vibuxer\.com)$/.test(host))
     return resolveHlsWish(embedUrl, referer);
   if (host === "voe.sx") return resolveVoePublic(embedUrl, referer);
