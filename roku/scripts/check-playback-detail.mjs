@@ -44,7 +44,7 @@ assert.ok(!/useFocusable|focusRef\(node\)/.test(nativePlayer), "Native KeyHandle
 assert.match(nativePlayer, /focusable=\{false\}/);
 assert.match(nativePlayer, /<KeyHandler[\s\S]*gainFocus>/);
 assert.match(nativePlayer, /enableUI=\{false\}/);
-assert.match(nativePlayer, /enableTrickPlay=\{false\}/);
+assert.match(nativePlayer, /enableTrickPlay=\{true\}/);\nassert.match(nativePlayer, /seekMode="accurate"/);
 assert.match(nativePlayer, /MAX_VOD_SECONDS/);
 assert.match(nativePlayer, /value > MAX_VOD_SECONDS/);
 assert.match(nativePlayer, /content=\{/);
