@@ -140,7 +140,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       focusActive={inputs.focusActive as boolean}
       setHandledKeys={outputs.handledKeys}
       initialFocus={menuRegionId}
-      navigation="vertical"
+      navigation="horizontal"
       onUnhandledKey={canGoBack() ? { back: onPress(goBack) } : {}}
     >
       {currentRoute().name === "player" ? (
