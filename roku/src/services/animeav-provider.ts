@@ -264,8 +264,8 @@ export class AnimeAVProvider implements CloudStreamProvider {
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
-    // Only accept media URLs explicitly exposed by native video/source tags in the
-    // provider page. Do not follow iframe players, unpack scripts, or decode tokens.
+    // AnimeAV publica la lista de servidores en el estado de la página del episodio.
+    // El servidor HLS de player.zilla expone la playlist bajo /m3u8/ (no el player web).
     const seriesUrl = pageUrl(mediaId);
     const episodeUrl = episodeId && /^https:\/\//i.test(episodeId) ? episodeId : undefined;
     const target = episodeUrl ?? seriesUrl;
@@ -273,8 +273,31 @@ export class AnimeAVProvider implements CloudStreamProvider {
     try {
       if (!/^https:\/\/(?:www\.)?animeav1\.com\//i.test(target)) return [];
       const html = await requestHtml(target);
-      const urls = findPublishedMediaUrls(html, target);
-      return urls.map((url, index) => ({
+      const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+      const script = scripts
+        .map(item => item.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))
+        .find(item => item.includes("node_ids")) ?? "";
+      const embeds = script.split("embeds:")[1]?.split("downloads:")[0] ?? "";
+      const subBlock = /SUB\s*:\s*\[([^\]]*)\]/.exec(embeds)?.[1] ?? "";
+      const serverPattern = /\{\s*server\s*:\s*"([^"]*)"\s*,\s*url\s*:\s*"([^"]*)"\s*\}/g;
+      const sources: PlaybackSource[] = [];
+      for (const match of subBlock.matchAll(serverPattern)) {
+        const server = match[1];
+        const rawUrl = match[2].replace(/\\\//g, "/");
+        const host = /^https?:\/\/([^/:?#]+)/i.exec(rawUrl)?.[1]?.toLowerCase() ?? "";
+        if (!host.includes("player.zilla") && server.toLowerCase() !== "hls") continue;
+        const playlistUrl = rawUrl.replace("/play/", "/m3u8/");
+        if (!/^https:\/\//i.test(playlistUrl)) continue;
+        sources.push({
+          id: "animeav-sub-hls",
+          label: "AnimeAV · SUB · HLS",
+          url: playlistUrl,
+          mimeType: "application/vnd.apple.mpegurl",
+          headers: { Referer: target },
+        });
+      }
+      if (sources.length) return sources;
+      return findPublishedMediaUrls(html, target).map((url, index) => ({
         id: "animeav-direct-" + index,
         label: "AnimeAV · " + (/\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
         url,
@@ -282,11 +305,10 @@ export class AnimeAVProvider implements CloudStreamProvider {
         headers: { Referer: target },
       }));
     } catch (error) {
-      console.warn("AnimeAV direct source lookup failed", error);
+      console.warn("AnimeAV source lookup failed", error);
       return [];
     }
   }
-
   async getDetails(mediaId: string): Promise<AnimeDetails | undefined> {
     const url = pageUrl(mediaId);
     if (!url) return undefined;
