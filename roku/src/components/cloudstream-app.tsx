@@ -393,8 +393,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               ))}
               <group translation={[0,810]}>
                 <Focusable nextFocusRight="home-next-row" nextFocusUp={homeLastCardTarget()}><button id="home-prev-row" text="Filas anteriores" onButtonSelected={()=>{setHomeRowPage(Math.max(0,homeRowPage()-1));setHomeColumnPage(0);}}/></Focusable>
-                <Focusable nextFocusLeft="home-prev-row" nextFocusUp={homeLastCardTarget()}><button id="home-next-row" translation={[260,0]} text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
-                <Focusable nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button id="home-prev-col" translation={[520,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
+                <Focusable nextFocusLeft="home-prev-row" nextFocusRight="home-prev-col" nextFocusUp={homeLastCardTarget()}><button id="home-next-row" translation={[260,0]} text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
+                <Focusable nextFocusLeft="home-next-row" nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button id="home-prev-col" translation={[520,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
                 <Focusable nextFocusLeft="home-prev-col" nextFocusUp={homeLastCardTarget()}><button id="home-next-col" translation={[780,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
               </group>
               <label color="0x85858FFF" translation={[0,860]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
