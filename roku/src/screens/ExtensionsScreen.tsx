@@ -120,7 +120,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   return (
     <group>
       <label text="Extensiones y repositorios" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 72]} text="Añade la URL HTTPS de un índice JSON compatible con Roku o importa un repo Android." color="0xAEB3C2FF" width={1300} height={50} />
+      <label translation={[0, 72]} text="Añade un índice Roku, un manifiesto JSON de proveedor o importa un repo Android CloudStream." color="0xAEB3C2FF" width={1300} height={50} />
       <group translation={[0, 145]}>
         <FocusActionButton label="＋ Añadir repositorio Roku compatible" width={560} focusId={props.initialFocusId} onSelect={() => { setInputMode("roku"); setInputUrl(""); setShowKeyboard(true); }} />
         <group translation={[590, 0]}>
@@ -150,7 +150,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       {showKeyboard() && (
         <StandardKeyboardDialog
           title={inputMode() === "android" ? "Importar repo Android CloudStream" : "Añadir repositorio Roku"}
-          message={[inputMode() === "android" ? "Pega la URL HTTPS del repo.json de CloudStream Android." : "Pega la URL HTTPS del índice JSON compatible con Roku."]}
+          message={[inputMode() === "android" ? "Pega la URL HTTPS del repo.json de CloudStream Android." : "Pega la URL HTTPS de un índice Roku o el manifiesto JSON de una extensión."]}
           keyboardDomain="generic"
           text={inputUrl()}
           buttons={["Añadir", "Cancelar"]}
