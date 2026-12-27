@@ -162,6 +162,12 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
   readonly id = "catalogogeneral";
   readonly name = "Catálogo General";
   private lastLookupErrors: string[] = [];
+  private readonly matchCache = new Map<string, {
+    at: number;
+    matches: Array<{ provider: CloudStreamProvider; card: MediaCard }>;
+    errors: string[];
+  }>();
+  private readonly matchRequests = new Map<string, Promise<Array<{ provider: CloudStreamProvider; card: MediaCard }>>>();
   getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
 
   constructor(private readonly getProviders: () => CloudStreamProvider[]) {}
@@ -185,44 +191,65 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
   }
 
   private async findMatches(title: string, year?: number, series = false): Promise<Array<{ provider: CloudStreamProvider; card: MediaCard }>> {
-    this.lastLookupErrors = [];
     const wanted = normalize(title);
-    if (!wanted) return [];
+    if (!wanted) { this.lastLookupErrors = []; return []; }
     const providers = this.getProviders().filter(provider => provider.id !== this.id);
-    const results = await Promise.all(providers.map(async provider => {
-      try {
-        const variants = searchTitleVariants(title);
-        const responses = await Promise.all(variants.map(async term => {
-          try { return await provider.search(term); }
-          catch (error) {
-            this.lastLookupErrors.push(provider.name + " («" + term + "»): " + (error instanceof Error ? error.message : String(error)));
-            return [];
-          }
-        }));
-        const uniqueCards = new Map<string, MediaCard>();
-        for (const card of responses.flat()) if (!uniqueCards.has(card.id)) uniqueCards.set(card.id, card);
-        const candidates = [...uniqueCards.values()].filter(card => series
-          ? card.type !== "movie"
-          : card.type === "movie");
-        const ranked = candidates.map(card => {
-          const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
-          const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
-          const yearMatches = year == null || card.year == null || card.year === year;
-          return { card, score: yearMatches ? score : 0 };
-        }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
-          .sort((a, b) => b.score - a.score);
-        const best = ranked[0];
-        if (!best) this.lastLookupErrors.push(provider.name + ": no se encontró una coincidencia fiable para «" + title + "» entre " + candidates.length + " resultados.");
-        return best ? { provider, card: best.card, score: best.score } : undefined;
-      } catch (error) {
-        this.lastLookupErrors.push(provider.name + ": " + (error instanceof Error ? error.message : String(error)));
-        return undefined;
+    const variants = searchTitleVariants(title);
+    const key = [wanted, year ?? "", series ? "series" : "movie", variants.map(normalize).join("|"),
+      providers.map(provider => provider.id).sort().join(",")].join("::");
+    const cached = this.matchCache.get(key);
+    if (cached && Date.now() - cached.at < (cached.matches.length ? 5 * 60 * 1000 : 20 * 1000)) {
+      this.lastLookupErrors = [...cached.errors];
+      return cached.matches;
+    }
+    const pending = this.matchRequests.get(key);
+    if (pending) return pending;
+
+    const request = (async () => {
+      const errors: string[] = [];
+      const results = await Promise.all(providers.map(async provider => {
+        try {
+          const responses = await Promise.all(variants.map(async term => {
+            try { return await provider.search(term); }
+            catch (error) {
+              errors.push(provider.name + " («" + term + "»): " + (error instanceof Error ? error.message : String(error)));
+              return [];
+            }
+          }));
+          const uniqueCards = new Map<string, MediaCard>();
+          for (const card of responses.flat()) if (!uniqueCards.has(card.id)) uniqueCards.set(card.id, card);
+          const candidates = [...uniqueCards.values()].filter(card => series
+            ? card.type !== "movie"
+            : card.type === "movie");
+          const ranked = candidates.map(card => {
+            const candidateTitle = card.title.replace(/\\s*\\(?\\d{4}\\)?$/, "");
+            const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
+            const yearMatches = year == null || card.year == null || card.year === year;
+            return { card, score: yearMatches ? score : 0 };
+          }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
+            .sort((a, b) => b.score - a.score);
+          const best = ranked[0];
+          if (!best) errors.push(provider.name + ": no se encontró una coincidencia fiable para «" + title + "» entre " + candidates.length + " resultados.");
+          return best ? { provider, card: best.card, score: best.score } : undefined;
+        } catch (error) {
+          errors.push(provider.name + ": " + (error instanceof Error ? error.message : String(error)));
+          return undefined;
+        }
+      }));
+      const matches = results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard; score: number } => !!item)
+        .sort((a, b) => b.score - a.score).slice(0, 4)
+        .map(({ provider, card }) => ({ provider, card }));
+      this.lastLookupErrors = [...new Set(errors)];
+      this.matchCache.set(key, { at: Date.now(), matches, errors: [...this.lastLookupErrors] });
+      if (this.matchCache.size > 80) {
+        const oldest = [...this.matchCache.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, 20);
+        for (const [oldKey] of oldest) this.matchCache.delete(oldKey);
       }
-    }));
-    return results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard; score: number } => !!item)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 4)
-      .map(({ provider, card }) => ({ provider, card }));
+      return matches;
+    })();
+    this.matchRequests.set(key, request);
+    try { return await request; }
+    finally { this.matchRequests.delete(key); }
   }
   async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
     const parsed = parseId(mediaId);
