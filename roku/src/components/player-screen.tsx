@@ -85,7 +85,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         enableTrickPlay={true}
         notificationInterval={2}
         onState={(state: string) => { setStatus(state); props.onState?.(state); }}
-        onErrorMsg={(message: string) => props.onError?.(message)}
+        onErrorMsg={(message: string) => { setStatus("error"); props.onError?.(message); }}
         onPosition={(seconds: number) => { setPosition(seconds); props.onPosition?.(seconds); }}
         onDuration={(seconds: number) => { setDuration(seconds); props.onDuration?.(seconds); }}
         content={
