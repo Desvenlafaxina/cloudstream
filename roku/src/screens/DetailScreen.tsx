@@ -22,7 +22,19 @@ export function DetailScreen(props: {
       <label translation={[340, 76]} text={props.item.title} color="0xFFFFFFFF" width={960} height={76} font="font:LargeBoldSystemFont" />
       <label translation={[340, 160]} text={[props.item.year ? String(props.item.year) : "", props.item.type === "movie" ? "Película" : props.item.type === "series" ? "Serie" : "Contenido", props.item.rating ? `★ ${props.item.rating}` : ""].filter(Boolean).join("   ·   ")} color="0xD4D7E2FF" width={940} height={40} />
       <label translation={[340, 218]} text={props.item.overview ?? "Sin descripción disponible."} color="0xE4E6EDFF" width={940} height={116} />
-      {props.item.episodes && props.item.episodes.length > 0 ? (\n        <group translation={[54, 430]}>\n          <label text="EPISODIOS" color="0xAEB5C8FF" width={500} height={28} />\n          <group translation={[0, 38]}>\n            {props.item.episodes.slice(0, 6).map((episode, index) => (\n              <group translation={[index * 205, 0]}>\n                <FocusActionButton label={(episode.title || "Episodio " + (index + 1)).slice(0, 22)} onSelect={() => props.onSelectEpisode(episode.id)} width={190} />\n              </group>\n            ))}\n          </group>\n        </group>\n      ) : null}\n      {playableSources.length > 0 ? (
+      {props.item.episodes && props.item.episodes.length > 0 ? (
+        <group translation={[54, 430]}>
+          <label text="EPISODIOS" color="0xAEB5C8FF" width={500} height={28} />
+          <group translation={[0, 38]}>
+            {props.item.episodes.slice(0, 6).map((episode, index) => (
+              <group translation={[index * 205, 0]}>
+                <FocusActionButton label={(episode.title || "Episodio " + (index + 1)).slice(0, 22)} onSelect={() => props.onSelectEpisode(episode.id)} width={190} />
+              </group>
+            ))}
+          </group>
+        </group>
+      ) : null}
+      {playableSources.length > 0 ? (
         <group translation={[340, 338]}>
           <FocusActionButton label="▶  VER AHORA" focusId={props.initialFocusId} onSelect={() => props.onPlayRoute(playableSources[0].sourceIndex)} width={360} />
           {playableSources.length > 1 ? (
