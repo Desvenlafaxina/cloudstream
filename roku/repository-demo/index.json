@@ -1,0 +1,13 @@
+{
+  "name": "CloudStream Roku — Repositorio de prueba",
+  "extensions": [
+    {
+      "id": "bbb-open-movie",
+      "name": "Big Buck Bunny (CC BY 3.0)",
+      "description": "Proveedor de demostración: catálogo de prueba y fuente MP4 de una película abierta.",
+      "version": "1.0.0",
+      "providerType": "json-api",
+      "manifestUrl": "./big-buck-bunny.json"
+    }
+  ]
+}
