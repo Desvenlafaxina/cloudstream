@@ -41,7 +41,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
     );
   }
 
-  let videoRef!: VideoRef;\n  const [control, setControl] = createSignal<"none" | "play">("none");
+  let videoRef!: VideoRef;
+  const [control, setControl] = createSignal<"none" | "play">("none");
   let restoredPosition = false;
   let lastErrorCode: number | undefined;
   let lastErrorStr = "";
@@ -82,6 +83,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
       console.error("StreamBox could not focus native Video node", message);
       props.onError?.("No se pudo enfocar el reproductor nativo: " + message);
     }
+    // Apply PLAY only after the VideoContentNode has been assigned.
+    setControl("play");
   });
 
   onCleanup(() => {
@@ -102,7 +105,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
         focusable={true}
         width={1920}
         height={1080}
-        control="play"
         enableUI={true}
         enableTrickPlay={true}
         enableDecoderStats={true}
@@ -142,6 +144,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             subtitleTracks={subtitleTracks}
           />
         }
+        control={control()}
       />
     </KeyHandler>
   );
