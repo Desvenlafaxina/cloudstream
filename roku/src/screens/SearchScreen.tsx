@@ -1,19 +1,119 @@
+import { createSignal } from "@roku-sdk/solid";
+import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@roku-sdk/flex-grid";
+import { StandardKeyboardDialog } from "@roku-sdk/components";
+import type { DemoTitle } from "../domain/demo-catalog";
+import type { MediaCard } from "../domain/media";
+import { catalogProviders } from "../services/catalog-service";
+import { PosterCard } from "../components/PosterCard";
 import { FocusActionButton } from "../components/FocusActionButton";
 
-export function SearchScreen(props: { initialFocusId: object }) {
+const searchGridFocusId = {};
+const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
+
+function toTitle(item: MediaCard, index: number): DemoTitle {
+  const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
+  return {
+    ...item,
+    subtitle: [kind, item.year ? String(item.year) : "", item.providerId ?? ""].filter(Boolean).join(" · "),
+    accent: accents[index % accents.length],
+    rowTitle: "Resultados de búsqueda",
+  };
+}
+
+export function SearchScreen(props: {
+  initialFocusId: object;
+  onOpen: (item: DemoTitle, row: number, column: number) => void;
+}) {
+  const [showKeyboard, setShowKeyboard] = createSignal(false);
+  const [closeKeyboard, setCloseKeyboard] = createSignal(false);
+  const [query, setQuery] = createSignal("");
+  const [status, setStatus] = createSignal("Busca películas, series y anime en los catálogos conectados.");
+  const [count, setCount] = createSignal(0);
+  const grid = createFlexGrid<DemoTitle>({
+    numRows: 1,
+    numCols: 100,
+    cellSize: [190, 285],
+    cellSpacing: [22, 22],
+    translation: [0, 260],
+    width: 1370,
+    height: 650,
+    focusId: searchGridFocusId,
+    declineUnhandledNavigation: true,
+    initialFocus: [0, 0],
+    focus: {
+      horizontal: { strategy: fixedFocusStrategy, options: { focusOffset: 12 } },
+      vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
+    },
+    getCellComponent: () => PosterCard,
+    onItemSelected: (_row, column, item) => {
+      if (!item) return false;
+      props.onOpen(item, 0, column);
+      return true;
+    },
+  });
+
+  const runSearch = async () => {
+    const term = query().trim();
+    if (!term) {
+      setStatus("Escribe el nombre de una película, serie o anime.");
+      return;
+    }
+    setStatus("Buscando en TMDB, TVmaze, Kitsu e Internet Archive...");
+    setCount(0);
+    grid.updateRows(0, [[]]);
+    try {
+      const results = await catalogProviders.search(term);
+      const unique = new Map<string, MediaCard>();
+      for (const item of results) {
+        const key = `${item.providerId ?? ""}:${item.id}`;
+        if (!unique.has(key)) unique.set(key, item);
+      }
+      const cards = [...unique.values()].map(toTitle);
+      grid.updateRows(0, [cards]);
+      setCount(cards.length);
+      const failures = catalogProviders.getSearchErrors();
+      setStatus(cards.length
+        ? `${cards.length} resultados encontrados${failures.length ? " · Algunos catálogos no respondieron" : ""}`
+        : "No se encontraron resultados. Prueba con otro título.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
+    }
+  };
+
+  const openKeyboard = () => {
+    setCloseKeyboard(false);
+    setShowKeyboard(true);
+  };
+
   return (
     <group>
       <label text="Buscar" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 76]} text="Pantalla de prueba de navegación. El teclado y la búsqueda real se integrarán en la etapa 4." color="0xAEB3C2FF" width={1300} height={72} />
-      <group translation={[0, 190]}>
-        <FocusActionButton label="Películas" focusId={props.initialFocusId} onSelect={() => undefined} />
+      <label translation={[0, 62]} text={query() ? `Consulta: ${query()}` : "Busca en todos los catálogos conectados"} color="0x9EA3B5FF" width={1300} height={38} />
+      <group translation={[0, 118]}>
+        <FocusActionButton label="Buscar título" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
       </group>
-      <group translation={[0, 278]}>
-        <FocusActionButton label="Series" onSelect={() => undefined} />
-      </group>
-      <group translation={[0, 366]}>
-        <FocusActionButton label="Anime" onSelect={() => undefined} />
-      </group>
+      <label translation={[460, 136]} text={status()} color="0xB7BDCCFF" width={850} height={42} />
+      {count() > 0 ? grid.element : null}
+      {showKeyboard() ? (
+        <StandardKeyboardDialog
+          id="cloudstream-search-keyboard"
+          title="Buscar contenido"
+          message={["Escribe el título de una película, serie o anime."]}
+          keyboardDomain="generic"
+          text={query()}
+          onText={(value: string) => setQuery(value)}
+          buttons={["Buscar", "Cancelar"]}
+          close={closeKeyboard()}
+          onButtonSelected={(index: number) => {
+            if (index === 0) void runSearch();
+            setCloseKeyboard(true);
+          }}
+          onWasClosed={() => {
+            setShowKeyboard(false);
+            setCloseKeyboard(false);
+          }}
+        />
+      ) : null}
     </group>
   );
 }
