@@ -6,6 +6,7 @@ import { OpenMediaProvider } from "./open-media-provider";
 import catalogConfig from "../config/catalog.json";
 
 const registry = new ProviderRegistry();
+registry.register(new OpenMediaProvider());
 const apiKey = typeof catalogConfig.tmdbApiKey === "string" ? catalogConfig.tmdbApiKey : "";
 if (apiKey.trim()) {
   registry.register(new TmdbMovieProvider(apiKey));
