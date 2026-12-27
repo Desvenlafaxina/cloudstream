@@ -41,7 +41,7 @@ export function DetailScreen(props: {
           {props.item.episodes.slice(0, 6).map((episode, index) => (
             <group translation={[index * 210, 0]}>
               <FocusActionButton
-                label={(episode.id === props.item.selectedEpisodeId ? "✓ " : "") + (episode.title || "Episodio " + (index + 1)).slice(0, 19)}
+                label={String(episode.episode ?? index + 1)}
                 onSelect={() => props.onSelectEpisode(episode.id)}
                 width={196}
               />
