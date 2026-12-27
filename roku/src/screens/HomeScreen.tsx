@@ -83,7 +83,6 @@ export function HomeScreen(props: HomeScreenProps) {
     else if (category === "AnimeAV") filtered = filtered.filter(item => item.providerId === "animeav");
     else if (category === "GnulaHD") filtered = filtered.filter(item => item.providerId === "gnulahd");
     else if (category === "LaMovie") filtered = filtered.filter(item => item.providerId === "lamovie");
-    else if (category === "FlixLatam") filtered = filtered.filter(item => item.providerId === "flixlatam");
     const categoryRows = makeGridRows(filtered);
     grid.setNumRows(categoryRows.length);
     grid.updateRows(0, categoryRows);
@@ -142,7 +141,6 @@ export function HomeScreen(props: HomeScreenProps) {
     { label: "ANIME", value: "Anime" },
     { label: "ANIMEAV", value: "AnimeAV" },
     { label: "GNULAHD", value: "GnulaHD" },
-    { label: "FLIXLATAM", value: "FlixLatam" },
     { label: "LAMOVIE", value: "LaMovie" },
   ];
 
