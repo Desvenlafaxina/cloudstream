@@ -17,13 +17,13 @@ function SideMenuItem(props: {
   const active = () => props.selected || isFocused();
   return (
     <group ref={ref}>
-      <rectangle width={190} height={62} color={active() ? "0x253C43FF" : "0x111B25FF"} effect={<effect borderRadius={18} />} />
-      {props.selected ? <rectangle translation={[16, 56]} width={158} height={4} color="0xA7E8C5FF" effect={<effect borderRadius={2} />} /> : null}
-      <label translation={[17, 14]} width={32} height={34} color={active() ? "0xB9F2D2FF" : "0x93A6A8FF"} text={icons[sections.indexOf(props.label)]} />
+      <rectangle width={224} height={76} color={active() ? "0x203A3AFF" : "0x111B25FF"} effect={<effect borderRadius={18} />} />
+      {props.selected ? <rectangle translation={[0, 12]} width={5} height={52} color="0x8FE4C1FF" effect={<effect borderRadius={2} />} /> : null}
+      <label translation={[22, 19]} width={36} height={38} color={active() ? "0x9BE8C8FF" : "0x8FA3A7FF"} text={icons[sections.indexOf(props.label)]} font="font:LargeBoldSystemFont" />
       <label
-        translation={[55, 17]}
-        width={126}
-        height={30}
+        translation={[72, 22]}
+        width={138}
+        height={32}
         color={active() ? "0xF5F7F2FF" : "0xB4C0BEFF"}
         font={active() ? "font:MediumBoldSystemFont" : "font:MediumSystemFont"}
         text={props.label}
@@ -40,21 +40,22 @@ export function SideMenu(props: {
 }) {
   return (
     <group>
-      <rectangle width={1792} height={94} color="0x101A22FF" effect={<effect borderRadius={24} />} />
-      <rectangle translation={[0, 92]} width={1792} height={2} color="0x263A3EFF" />
-      <rectangle translation={[26, 20]} width={52} height={52} color="0xA7E8C5FF" effect={<effect borderRadius={17} />} />
-      <label translation={[40, 27]} text="S" color="0x14251FFF" width={28} height={36} font="font:LargeBoldSystemFont" />
-      <label translation={[94, 22]} text="STREAMBOX" color="0xF5F7F2FF" width={260} height={34} font="font:LargeBoldSystemFont" />
-      <label translation={[96, 54]} text="CINE A TU MANERA · DESCUBRE ALGO BUENO" color="0x8FA7A4FF" width={270} height={22} font="font:SmallBoldSystemFont" />
+      <rectangle width={280} height={1080} color="0x0D171FFF" />
+      <rectangle translation={[278, 0]} width={2} height={1080} color="0x263A3EFF" />
+      <rectangle translation={[34, 46]} width={58} height={58} color="0x8FE4C1FF" effect={<effect borderRadius={18} />} />
+      <label translation={[51, 55]} text="S" color="0x10251FFF" width={30} height={40} font="font:LargeBoldSystemFont" />
+      <label translation={[34, 126]} text="STREAMBOX" color="0xF5F7F2FF" width={220} height={34} font="font:LargeBoldSystemFont" />
+      <label translation={[36, 160]} text="CINE · SERIES · ANIME" color="0x829B9AFF" width={220} height={24} font="font:SmallBoldSystemFont" />
+      <rectangle translation={[34, 202]} width={212} height={2} color="0x263A3EFF" />
       <FocusBoundary
         focusId={props.regionId}
-        navigation="horizontal"
+        navigation="vertical"
         initialFocus={props.itemIds[0]}
         rememberLastFocus={true}
       >
-        <group translation={[540, 16]}>
+        <group translation={[28, 238]}>
           {sections.map((section, index) => (
-            <group translation={[index * 202, 0]}>
+            <group translation={[0, index * 92, 0]}>
               <SideMenuItem
                 label={section}
                 selected={props.active === section}
@@ -65,7 +66,8 @@ export function SideMenu(props: {
           ))}
         </group>
       </FocusBoundary>
-      <label translation={[1580, 31]} text="ROKU EDITION" color="0x8FA7A4FF" width={170} height={28} font="font:SmallBoldSystemFont" />
+      <rectangle translation={[34, 970]} width={212} height={2} color="0x263A3EFF" />
+      <label translation={[36, 990]} text="ROKU EDITION" color="0x829B9AFF" width={200} height={24} font="font:SmallBoldSystemFont" />
     </group>
   );
 }
