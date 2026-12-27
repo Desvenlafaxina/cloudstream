@@ -289,8 +289,7 @@ function extractPublicMp4UploadUrl(html: string): string | undefined {
     const raw = pattern.exec(unpacked)?.[1]?.replace(/\\\//g, "/");
     if (!raw) continue;
     try {
-      const url = new URL(raw);
-      if (url.protocol === "https:" && url.hostname && !/\/embed(?:-|\/)/i.test(url.pathname)) return url.toString();
+      if (/^https:\/\/[^/?#]+(?:\/|$)/i.test(raw) && !/\/embed(?:-|\/)/i.test(raw)) return raw;
     } catch { /* Ignore malformed or relative player values. */ }
   }
   return undefined;
@@ -364,10 +363,9 @@ export class AnimeAVProvider implements CloudStreamProvider {
             // player.src URL only; do not execute remote JavaScript or bypass
             // protected endpoints.
             try {
-              const embedUrl = new URL(rawUrl);
-              if (embedUrl.protocol !== "https:" || !/mp4upload\.com$/i.test(embedUrl.hostname)) continue;
-              const canonicalEmbed = embedUrl.pathname.includes("embed-")
-                ? embedUrl.toString()
+              if (!/^https:\/\/(?:www\.)?mp4upload\.com\//i.test(rawUrl)) continue;
+              const canonicalEmbed = /\/embed-[A-Za-z0-9]+\.html(?:[?#]|$)/i.test(rawUrl)
+                ? rawUrl
                 : "https://www.mp4upload.com/embed-" + /mp4upload\.com\/(?:file\/)?([A-Za-z0-9]+)/i.exec(rawUrl)?.[1] + ".html";
               if (canonicalEmbed.includes("undefined")) continue;
               const embedHtml = await requestEmbedHtml(canonicalEmbed, target);
