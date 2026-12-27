@@ -36,25 +36,25 @@ export function DetailScreen(props: {
       <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={390} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
       <rectangle width={1370} height={390} color="0x07111DEB" />
       <rectangle translation={[310, 28]} width={1020} height={334} color="0x101D2DEB" effect={<effect borderRadius={22} />} />
-      <rectangle translation={[310, 28]} width={6} height={334} color="0xA7E8C5FF" effect={<effect borderRadius={3} />} />
+      <rectangle translation={[310, 28]} width={6} height={334} color="0xFF5364FF" effect={<effect borderRadius={3} />} />
       <rectangle translation={[0, 360]} width={1370} height={30} color="0x0E191EFF" />
       <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[48, 38]} width={244} height={326} loadDisplayMode="scaleToFit" effect={<effect borderRadius={16} />} visible={!!props.item.posterUrl} />
       <rectangle translation={[48, 38]} width={244} height={326} color="0x18283AFF" effect={<effect borderRadius={16} />} visible={!props.item.posterUrl} />
-      <label translation={[330, 48]} text={typeLabel} color="0xA7E8C5FF" width={700} height={28} font="font:SmallBoldSystemFont" />
+      <label translation={[330, 48]} text={typeLabel} color="0xFF5364FF" width={700} height={28} font="font:SmallBoldSystemFont" />
       <label translation={[330, 88]} text={props.item.title} color="0xFFFFFFFF" width={980} height={74} font="font:LargeBoldSystemFont" />
-      <label translation={[330, 168]} text={[props.item.year ? String(props.item.year) : "", props.item.rating ? "★ " + props.item.rating : "", props.item.providerId ?? ""].filter(Boolean).join("     ·     ")} color="0xB9CBC4FF" width={900} height={34} />
-      <label translation={[330, 220]} text={(props.item.overview ?? "No hay una descripción disponible para este título.").slice(0, 260)} color="0xE3EBE5FF" width={940} height={92} />
+      <label translation={[330, 168]} text={[props.item.year ? String(props.item.year) : "", props.item.rating ? "★ " + props.item.rating : "", props.item.providerId ?? ""].filter(Boolean).join("     ·     ")} color="0xD8C3C7FF" width={900} height={34} />
+      <label translation={[330, 220]} text={(props.item.overview ?? "No hay una descripción disponible para este título.").slice(0, 260)} color="0xF4E9EBFF" width={940} height={92} />
       <group translation={[330, 320]}>
         {playableSources.length > 0 ? (
           <FocusActionButton label="▶  REPRODUCIR" focusId={props.initialFocusId} onSelect={() => props.onPlayRoute(playableSources[0].sourceIndex)} width={300} />
         ) : (
-          <label text={props.item.playbackStatus === "loading" ? "BUSCANDO FUENTES…" : "SIN FUENTES REPRODUCIBLES"} color={props.item.playbackStatus === "loading" ? "0xA7E8C5FF" : "0xE6B978FF"} width={520} height={42} font="font:MediumBoldSystemFont" />
+          <label text={props.item.playbackStatus === "loading" ? "BUSCANDO FUENTES…" : "SIN FUENTES REPRODUCIBLES"} color={props.item.playbackStatus === "loading" ? "0xFF5364FF" : "0xE6B978FF"} width={520} height={42} font="font:MediumBoldSystemFont" />
         )}
       </group>
 
-      <rectangle translation={[28, 402]} width={1314} height={166} color="0x14252BFF" effect={<effect borderRadius={18} />} />
+      <rectangle translation={[28, 402]} width={1314} height={166} color="0x21171DFF" effect={<effect borderRadius={18} />} />
       <label translation={[48, 420]} text="TEMPORADA Y EPISODIOS" color="0xF4F7FCFF" width={700} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[48, 454]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : "Elige un episodio para consultar sus fuentes."} color="0xA4B6B0FF" width={1100} height={28} />
+      <label translation={[48, 454]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : "Elige un episodio para consultar sus fuentes."} color="0xC4AEB2FF" width={1100} height={28} />
       {episodeCount > 0 ? (
         <>
           <FocusBoundary
@@ -81,15 +81,15 @@ export function DetailScreen(props: {
               ))}
             </group>
           </FocusBoundary>
-          <label translation={[900, 506]} text={"Episodios " + (episodeWindowStart() + 1) + "–" + Math.min(episodeCount, episodeWindowStart() + 6) + " de " + episodeCount} color="0xA4B6B0FF" width={300} height={28} />
+          <label translation={[900, 506]} text={"Episodios " + (episodeWindowStart() + 1) + "–" + Math.min(episodeCount, episodeWindowStart() + 6) + " de " + episodeCount} color="0xC4AEB2FF" width={300} height={28} />
         </>
       ) : (
-        <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0xA4B6B0FF" width={1000} height={34} />
+        <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0xC4AEB2FF" width={1000} height={34} />
       )}
-      <rectangle translation={[28, 584]} width={1314} height={228} color="0x14252BFF" effect={<effect borderRadius={18} />} />
+      <rectangle translation={[28, 584]} width={1314} height={228} color="0x21171DFF" effect={<effect borderRadius={18} />} />
       <rectangle translation={[48, 590]} width={1270} height={2} color="0x2A4140FF" />
       <label translation={[48, 616]} text="FUENTES DISPONIBLES" color="0xF4F7FCFF" width={600} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[48, 652]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes aparecerán aquí cuando el proveedor encuentre una URL compatible.")} color="0xA4B6B0FF" width={1200} height={42} />
+      <label translation={[48, 652]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes aparecerán aquí cuando el proveedor encuentre una URL compatible.")} color="0xC4AEB2FF" width={1200} height={42} />
       {playableSources.length > 0 ? (
         <FocusBoundary focusId={sourceFocusRegionId} navigation="horizontal" initialFocus={sourceFocusIds[0]} rememberLastFocus={true}>
           <group translation={[48, 704]}>
