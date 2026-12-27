@@ -61,7 +61,18 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     void (async () => {
       try {
         await ensureImportedProvidersLoaded();
-        const resolution = await sourceResolver.resolve(item, catalogProviders.getAll());
+        const providers = catalogProviders.getAll();
+        const sourceProvider = item.providerId ? providers.find(provider => provider.id === item.providerId) : undefined;
+        let selectedEpisodeId: string | undefined;
+        if (sourceProvider && (item.type === "anime" || item.type === "series")) {
+          try {
+            const episodes = await sourceProvider.getEpisodes(item.id);
+            selectedEpisodeId = episodes[0]?.id;
+          } catch (error) {
+            console.warn("Could not load the first episode for source lookup", error);
+          }
+        }
+        const resolution = await sourceResolver.resolve(item, providers, selectedEpisodeId);
         const playableSources = resolution.sources;
         const diagnostic = playableSources.length ? undefined
           : resolution.errors.length
