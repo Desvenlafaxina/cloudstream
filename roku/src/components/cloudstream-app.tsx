@@ -55,7 +55,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         ? resolution.errors.slice(0, 3).join(" | ").slice(0, 240)
         : resolution.rejected.length
           ? resolution.rejected.slice(0, 2).map(source => source.label + ": " + source.reason).join(" | ").slice(0, 240)
-          : "AnimeAV no publicó una fuente HLS directa compatible para este episodio.";
+          : "Ningún proveedor devolvió una fuente reproducible. Revisa los diagnósticos del proveedor para conocer el motivo.";
     updateDetailItem(item.id, current => ({
       ...current,
       selectedEpisodeId: episodeId,
