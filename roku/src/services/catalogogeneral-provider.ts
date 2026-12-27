@@ -180,12 +180,9 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     const meta = await fetchMeta(parsed.type, parsed.id);
     const matches = await this.findMatches(meta?.name ?? "", meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, true);
     const first = matches[0];
-    if (!first) return (meta?.videos ?? []).map((video, index) => ({
-      id: "catalogogeneral-meta-episode:" + encodeURIComponent(video.id ?? String(index + 1)),
-      title: video.name ?? "Episodio " + (index + 1),
-      season: video.season,
-      episode: video.episode,
-    }));
+    // NuvioFeed video IDs are metadata IDs, not provider episode IDs. Returning
+    // them as selectable episodes created dead-end buttons with no source route.
+    if (!first) return [];
     const episodes = await first.provider.getEpisodes(first.card.id);
     return episodes.map(episode => ({
       ...episode,
@@ -201,8 +198,13 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     }
     const parsed = parseId(mediaId);
     if (!parsed) return [];
+    // Series playback must carry the exact cross-provider episode identity
+    // produced by getEpisodes(); never silently substitute episode one.
+    if (parsed.type === "series" && episodeId) return [];
     const meta = await fetchMeta(parsed.type, parsed.id);
-    const matches = await this.findMatches(meta?.name ?? "", meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, parsed.type === "series");
+    const title = meta?.name?.trim();
+    if (!title) return [];
+    const matches = await this.findMatches(title, meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, parsed.type === "series");
     const sources = await Promise.all(matches.map(async ({ provider, card }) => {
       try {
         if (parsed.type === "series") {
