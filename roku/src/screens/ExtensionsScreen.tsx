@@ -65,16 +65,37 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     setBusy(true);
     setStatus("Consultando repositorio…");
     try {
-      const repository = await fetchRepository(url);
-      const manifests = await Promise.allSettled(repository.extensions.map(entry => fetchExtensionProviderConfig(entry)));
-      const configs = manifests.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
-      if (configs.length) await persistImportedProviders(configs);
+      let repository: RokuExtensionRepository;
+      let configs: Awaited<ReturnType<typeof fetchExtensionProviderConfig>>[] = [];
+      try {
+        repository = await fetchRepository(url);
+        const manifests = await Promise.allSettled(repository.extensions.map(entry => fetchExtensionProviderConfig(entry)));
+        configs = manifests.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+      } catch {
+        // A single provider manifest can be imported without a repository index.
+        const leaf = url.split("/").pop()?.replace(/\.(json|txt)$/i, "") || "provider";
+        const entry = {
+          id: leaf.toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48) || "imported-provider",
+          name: leaf,
+          providerType: "json-api" as const,
+          manifestUrl: url,
+        };
+        const config = await fetchExtensionProviderConfig(entry);
+        configs = [config];
+        repository = {
+          name: config.name,
+          url,
+          extensions: [{ ...entry, version: "imported", description: "Proveedor importado desde un manifiesto JSON directo." }],
+        };
+      }
+      if (!configs.length) throw new Error("Se encontró el repositorio, pero ninguna extensión contiene un manifiesto Roku compatible. Los .cs3 necesitan un adaptador Roku.");
+      await persistImportedProviders(configs);
       const updated = [...repositories(), repository];
       const registry = await getRegistry();
       registry.create(registrySection).write(registryKey, JSON.stringify(updated.map(item => item.url)));
       await registry.flush();
       setRepositories(updated);
-      setStatus("Añadido: " + repository.name + " · " + repository.extensions.length + " extensiones · " + configs.length + " proveedores instalados." );
+      setStatus("Añadido: " + repository.name + " · " + repository.extensions.length + " extensiones · " + configs.length + " proveedores Roku instalados.");
       setInputUrl("");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo añadir el repositorio.");
