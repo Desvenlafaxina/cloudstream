@@ -4,6 +4,7 @@ import { TvMazeProvider } from "./tvmaze-provider";
 import { KitsuProvider } from "./kitsu-provider";
 import { AnimeAVProvider } from "./animeav-provider";
 import { GnulaHDProvider } from "./gnulahd-provider";
+import { LaMovieProvider } from "./lamovie-provider";
 import { FlixLatamProvider } from "./flixlatam-provider";
 import { OpenMediaProvider } from "./open-media-provider";
 import { InvidiousProvider } from "./invidious-provider";
@@ -25,6 +26,7 @@ registry.register(new TvMazeProvider());
 registry.register(new KitsuProvider());
 registry.register(new AnimeAVProvider());
 registry.register(new GnulaHDProvider());
+registry.register(new LaMovieProvider());
 registry.register(new FlixLatamProvider());
 
 let importedLoad: Promise<void> | undefined;
