@@ -22,6 +22,6 @@ assert.match(player, /setStalled\(true\)/);
 assert.match(player, /Start the watchdog as soon as the player screen mounts/);
 assert.match(player, /must not keep postponing the timeout forever/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version: 187/);
+assert.match(config, /build_version: 188/);
 
 console.log("Playback detail regression guard: OK");
