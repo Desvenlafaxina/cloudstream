@@ -13,7 +13,7 @@ export interface AndroidPluginAnalysis {
   packages: string[];
   capabilities: string[];
   androidApis: string[];
-  detectedMethods: string[];
+  detectedMethods: string[];\n  providerClasses: DexProviderClass[];
   complexity: "low" | "medium" | "high";
   recommendation: string;
 }
@@ -151,6 +151,73 @@ function extractDexMethods(bytes: Uint8Array): string[] {
   }
   return [...found].slice(0, 100);
 }
+interface DexProviderClass {
+  name: string;
+  superclass: string;
+  methods: string[];
+}
+function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
+  if (bytes.length < 0x70 || bytes[0] !== 0x64 || bytes[1] !== 0x65 || bytes[2] !== 0x78 || bytes[3] !== 0x0a) return [];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fileSize = view.getUint32(32, true);
+  const stringCount = view.getUint32(56, true), stringOffset = view.getUint32(60, true);
+  const typeCount = view.getUint32(64, true), typeOffset = view.getUint32(68, true);
+  const methodCount = view.getUint32(88, true), methodOffset = view.getUint32(92, true);
+  const classCount = view.getUint32(96, true), classOffset = view.getUint32(100, true);
+  const validTable = (count: number, offset: number, width: number, max: number) =>
+    count <= max && offset <= fileSize && count * width <= fileSize - offset;
+  if (fileSize > bytes.length || fileSize < 0x70 ||
+      !validTable(stringCount, stringOffset, 4, 250000) ||
+      !validTable(typeCount, typeOffset, 4, 250000) ||
+      !validTable(methodCount, methodOffset, 8, 500000) ||
+      !validTable(classCount, classOffset, 32, 100000)) throw new Error("Tablas class_defs DEX fuera de rango.");
+  const strings: string[] = [];
+  for (let i = 0; i < stringCount; i++) {
+    const at = view.getUint32(stringOffset + i * 4, true);
+    if (at >= fileSize) { strings.push(""); continue; }
+    let cursor = readUleb128(bytes, at).next, start = cursor;
+    while (cursor < fileSize && bytes[cursor] !== 0) cursor++;
+    strings.push(cursor < fileSize ? decodeUtf8(bytes.subarray(start, cursor)) : "");
+  }
+  const types = Array.from({ length: typeCount }, (_, i) => strings[view.getUint32(typeOffset + i * 4, true)] ?? "");
+  const methodNames = Array.from({ length: methodCount }, (_, i) => {
+    const at = methodOffset + i * 8;
+    return { owner: types[view.getUint16(at, true)] ?? "", name: strings[view.getUint32(at + 4, true)] ?? "" };
+  });
+  const normalize = (descriptor: string) => descriptor.startsWith("L") && descriptor.endsWith(";")
+    ? descriptor.slice(1, -1).split("/").join(".") : descriptor;
+  const output: DexProviderClass[] = [];
+  for (let i = 0; i < classCount; i++) {
+    const at = classOffset + i * 32;
+    const classIndex = view.getUint32(at, true), superIndex = view.getUint32(at + 8, true);
+    const dataOffset = view.getUint32(at + 24, true);
+    const descriptor = types[classIndex] ?? "";
+    const superclass = superIndex === 0xffffffff ? "" : types[superIndex] ?? "";
+    const methods: string[] = [];
+    if (dataOffset > 0 && dataOffset < fileSize) {
+      let cursor = dataOffset;
+      const staticFields = readUleb128(bytes, cursor); cursor = staticFields.next;
+      const instanceFields = readUleb128(bytes, cursor); cursor = instanceFields.next;
+      const directMethods = readUleb128(bytes, cursor); cursor = directMethods.next;
+      const virtualMethods = readUleb128(bytes, cursor); cursor = virtualMethods.next;
+      const total = directMethods.value + virtualMethods.value;
+      if (staticFields.value + instanceFields.value > 100000 || total > 100000) throw new Error("class_data DEX excede límites.");
+      let methodIndex = 0;
+      for (let j = 0; j < total; j++) {
+        const diff = readUleb128(bytes, cursor); cursor = diff.next; methodIndex += diff.value;
+        const access = readUleb128(bytes, cursor); cursor = access.next;
+        const code = readUleb128(bytes, cursor); cursor = code.next;
+        const method = methodNames[methodIndex];
+        if (method && method.name) methods.push(method.name);
+      }
+    }
+    const relevant = /MainAPI/i.test(superclass) || /cloudstream/i.test(descriptor) ||
+      methods.some(name => /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(name));
+    if (relevant) output.push({ name: normalize(descriptor), superclass: normalize(superclass), methods: [...new Set(methods)].filter(name => /search|load|mainPage|episode|link|subtitle/i.test(name)).slice(0, 24) });
+    if (output.length >= 60) break;
+  }
+  return output;
+}
 function validateZipExpansion(bytes: Uint8Array): void {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const min = Math.max(0, bytes.length - 65557);
@@ -211,7 +278,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const textParts = names.filter(name => /\.(dex|class|xml|json|properties)$/i.test(name))
     .map(name => bytesToText(entries[name]));
   const dexStrings = dexFiles.flatMap(name => extractDexStrings(entries[name]));
-  const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);
+  const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);\n  const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
   // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
   const text = [...textParts, ...dexStrings].join("\n");
   const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
@@ -228,5 +295,5 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
       ? "Separar la lógica de catálogo, parseo y red. Sustituir las API Android detectadas por módulos Roku equivalentes."
       : "Requiere un port por módulos. WebView, cookies o dependencias Android deben reemplazarse; no existe conversión binaria directa.";
   const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
-  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, complexity, recommendation };
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, complexity, recommendation };
 }
