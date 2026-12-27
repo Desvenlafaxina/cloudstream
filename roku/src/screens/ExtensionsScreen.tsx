@@ -10,14 +10,15 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
+const PAGE_SIZE = 3;
 
 const builtInDemoRepository: RokuExtensionRepository = {
-  name: "CloudStream Roku · Extensión de demostración",
+  name: "StreamBox · Contenido abierto",
   url: "https://raw.githubusercontent.com/Desvenlafaxina/cloudstream/fix/roku-v1/roku/repository-demo/index.json",
   extensions: [{
     id: "bbb-open-movie",
-    name: "Big Buck Bunny · Película abierta",
-    description: "Proveedor Roku de prueba con catálogo, búsqueda y fuente MP4 pública autorizada.",
+    name: "Cine abierto · Blender",
+    description: "Catálogo de demostración con contenido autorizado y prueba MP4.",
     version: "1.0.0",
     providerType: "json-api",
     manifestUrl: "https://raw.githubusercontent.com/Desvenlafaxina/cloudstream/fix/roku-v1/roku/repository-demo/big-buck-bunny.json",
@@ -29,11 +30,17 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   const [installedIds, setInstalledIds] = createSignal<string[]>([]);
   const [showKeyboard, setShowKeyboard] = createSignal(false);
   const [inputUrl, setInputUrl] = createSignal("");
-  const [status, setStatus] = createSignal("Añade un repositorio para explorar sus extensiones.");
+  const [status, setStatus] = createSignal("El repositorio de demostración está listo para instalar.");
   const [busyId, setBusyId] = createSignal("");
   const [inputMode, setInputMode] = createSignal<"roku" | "android" | "analyze">("roku");
   const [importReport, setImportReport] = createSignal<RokuConversionReport | null>(null);
   const [pluginAnalysis, setPluginAnalysis] = createSignal<AndroidPluginAnalysis | null>(null);
+  const [repoIndex, setRepoIndex] = createSignal(0);
+  const [entryPage, setEntryPage] = createSignal(0);
+
+  const selectedRepository = () => repositories()[Math.min(repoIndex(), Math.max(0, repositories().length - 1))];
+  const pageCount = () => Math.max(1, Math.ceil((selectedRepository()?.extensions.length ?? 0) / PAGE_SIZE));
+  const visibleEntries = () => selectedRepository()?.extensions.slice(entryPage() * PAGE_SIZE, entryPage() * PAGE_SIZE + PAGE_SIZE) ?? [];
 
   onMount(() => {
     void (async () => {
@@ -46,43 +53,60 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         setRepositories([builtInDemoRepository, ...valid.filter(repository => repository.url !== builtInDemoRepository.url)]);
         const configs = await getImportedProviderConfigs();
         setInstalledIds(configs.map(config => config.id));
-        if (urls.length && valid.length < urls.length) setStatus("Algunos repos guardados no respondieron o tienen formato incorrecto.");
-        else setStatus("La extensión de demostración ya está disponible. Selecciona Descargar extensión para instalarla.");
+        if (urls.length && valid.length < urls.length) setStatus("Algunos repos guardados no respondieron. Revisa sus direcciones.");
+        else setStatus("Selecciona un proveedor y pulsa Instalar para añadirlo al catálogo.");
       } catch (error) {
-        setStatus(error instanceof Error ? error.message : "No se pudieron cargar los repositorios guardados.");
+        setStatus(error instanceof Error ? error.message : "No se pudieron cargar los repositorios.");
       }
     })();
   });
 
+  const persistRepositoryUrls = async (items: RokuExtensionRepository[]) => {
+    const registry = await getRegistry();
+    registry.create(registrySection).write(registryKey, JSON.stringify(items.filter(item => item.url !== builtInDemoRepository.url).map(item => item.url)));
+    await registry.flush();
+  };
+
   const importAndroidRepo = async () => {
+    let url: string;
+    try { url = normalizeRepositoryUrl(inputUrl()); }
+    catch (error) { setStatus(error instanceof Error ? error.message : "URL inválida."); return; }
     setBusyId("android");
-    setStatus("Leyendo repo Android CloudStream y sus plugins…");
+    setImportReport(null);
+    setPluginAnalysis(null);
+    setStatus("Leyendo el índice Android y sus listas de plugins…");
     try {
-      const report = await importAndroidCloudStreamRepository(inputUrl());
+      const report = await importAndroidCloudStreamRepository(url);
       if (report.convertedAdapters.length) {
         await persistImportedProviders(report.convertedAdapters.map(adapter => adapter.config));
         setInstalledIds(ids => [...new Set([...ids, ...report.convertedAdapters.map(adapter => adapter.config.id)])]);
       }
       setImportReport(report);
-      setStatus("Repo Android reconocido: " + report.repository.name + " · " + report.plugins.length + " plugins · " + report.convertedAdapters.length + " adaptadores Roku instalados. Los demás requieren port.");
+      const count = report.convertedAdapters.length;
+      setStatus(count
+        ? "Repo leído: " + report.plugins.length + " plugins; " + count + " adaptadores Roku instalados."
+        : "Repo leído: " + report.plugins.length + " plugins. Ninguno incluye una API portable; requieren adaptación individual para Roku.");
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "No se pudo importar el repo Android.");
+      setStatus(error instanceof Error ? error.message : "No se pudo importar el repositorio Android.");
     } finally {
       setBusyId("");
     }
   };
 
   const analyzePlugin = async () => {
+    let url: string;
+    try { url = normalizeRepositoryUrl(inputUrl()); }
+    catch (error) { setStatus(error instanceof Error ? error.message : "URL inválida."); return; }
     setBusyId("analyze");
     setImportReport(null);
     setPluginAnalysis(null);
-    setStatus("Descargando y examinando la estructura del plugin Android…");
+    setStatus("Analizando el archivo .cs3…");
     try {
-      const report = await analyzeAndroidCloudStreamPlugin(inputUrl());
+      const report = await analyzeAndroidCloudStreamPlugin(url);
       setPluginAnalysis(report);
-      setStatus("Análisis completado: " + report.fileName + " · complejidad " + report.complexity + ".");
+      setStatus("Análisis terminado: " + report.fileName + " · complejidad " + report.complexity + ".");
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "No se pudo analizar el plugin.");
+      setStatus(error instanceof Error ? error.message : "No se pudo analizar el archivo .cs3.");
     } finally {
       setBusyId("");
     }
@@ -97,35 +121,23 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       return;
     }
     setBusyId("add");
-    setStatus("Consultando repositorio…");
+    setStatus("Validando índice Roku…");
     try {
-      let repository: RokuExtensionRepository;
-      try {
-        repository = await fetchRepository(url);
-      } catch {
-        const leaf = url.split("/").pop()?.replace(/\.(json|txt)$/i, "") || "provider";
-        const entry: RokuExtensionEntry = {
-          id: leaf.toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48) || "imported-provider",
-          name: leaf,
-          providerType: "json-api",
-          manifestUrl: url,
-        };
-        repository = {
-          name: "Extensión individual: " + leaf,
-          url,
-          extensions: [{ ...entry, version: "disponible", description: "Manifiesto JSON Roku. Descárgalo para instalarlo." }],
-        };
-      }
-      if (!repository.extensions.length) throw new Error("El repositorio no contiene extensiones.");
+      // Do not silently treat a failed repository index or an Android .cs3 file
+      // as an installable provider manifest. That produced dead entries before.
+      const repository = await fetchRepository(url);
+      if (!repository.extensions.length) throw new Error("El índice es válido, pero no contiene extensiones.");
       const updated = [...repositories(), repository];
-      const registry = await getRegistry();
-      registry.create(registrySection).write(registryKey, JSON.stringify(updated.map(item => item.url)));
-      await registry.flush();
+      await persistRepositoryUrls(updated);
       setRepositories(updated);
-      setStatus("Repositorio añadido: " + repository.name + ". Ahora puedes descargar cada extensión por separado.");
+      setRepoIndex(updated.length - 1);
+      setEntryPage(0);
+      setImportReport(null);
+      setPluginAnalysis(null);
+      setStatus("Repositorio añadido: " + repository.name + ".");
       setInputUrl("");
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "No se pudo añadir el repositorio.");
+      setStatus(error instanceof Error ? error.message : "No se pudo añadir el repositorio Roku.");
     } finally {
       setBusyId("");
     }
@@ -137,12 +149,12 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       return;
     }
     setBusyId(entry.id);
-    setStatus("Descargando e instalando " + entry.name + "…");
+    setStatus("Validando e instalando " + entry.name + "…");
     try {
       const config = await fetchExtensionProviderConfig(entry);
       await persistImportedProviders([config]);
       setInstalledIds(ids => [...new Set([...ids, config.id])]);
-      setStatus("Extensión instalada: " + config.name + ". Ya está registrada en el catálogo y la búsqueda.");
+      setStatus("Instalada: " + config.name + ". Ya está disponible para el catálogo y la búsqueda.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo instalar " + entry.name + ".");
     } finally {
@@ -150,77 +162,101 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     }
   };
 
-  const removeRepository = async (url: string) => {
-    const updated = repositories().filter(repository => repository.url !== url);
+  const removeRepository = async () => {
+    const selected = selectedRepository();
+    if (!selected || selected.url === builtInDemoRepository.url) {
+      setStatus("El repositorio de demostración no se puede quitar.");
+      return;
+    }
+    const updated = repositories().filter(item => item.url !== selected.url);
     try {
-      const registry = await getRegistry();
-      registry.create(registrySection).write(registryKey, JSON.stringify(updated.map(item => item.url)));
-      await registry.flush();
+      await persistRepositoryUrls(updated);
       setRepositories(updated);
-      setStatus("Repositorio eliminado. Las extensiones ya instaladas se conservan.");
+      setRepoIndex(Math.max(0, repoIndex() - 1));
+      setEntryPage(0);
+      setStatus("Repositorio eliminado. Los proveedores instalados se conservan.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo guardar el cambio.");
     }
   };
 
+  const openInput = (mode: "roku" | "android" | "analyze") => {
+    setInputMode(mode);
+    setInputUrl("");
+    setShowKeyboard(true);
+  };
+
   return (
     <group>
-      <label text="Extensiones y repositorios" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 72]} text="Añade repositorios y descarga únicamente las extensiones que quieras instalar." color="0xAEB3C2FF" width={1400} height={50} />
-      <group translation={[0, 145]}>
-        <FocusActionButton label="＋ Añadir repositorio Roku compatible" width={560} onSelect={() => { setInputMode("roku"); setInputUrl(""); setShowKeyboard(true); }} />
-        <group translation={[590, 0]}>
-          <FocusActionButton label="Importar repo Android CloudStream" width={600} onSelect={() => { setInputMode("android"); setInputUrl(""); setShowKeyboard(true); }} />
+      <label text="CENTRO DE EXTENSIONES" color="0xFFFFFFFF" width={1300} height={54} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 48]} text="Añade proveedores compatibles y amplía tu catálogo." color="0xAEB8CBFF" width={1300} height={34} />
+      <group translation={[0, 104]}>
+        <FocusActionButton label="＋ REPO ROKU" focusId={props.initialFocusId} width={390} onSelect={() => openInput("roku")} />
+        <group translation={[410, 0]}>
+          <FocusActionButton label="IMPORTAR ANDROID" width={390} onSelect={() => openInput("android")} />
         </group>
-        <group translation={[0, 72]}>
-          <FocusActionButton label="Analizar archivo .cs3 Android" width={560} onSelect={() => { setInputMode("analyze"); setInputUrl(""); setShowKeyboard(true); }} />
+        <group translation={[820, 0]}>
+          <FocusActionButton label="ANALIZAR .CS3" width={390} onSelect={() => openInput("analyze")} />
         </group>
       </group>
-      <label translation={[0, 235]} text={status()} color="0xB8C4DFFF" width={1400} height={60} />
-      {importReport() && (
-        <group translation={[0, 305]}>
-          <label text={"Repo Android: " + importReport()!.repository.name} color="0xFFFFFFFF" width={1100} height={40} />
-          <label translation={[0, 42]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku instalados. Los .cs3/DEX no se ejecutan en Roku."} color="0xB8C4DFFF" width={1400} height={48} />
-          {importReport()!.plugins.slice(0, 5).map((plugin, index) => (
-            <label translation={[0, 92 + index * 36]} text={plugin.name + " · " + (plugin.conversion === "roku-adapter-generated" ? "adaptador Roku generado" : plugin.conversion === "portable-adapter-invalid" ? "contrato portable inválido" : "requiere port Roku")} color="0xAEB3C2FF" width={1400} height={34} />
-          ))}
+      <rectangle translation={[0, 190]} width={1320} height={2} color="0x343B4DFF" />
+      <label translation={[0, 210]} text={status()} color="0xD4DCEEFF" width={1300} height={54} />
+      {importReport() ? (
+        <group translation={[0, 270]}>
+          <label text={"REPOSITORIO ANDROID · " + importReport()!.repository.name} color="0xFFFFFFFF" width={1280} height={32} />
+          <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xAEB8CBFF" width={1280} height={32} />
+          <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xE7C58FFF" width={1280} height={44} />
         </group>
-      )}
-      {pluginAnalysis() && (
-        <group translation={[0, 305]}>
-          <label text={"Análisis: " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xFFFFFFFF" width={1300} height={40} />
-          <label translation={[0, 42]} text={"Complejidad: " + pluginAnalysis()!.complexity + " · clases: " + pluginAnalysis()!.classFiles + " · " + pluginAnalysis()!.portabilityAssessment} color="0xB8C4DFFF" width={1400} height={42} />
-          <label translation={[0, 90]} text={"Capacidades: " + pluginAnalysis()!.capabilities.join(", ") + " · APIs: " + pluginAnalysis()!.androidApis.slice(0, 5).join(", ")} color="0xAEB3C2FF" width={1400} height={60} />
-          <label translation={[0, 155]} text={"Endpoints: " + pluginAnalysis()!.networkEndpoints.slice(0, 6).join(" · ")} color="0xAEB3C2FF" width={1400} height={60} />
-          <label translation={[0, 220]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={70} />
+      ) : pluginAnalysis() ? (
+        <group translation={[0, 270]}>
+          <label text={"ARCHIVO · " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB"} color="0xFFFFFFFF" width={1280} height={32} />
+          <label translation={[0, 34]} text={"Complejidad " + pluginAnalysis()!.complexity + " · " + pluginAnalysis()!.classFiles + " clases · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xAEB8CBFF" width={1280} height={32} />
+          <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xE7C58FFF" width={1280} height={52} />
         </group>
-      )}
-      <label translation={[0, importReport() ? 570 : pluginAnalysis() ? 600 : 315]} text="Extensiones disponibles" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
-      {repositories().map((repository, repoIndex) => (
-        <group translation={[0, (importReport() ? 625 : pluginAnalysis() ? 655 : 370) + repoIndex * (repository.extensions.length * 105 + 95)]}>
-          <label text={repository.name} color="0xFFFFFFFF" width={1000} height={38} />
-          <group translation={[1080, 0]}>
-            <FocusActionButton label="Quitar repo" width={190} onSelect={() => { void removeRepository(repository.url); }} />
-          </group>
-          {repository.extensions.map((entry, index) => (
-            <group translation={[0, 48 + index * 105]}>
-              <label text={entry.name + (entry.version ? " · v" + entry.version : "")} color="0xDDE3F2FF" width={820} height={34} />
-              <label translation={[0, 35]} text={entry.description ?? "Proveedor Roku compatible"} color="0x8792A8FF" width={900} height={30} />
-              <group translation={[970, 8]}>
-                <FocusActionButton label={installedIds().includes(entry.id) ? "Instalada" : busyId() === entry.id ? "Descargando…" : "Descargar extensión"} width={330} focusId={repoIndex === 0 && index === 0 ? props.initialFocusId : undefined} onSelect={() => { void downloadExtension(entry); }} />
+      ) : null}
+      <rectangle translation={[0, 390]} width={1320} height={1} color="0x343B4DFF" />
+      <label translation={[0, 410]} text="REPOSITORIOS" color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
+      <label translation={[900, 410]} text={(repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xAEB8CBFF" width={300} height={34} />
+      <group translation={[0, 452]}>
+        <FocusActionButton label="‹ ANTERIOR" width={230} onSelect={() => { setRepoIndex(Math.max(0, repoIndex() - 1)); setEntryPage(0); }} />
+        <group translation={[250, 0]}>
+          <FocusActionButton label="SIGUIENTE ›" width={230} onSelect={() => { setRepoIndex(Math.min(repositories().length - 1, repoIndex() + 1)); setEntryPage(0); }} />
+        </group>
+        <group translation={[1010, 0]}>
+          <FocusActionButton label="QUITAR REPO" width={260} onSelect={() => { void removeRepository(); }} />
+        </group>
+      </group>
+      {selectedRepository() ? (
+        <group translation={[0, 530]}>
+          <label text={selectedRepository()!.name} color="0xDDE5F5FF" width={1280} height={38} font="font:MediumBoldSystemFont" />
+          {visibleEntries().map((entry, index) => (
+            <group translation={[0, 48 + index * 112]}>
+              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x1B2130FF" : "0x171D2AFF"} />
+              <label translation={[20, 12]} text={entry.name + (entry.version ? "  ·  v" + entry.version : "")} color="0xFFFFFFFF" width={820} height={34} />
+              <label translation={[20, 50]} text={entry.description ?? "Proveedor Roku compatible"} color="0xAEB8CBFF" width={820} height={30} />
+              <group translation={[930, 16]}>
+                <FocusActionButton label={installedIds().includes(entry.id) ? "INSTALADA" : busyId() === entry.id ? "INSTALANDO…" : "INSTALAR"} width={350} onSelect={() => { void downloadExtension(entry); }} />
               </group>
             </group>
           ))}
+          <group translation={[0, 390]}>
+            <FocusActionButton label="‹ EXTENSIONES" width={250} onSelect={() => setEntryPage(Math.max(0, entryPage() - 1))} />
+            <group translation={[270, 0]}>
+              <FocusActionButton label="MÁS EXTENSIONES ›" width={300} onSelect={() => setEntryPage(Math.min(pageCount() - 1, entryPage() + 1))} />
+            </group>
+            <label translation={[620, 18]} text={"Página " + String(entryPage() + 1) + " de " + String(pageCount())} color="0xAEB8CBFF" width={300} height={32} />
+          </group>
         </group>
-      ))}
-      {repositories().length === 0 && <label translation={[0, 370]} text="Todavía no hay repositorios. Añade uno para ver las extensiones disponibles." color="0x8792A8FF" width={1300} height={42} />}
+      ) : (
+        <label translation={[0, 550]} text="No hay repositorios. Añade un índice Roku compatible." color="0xAEB8CBFF" width={1200} height={42} />
+      )}
       {showKeyboard() && (
         <StandardKeyboardDialog
-          title={inputMode() === "android" ? "Importar repo Android CloudStream" : inputMode() === "analyze" ? "Analizar plugin Android .cs3" : "Añadir repositorio Roku"}
-          message={[inputMode() === "android" ? "Pega la URL HTTPS del repo.json de CloudStream Android." : inputMode() === "analyze" ? "Pega la URL HTTPS directa del archivo .cs3." : "Pega la URL HTTPS del índice Roku o del manifiesto JSON de una extensión."]}
+          title={inputMode() === "android" ? "Importar repositorio CloudStream Android" : inputMode() === "analyze" ? "Analizar plugin .cs3" : "Añadir repositorio Roku"}
+          message={[inputMode() === "android" ? "Introduce la URL HTTPS del archivo repo.json." : inputMode() === "analyze" ? "Introduce la URL HTTPS directa del archivo .cs3." : "Introduce la URL HTTPS del índice JSON Roku (name y extensions)."]}
           keyboardDomain="generic"
           text={inputUrl()}
-          buttons={["Continuar", "Cancelar"]}
+          buttons={["CONTINUAR", "CANCELAR"]}
           onText={(text) => setInputUrl(text)}
           onButtonSelected={(index) => {
             setShowKeyboard(false);
