@@ -6,6 +6,8 @@ import { SideMenu, type AppSection } from "./SideMenu";
 import { ContentRouter, type Route } from "../screens/ContentRouter";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import type { DemoTitle } from "../domain/demo-catalog";
+import { catalogProviders } from "../services/catalog-service";
+import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 
 const menuRegionId = {};
 const contentRegionId = {};
@@ -34,14 +36,66 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     return route.name;
   };
   const selectSection = (section: AppSection) => setRouteStack([{ name: section }]);
+  const updateDetailItem = (itemId: string, update: (item: DemoTitle) => DemoTitle) => {
+    setRouteStack(stack => stack.map(route =>
+      route.name === "detail" && route.item.id === itemId
+        ? { ...route, item: update(route.item) }
+        : route
+    ));
+  };
   const openDetail = (item: DemoTitle, row: number, column: number) => {
     setRestoreRow(row);
     setRestoreColumn(column);
-    setRouteStack(stack => [...stack, { name: "detail", item }]);
+    const canLookupSource = item.providerId === "open-media" || item.providerId === "internet-archive" || item.type === "movie";
+    const detailItem: DemoTitle = {
+      ...item,
+      playbackSources: [],
+      playbackStatus: canLookupSource ? "loading" : "unavailable",
+      playbackError: undefined,
+    };
+    setRouteStack(stack => [...stack, { name: "detail", item: detailItem }]);
+    if (!canLookupSource) return;
+
+    void (async () => {
+      try {
+        let sources = [];
+        const provider = catalogProviders.get(item.providerId ?? "");
+        if (provider && (item.providerId === "open-media" || item.providerId === "internet-archive")) {
+          sources = await provider.getPlaybackSources(item.id);
+        } else if (item.type === "movie") {
+          const archive = catalogProviders.get("internet-archive");
+          if (archive?.findSourcesForTitle) {
+            sources = await archive.findSourcesForTitle(item.title, item.year);
+          }
+        }
+        const playableSources = sources.filter(source =>
+          validatePlaybackSource(source).length === 0 &&
+          ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
+        );
+        updateDetailItem(item.id, current => ({
+          ...current,
+          playbackSources: playableSources,
+          playbackStatus: playableSources.length ? "ready" : "unavailable",
+          playbackError: undefined,
+        }));
+      } catch (error) {
+        updateDetailItem(item.id, current => ({
+          ...current,
+          playbackSources: [],
+          playbackStatus: "unavailable",
+          playbackError: error instanceof Error ? error.message : "No se pudo consultar una fuente de reproducción.",
+        }));
+      }
+    })();
   };
   const openPlayer = () => {
     const route = currentRoute();
-    if (route.name === "detail") setRouteStack(stack => [...stack, { name: "player", item: route.item }]);
+    if (route.name === "detail" && route.item.playbackSources?.some(source =>
+      validatePlaybackSource(source).length === 0 &&
+      ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
+    )) {
+      setRouteStack(stack => [...stack, { name: "player", item: route.item }]);
+    }
   };
   const canGoBack = () => {
     const stack = routeStack();

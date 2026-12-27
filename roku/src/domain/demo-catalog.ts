@@ -5,4 +5,6 @@ export interface DemoTitle extends MediaCard {
   accent: string;
   rowTitle?: string;
   playbackSources?: PlaybackSource[];
+  playbackStatus?: "loading" | "ready" | "unavailable";
+  playbackError?: string;
 }

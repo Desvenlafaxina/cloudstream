@@ -1,4 +1,5 @@
 import type { DemoTitle } from "../domain/demo-catalog";
+import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import { FocusActionButton } from "../components/FocusActionButton";
 
 export function DetailScreen(props: {
@@ -7,7 +8,10 @@ export function DetailScreen(props: {
   onPlayRoute: () => void;
   onReturn: () => void;
 }) {
-  const canPlay = !!props.item.playbackSources?.length;
+  const playableSource = props.item.playbackSources?.find(source =>
+    validatePlaybackSource(source).length === 0 &&
+    ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
+  );
   return (
     <group>
       <label text="Ficha de contenido" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
@@ -16,14 +20,18 @@ export function DetailScreen(props: {
       <label translation={[320, 112]} text={props.item.title} color="0xFFFFFFFF" width={950} height={68} font="font:LargeBoldSystemFont" />
       <label translation={[320, 188]} text={props.item.subtitle} color="0xB7BDCCFF" width={950} height={42} />
       <label translation={[320, 250]} text={props.item.overview ?? "Sin descripción disponible."} color="0xD5D8E2FF" width={950} height={150} />
-      {canPlay ? (
+      {playableSource ? (
         <group translation={[320, 440]}>
           <FocusActionButton label="Reproducir" focusId={props.initialFocusId} onSelect={props.onPlayRoute} width={560} />
+          <label translation={[0, 62]} text={`Fuente disponible · ${playableSource.label}`} color="0x9ED8B0FF" width={900} height={42} />
         </group>
       ) : (
-        <label translation={[320, 452]} text="Este título es información de catálogo; todavía no tiene una fuente de vídeo asociada." color="0xD5B98AFF" width={900} height={70} />
+        <label translation={[320, 452]} text={props.item.playbackStatus === "loading" ? "Buscando una fuente legal compatible..." : "Sin fuente reproducible disponible para este título."} color="0xD5B98AFF" width={950} height={70} />
       )}
-      <group translation={[320, 526]}>
+      {props.item.playbackError ? (
+        <label translation={[320, 520]} text={props.item.playbackError} color="0xD5B98AFF" width={950} height={54} />
+      ) : null}
+      <group translation={[320, 590]}>
         <FocusActionButton label="Volver al catálogo" onSelect={props.onReturn} width={460} />
       </group>
     </group>

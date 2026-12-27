@@ -30,8 +30,10 @@ export function HomeScreen(props: HomeScreenProps) {
   const [status, setStatus] = createSignal("Conectando con los catálogos...");
   const [count, setCount] = createSignal(0);
   const grid = createFlexGrid<DemoTitle>({
-    numRows: 5,
-    numCols: 5,
+    // FlexGrid virtualizes its viewport. Keep a generous column capacity while
+    // retaining the existing 5-row poster layout and focus strategies.
+    numRows: 8,
+    numCols: 30,
     cellSize: [220, 330],
     cellSpacing: [26, 28],
     translation: [0, 144],
@@ -39,7 +41,7 @@ export function HomeScreen(props: HomeScreenProps) {
     height: 790,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
-    initialFocus: [Math.max(0, Math.min(4, props.restoreRow)), Math.max(0, Math.min(4, props.restoreColumn))],
+    initialFocus: [Math.max(0, Math.min(7, props.restoreRow)), Math.max(0, Math.min(29, props.restoreColumn))],
     focus: {
       horizontal: { strategy: fixedFocusStrategy, options: { focusOffset: 12 } },
       vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
@@ -55,6 +57,7 @@ export function HomeScreen(props: HomeScreenProps) {
 
   onMount(() => {
     if (cachedCatalogRows) {
+      grid.setNumRows(cachedCatalogRows.length);
       grid.updateRows(0, cachedCatalogRows);
       setCount(cachedCatalogRows.reduce((sum, row) => sum + row.length, 0));
       setStatus("Catálogo en caché");
@@ -63,16 +66,14 @@ export function HomeScreen(props: HomeScreenProps) {
     void (async () => {
       try {
         const providerRows = await catalogProviders.getHomeRows();
-        const rows = await Promise.all(providerRows.slice(0, 5).map(async providerRow => {
-          const rowItems = await Promise.all(providerRow.items.slice(0, 5).map(async (item, columnIndex) => {
-            const title = toTitle(item, columnIndex, providerRow.title);
-            if (item.providerId === "open-media") title.playbackSources = await catalogProviders.getPlaybackSources(item.id);
-            return title;
-          }));
-          return rowItems;
-        }));
-        cachedCatalogRows = rows;
+        // Keep every row and every returned card. The previous 5x5 slices
+        // silently discarded all remaining catalog results.
+        const rows = await Promise.all(providerRows.map(async providerRow =>
+          providerRow.items.map((item, columnIndex) => toTitle(item, columnIndex, providerRow.title))
+        ));
+        grid.setNumRows(rows.length);
         grid.updateRows(0, rows);
+        cachedCatalogRows = rows;
         const total = rows.reduce((sum, row) => sum + row.length, 0);
         setCount(total);
         const failures = catalogProviders.getHomeErrors();
@@ -86,7 +87,7 @@ export function HomeScreen(props: HomeScreenProps) {
   return (
     <group>
       <label text="Descubre" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 60]} text={count() ? `Catálogos reales · ${count()} títulos · TMDB / TVmaze / Kitsu / Blender / NASA` : status()} color="0x9EA3B5FF" width={1300} height={38} />
+      <label translation={[0, 60]} text={count() ? `Catálogos reales · ${count()} títulos · TMDB / TVmaze / Kitsu / Blender / NASA / Internet Archive` : status()} color="0x9EA3B5FF" width={1300} height={38} />
       {grid.element}
       <label translation={[0, 956]} text="Este producto utiliza la API de TMDB y no está avalado ni certificado por TMDB." color="0x7F8799FF" width={1300} height={28} />
     </group>
