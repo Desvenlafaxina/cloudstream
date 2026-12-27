@@ -6,7 +6,6 @@ import { AnimeAVProvider } from "./animeav-provider";
 import { GnulaHDProvider } from "./gnulahd-provider";
 import { FlixLatamProvider } from "./flixlatam-provider";
 import { OpenMediaProvider } from "./open-media-provider";
-import { InternetArchiveProvider } from "./internet-archive-provider";
 import { InvidiousProvider } from "./invidious-provider";
 import { DailymotionProvider } from "./dailymotion-provider";
 import { HttpJsonProvider, type JsonProviderConfig } from "./http-json-provider";
@@ -15,7 +14,6 @@ import catalogConfig from "../config/catalog.json";
 
 const registry = new ProviderRegistry();
 registry.register(new OpenMediaProvider());
-registry.register(new InternetArchiveProvider());
 registry.register(new InvidiousProvider());
 registry.register(new DailymotionProvider());
 const apiKey = typeof catalogConfig.tmdbApiKey === "string" ? catalogConfig.tmdbApiKey : "";
