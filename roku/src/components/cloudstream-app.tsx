@@ -10,6 +10,20 @@ import type { PlaybackSource } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { isRokuPlayableSource, validatePlaybackSource } from "../domain/stream-format";
 
+async function withLookupTimeout<T>(work: Promise<T>, providerName: string, timeoutMs = 12000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(providerName + ": tiempo de espera agotado al buscar fuentes.")), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 const menuRegionId = {};
 const contentRegionId = {};
 const gridFocusId = {};
@@ -84,7 +98,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           const providerResults = await Promise.allSettled(
             titleProviders.map(async candidate => ({
               name: candidate.name,
-              sources: await candidate.findSourcesForTitle!(item.title, item.year),
+              sources: await withLookupTimeout(candidate.findSourcesForTitle!(item.title, item.year), candidate.name),
             }))
           );
           for (let index = 0; index < providerResults.length; index++) {
