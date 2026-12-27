@@ -4,7 +4,7 @@ import type { DemoTitle } from "../domain/demo-catalog";
 
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
   <group>
-    <rectangle width={props.width} height={props.height} color="0x111827FF" effect={<effect borderRadius={14} />} />
+    <rectangle width={props.width} height={props.height} color="0x17272AFF" effect={<effect borderRadius={14} />} />
     <poster
       shaderCompatible
       uri={props.item?.posterUrl ?? ""}
@@ -17,9 +17,9 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
     />
     <rectangle
       width={props.width - 6}
-      height={props.height * 0.48}
-      translation={[3, props.height * 0.52]}
-      color="0x070B14F2"
+      height={props.height * 0.42}
+      translation={[3, props.height * 0.58]}
+      color="0x10191FEF"
       effect={<effect borderRadius={[0, 0, 12, 12]} />}
     />
     <rectangle translation={[14, 14]} width={74} height={27} color="0x151B2CE8" effect={<effect borderRadius={8} />} />
@@ -27,12 +27,12 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       translation={[22, 19]}
       width={60}
       height={20}
-      color="0x8FE7FFFF"
+      color="0xB9F2D2FF"
       font="font:SmallBoldSystemFont"
       text={props.item?.type === "anime" ? "ANIME" : props.item?.type === "movie" ? "FILM" : props.item?.type === "series" ? "SERIE" : "PLAY"}
     />
     <label
-      translation={[15, props.height * 0.68]}
+      translation={[15, props.height * 0.70]}
       width={props.width - 30}
       height={58}
       color="0xFFFFFFFF"
@@ -50,8 +50,8 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       width={props.width}
       height={props.height}
       color="0x00000000"
-      effect={<effect borderRadius={14} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xA78BFAFF" : "0xFFFFFF20"} />}
+      effect={<effect borderRadius={14} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xB9F2D2FF" : "0xFFFFFF24"} />}
     />
-    {props.focused() ? <rectangle translation={[0, props.height - 5]} width={props.width} height={5} color="0xA78BFAFF" effect={<effect borderRadius={2} />} /> : null}
+    {props.focused() ? <rectangle translation={[0, props.height - 5]} width={props.width} height={5} color="0xB9F2D2FF" effect={<effect borderRadius={2} />} /> : null}
   </group>
 );
