@@ -8,21 +8,8 @@ import { PlayerScreen } from "../screens/PlayerScreen";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { PlaybackSource } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
-import { isRokuPlayableSource, validatePlaybackSource } from "../domain/stream-format";
-
-async function withLookupTimeout<T>(work: Promise<T>, providerName: string, timeoutMs = 12000): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      work,
-      new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(providerName + ": tiempo de espera agotado al buscar fuentes.")), timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
-}
+import { isRokuPlayableSource } from "../domain/stream-format";
+import { sourceResolver } from "../services/source-resolver";
 
 const menuRegionId = {};
 const contentRegionId = {};
@@ -75,59 +62,17 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     void (async () => {
       try {
         await ensureImportedProvidersLoaded();
-        const sources: PlaybackSource[] = [];
-        const lookupErrors: string[] = [];
-        const provider = catalogProviders.get(item.providerId ?? "");
-        if (provider) {
-          try {
-            sources.push(...await withLookupTimeout(provider.getPlaybackSources(item.id), provider.name));
-          } catch (error) {
-            const detail = error instanceof Error ? error.message : String(error);
-            lookupErrors.push(provider.name + ": " + detail);
-            console.warn("Direct provider source lookup failed", item.providerId, error);
-          }
-        } else if (item.providerId) {
-          lookupErrors.push("No está instalado el proveedor " + item.providerId + ".");
-        }
-
-        // Always query title-based providers as well as the card's direct provider.
-        const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
-        const providerResults = await Promise.allSettled(
-          titleProviders.map(async candidate => ({
-            name: candidate.name,
-            sources: await withLookupTimeout(candidate.findSourcesForTitle!(item.title, item.year), candidate.name),
-          }))
-        );
-        for (let index = 0; index < providerResults.length; index++) {
-          const result = providerResults[index];
-          const candidate = titleProviders[index];
-          if (result.status === "fulfilled") {
-            sources.push(...result.value.sources);
-            const providerDiagnostics = candidate.getLastLookupErrors?.() ?? [];
-            lookupErrors.push(...providerDiagnostics.map(message => candidate.name + ": " + message));
-          } else {
-            const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
-            lookupErrors.push(candidate.name + ": " + detail);
-          }
-        }
-
-        const uniqueSources = [...new Map(sources.map(source => [
-          `${source.url}|${JSON.stringify(source.headers ?? {})}`, source
-        ])).values()];
-        const rejectedSources = uniqueSources.filter(source => validatePlaybackSource(source).length > 0);
-        const playableSources = uniqueSources.filter(isRokuPlayableSource);
+        const resolution = await sourceResolver.resolve(item, catalogProviders.getAll());
+        const playableSources = resolution.sources;
         const diagnostic = playableSources.length ? undefined
-          : lookupErrors.length
-            ? lookupErrors.slice(0, 3).join(" | ").slice(0, 240)
-            : rejectedSources.length
-              ? rejectedSources.slice(0, 2).map(source => {
-                  const reasons = validatePlaybackSource(source);
-                  return source.label + ": " + (reasons.length ? reasons.join(" ") : "formato no admitido");
-                }).join(" | ").slice(0, 240)
+          : resolution.errors.length
+            ? resolution.errors.slice(0, 3).join(" | ").slice(0, 240)
+            : resolution.rejected.length
+              ? resolution.rejected.slice(0, 2).map(source => source.label + ": " + source.reason).join(" | ").slice(0, 240)
               : "Los proveedores consultados no encontraron fuentes para este título.";
         updateDetailItem(item.id, current => ({
           ...current,
-          playbackSources: uniqueSources,
+          playbackSources: playableSources,
           playbackStatus: playableSources.length ? "ready" : "unavailable",
           playbackError: diagnostic,
         }));
