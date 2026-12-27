@@ -42,7 +42,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let hasStarted = false;
   let audioClockDiagnosticState: "pending" | "missing" | "active" = "pending";
   let availableAudioTracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }> = [];
-  let activeAudioTrack = "";
+  let activeAudioTrack = "";\n  let lastNativeAudioFormat = "";
   const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(true);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
@@ -212,6 +212,14 @@ export function PlayerScreen(props: PlayerScreenProps) {
           onDownloadedSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
           onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
           onPositionInfo={(info: { audio: number; video: number; clip_id: number; epoch: number }) => {
+            // audioFormat is a native read-only Video node field. The beta SDK
+            // doesn't expose it as a typed prop, so read it through the node ref
+            // for diagnosis without changing playback behavior.
+            const nativeAudioFormat = (videoRef as (VideoRef & { audioFormat?: string }) | undefined)?.audioFormat ?? "";
+            if (nativeAudioFormat && nativeAudioFormat !== lastNativeAudioFormat) {
+              lastNativeAudioFormat = nativeAudioFormat;
+              props.onDiagnostic?.("FORMATO DE AUDIO NATIVO ROKU: " + nativeAudioFormat);
+            }
             // Roku may report the first video frame before the audio pipeline
             // starts. Wait three seconds before diagnosing a missing audio clock.
             if (Number.isFinite(info.audio) && info.audio > 0 && audioClockDiagnosticState !== "active") {
