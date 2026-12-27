@@ -26,7 +26,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
   // Do not decode player tokens, invoke protected player endpoints, or scrape iframes.
   const unwrap=(value:string):string|undefined=>{
    const raw=value.startsWith("gnula:")?value.slice(6):value;
-   try{const parsed=new URL(raw);return parsed.protocol==="https:"&&(/(^|\.)gnulahd\.nu$/i.test(parsed.hostname))?parsed.toString():undefined;}catch{return undefined;}
+   return /^https:\/\/(?:[^/]+\.)?gnulahd\.nu(?:[/:?#]|$)/i.test(raw)?raw:undefined;
   };
   const target=unwrap(episodeId??"")??unwrap(id);
   if(!target)return[];
@@ -43,7 +43,8 @@ export class GnulaHDProvider implements CloudStreamProvider {
      const value=src?.[1]??src?.[2]??src?.[3];if(value)candidates.push(value);
     }
    }
-   const urls=[...new Set(candidates.map(value=>/^https:\/\//i.test(value)?value:value.startsWith("//")?"https:"+value:new URL(value,target).toString()))]
+   const origin=/^(https:\/\/[^/]+)/i.exec(target)?.[1]??BASE;
+   const urls=[...new Set(candidates.map(value=>/^https:\/\//i.test(value)?value:value.startsWith("//")?"https:"+value:value.startsWith("/")?origin+value:undefined).filter((value):value is string=>!!value))]
     .filter(url=>/^https:\/\//i.test(url)&&/\.(m3u8|mp4)(?:$|[?#])/i.test(url));
    return urls.map((url,index)=>({id:"gnula-direct-"+index,label:"GnulaHD · "+(/\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}}));
   }catch(error){console.warn("GnulaHD direct source lookup failed",error);return[];}
