@@ -160,6 +160,8 @@ interface DexProviderClass {
   superclass: string;
   interfaces: string[];
   methods: string[];
+  calls: string[];
+  literals: string[];
 }
 interface DexCodeSignals { calls: string[]; literals: string[]; analyzed: number; }
 function inspectDexCode(bytes: Uint8Array, codeOffset: number, methodNames: Array<{ owner: string; name: string }>, strings: string[]): DexCodeSignals {
@@ -241,6 +243,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       for (let j = 0; j < count; j++) interfaces.push(types[view.getUint16(interfacesOffset + 4 + j * 2, true)] ?? "");
     }
     const methods: string[] = [];
+    const calls = new Set<string>(), literals = new Set<string>();
     if (dataOffset > 0 && dataOffset < fileSize) {
       let cursor = dataOffset;
       const staticFields = readUleb128(bytes, cursor); cursor = staticFields.next;
@@ -262,6 +265,11 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
           const code = readUleb128(bytes, cursor); cursor = code.next;
           const method = methodNames[methodIndex];
           if (method && method.name) methods.push(method.name);
+          if (code.value) {
+            const signals = inspectDexCode(bytes, code.value, methodNames, strings);
+            signals.calls.forEach(value => calls.add(value));
+            signals.literals.forEach(value => literals.add(value));
+          }
         }
       };
       readEncodedMethods(directMethods.value);
@@ -275,6 +283,8 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       superclass: normalize(superclass),
       interfaces: interfaces.map(normalize).slice(0, 12),
       methods: [...new Set(methods)].filter(name => /search|load|mainPage|episode|link|subtitle/i.test(name)).slice(0, 24),
+      calls: [...calls].slice(0, 80),
+      literals: [...literals].slice(0, 80),
     });
     if (output.length >= 60) break;
   }
@@ -342,6 +352,9 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const dexStrings = dexFiles.flatMap(name => extractDexStrings(entries[name]));
   const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);
   const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
+  const detectedCalls = [...new Set(providerClasses.flatMap(item => item.calls))].slice(0, 100);
+  const stringLiterals = [...new Set(providerClasses.flatMap(item => item.literals))].slice(0, 100);
+  const analyzedMethodBodies = providerClasses.reduce((sum, item) => sum + item.calls.length + item.literals.length, 0);
   // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
   const text = [...textParts, ...dexStrings].join("\n");
   const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
@@ -358,5 +371,5 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
       ? "Separar la lógica de catálogo, parseo y red. Sustituir las API Android detectadas por módulos Roku equivalentes."
       : "Requiere un port por módulos. WebView, cookies o dependencias Android deben reemplazarse; no existe conversión binaria directa.";
   const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
-  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, complexity, recommendation };
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, detectedCalls, stringLiterals, analyzedMethodBodies, complexity, recommendation };
 }
