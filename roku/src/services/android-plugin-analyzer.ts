@@ -200,16 +200,25 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       const instanceFields = readUleb128(bytes, cursor); cursor = instanceFields.next;
       const directMethods = readUleb128(bytes, cursor); cursor = directMethods.next;
       const virtualMethods = readUleb128(bytes, cursor); cursor = virtualMethods.next;
-      const total = directMethods.value + virtualMethods.value;
-      if (staticFields.value + instanceFields.value > 100000 || total > 100000) throw new Error("class_data DEX excede límites.");
-      let methodIndex = 0;
-      for (let j = 0; j < total; j++) {
-        const diff = readUleb128(bytes, cursor); cursor = diff.next; methodIndex += diff.value;
+      const totalFields = staticFields.value + instanceFields.value;
+      const totalMethods = directMethods.value + virtualMethods.value;
+      if (totalFields > 100000 || totalMethods > 100000) throw new Error("class_data DEX excede límites.");
+      for (let j = 0; j < totalFields; j++) {
+        const diff = readUleb128(bytes, cursor); cursor = diff.next;
         const access = readUleb128(bytes, cursor); cursor = access.next;
-        const code = readUleb128(bytes, cursor); cursor = code.next;
-        const method = methodNames[methodIndex];
-        if (method && method.name) methods.push(method.name);
       }
+      const readEncodedMethods = (count: number) => {
+        let methodIndex = 0;
+        for (let j = 0; j < count; j++) {
+          const diff = readUleb128(bytes, cursor); cursor = diff.next; methodIndex += diff.value;
+          const access = readUleb128(bytes, cursor); cursor = access.next;
+          const code = readUleb128(bytes, cursor); cursor = code.next;
+          const method = methodNames[methodIndex];
+          if (method && method.name) methods.push(method.name);
+        }
+      };
+      readEncodedMethods(directMethods.value);
+      readEncodedMethods(virtualMethods.value);
     }
     const relevant = /MainAPI/i.test(superclass) || /cloudstream/i.test(descriptor) ||
       methods.some(name => /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(name));
