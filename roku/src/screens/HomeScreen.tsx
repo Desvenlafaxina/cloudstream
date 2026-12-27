@@ -43,7 +43,7 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: 30,
     cellSize: [236, 354],
     cellSpacing: [28, 28],
-    translation: [0, 540],
+    translation: [0, 564],
     width: 1370,
     height: 430,
     focusId: props.gridFocusId,
@@ -136,7 +136,7 @@ export function HomeScreen(props: HomeScreenProps) {
       <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0x91A5BDFF" width={1300} height={30} />
 
       {featured() ? (
-        <group translation={[0, 88]}>
+        <group translation={[0, 112]}>
           <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1370} height={300} color="0x091321E8" effect={<effect borderRadius={22} />} />
           <rectangle width={8} height={300} color="0x58C7DFFF" effect={<effect borderRadius={4} />} />
@@ -160,15 +160,15 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-12, 398]} width={1394} height={112} color="0x0E1928FF" effect={<effect borderRadius={18} />} />
-      <label translation={[0, 408]} text="EXPLORAR CATÁLOGOS" color="0xF4F7FCFF" width={700} height={30} font="font:MediumBoldSystemFont" />
+      <rectangle translation={[-12, 422]} width={1394} height={112} color="0x0E1928FF" effect={<effect borderRadius={18} />} />
+      <label translation={[0, 432]} text="EXPLORAR CATÁLOGOS" color="0xF4F7FCFF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={categoryFocusRegionId}
         navigation="horizontal"
         initialFocus={categoryFocusIds[0]}
         rememberLastFocus={true}
       >
-        <group translation={[0, 444]}>
+        <group translation={[0, 468]}>
           {categories.map((category, index) => (
             <group translation={[index * 194, 0]}>
               <FocusActionButton
