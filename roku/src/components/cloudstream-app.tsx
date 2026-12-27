@@ -288,8 +288,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 <button translation={[340,(episodes().length?700:530)+Math.ceil(Math.min(sources().length,8)/3)*70]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
               </Focusable>
             </group>
-          ) : activeSection()==="Buscar" ?              </FocusableGroup>
- (
+          </FocusableGroup>
+            </group>
+          ) : activeSection()==="Buscar" ? (
             <group translation={[430,250]}>
               <label color="0xFFFFFFFF" text="Buscar películas, series y anime" width={1500} height={66}/>
               <FocusableGroup rememberLastFocus={true}>
@@ -303,8 +304,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <Focusable id="search-results" nextFocusUp="search-button" nextFocusDown="nav-item-0">
                 <ButtonGroup translation={[0,260]} buttons={searchResults().slice(0,18).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
               </Focusable>
-              {searchResults().length>18?              </FocusableGroup>
-<label color="0x85858FFF" translation={[0,900]} text="Mostrando los primeros 18 resultados. Afina la búsqueda para encontrar otros títulos." width={1500} height={50}/>:null}
+              </FocusableGroup>
+              {searchResults().length>18?<label color="0x85858FFF" translation={[0,900]} text="Mostrando los primeros 18 resultados. Afina la búsqueda para encontrar otros títulos." width={1500} height={50}/>:null}
             </group>
           ) : activeSection()==="Favoritos" ? (
             <group translation={[430,300]}>
