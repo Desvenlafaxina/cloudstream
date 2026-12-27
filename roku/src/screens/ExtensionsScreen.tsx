@@ -270,7 +270,22 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           </group>
         )}
       </group>
-      {selectedRepository() ? (
+      {importReport() ? (
+        <group translation={[0, 530]}>
+          {visibleAndroidPlugins().map((plugin, index) => (
+            <group translation={[0, index * 92]}>
+              <rectangle width={1320} height={80} color={index % 2 === 0 ? "0x1B2130FF" : "0x171D2AFF"} effect={<effect borderRadius={12} />} />
+              <label translation={[18, 8]} text={plugin.name + " · v" + String(plugin.version)} color="0xFFFFFFFF" width={690} height={30} />
+              <label translation={[18, 42]} text={(plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ") + " · " + (plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR ROKU" : "REQUIERE PORT ROKU")} color={plugin.conversion === "roku-adapter-generated" ? "0xA8D9C7FF" : "0xE7C58FFF"} width={880} height={28} />
+              <group translation={[950, 12]}>
+                <FocusActionButton label={plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR LISTO" : "ANALIZAR .CS3"} width={340} onSelect={() => {
+                  if (plugin.conversion !== "roku-adapter-generated") void analyzePluginUrl(plugin.url);
+                }} />
+              </group>
+            </group>
+          ))}
+        </group>
+      ) : selectedRepository() ? (
         <group translation={[0, 530]}>
           <label text={selectedRepository()!.name} color="0xDDE5F5FF" width={1280} height={38} font="font:MediumBoldSystemFont" />
           {visibleEntries().map((entry, index) => (
