@@ -155,6 +155,7 @@ function extractDexMethods(bytes: Uint8Array): string[] {
 interface DexProviderClass {
   name: string;
   superclass: string;
+  interfaces: string[];
   methods: string[];
 }
 function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
@@ -191,9 +192,17 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
   for (let i = 0; i < classCount; i++) {
     const at = classOffset + i * 32;
     const classIndex = view.getUint32(at, true), superIndex = view.getUint32(at + 8, true);
+    const interfacesOffset = view.getUint32(at + 12, true);
     const dataOffset = view.getUint32(at + 24, true);
     const descriptor = types[classIndex] ?? "";
     const superclass = superIndex === 0xffffffff ? "" : types[superIndex] ?? "";
+    const interfaces: string[] = [];
+    if (interfacesOffset > 0) {
+      if (interfacesOffset + 4 > fileSize) throw new Error("Lista de interfaces DEX fuera de rango.");
+      const count = view.getUint32(interfacesOffset, true);
+      if (count > 10000 || interfacesOffset + 4 + count * 2 > fileSize) throw new Error("Lista de interfaces DEX inválida.");
+      for (let j = 0; j < count; j++) interfaces.push(types[view.getUint16(interfacesOffset + 4 + j * 2, true)] ?? "");
+    }
     const methods: string[] = [];
     if (dataOffset > 0 && dataOffset < fileSize) {
       let cursor = dataOffset;
@@ -221,9 +230,15 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       readEncodedMethods(directMethods.value);
       readEncodedMethods(virtualMethods.value);
     }
-    const relevant = /MainAPI/i.test(superclass) || /cloudstream/i.test(descriptor) ||
-      methods.some(name => /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(name));
-    if (relevant) output.push({ name: normalize(descriptor), superclass: normalize(superclass), methods: [...new Set(methods)].filter(name => /search|load|mainPage|episode|link|subtitle/i.test(name)).slice(0, 24) });
+    const providerBase = /MainAPI/i.test(superclass) || interfaces.some(name => /MainAPI/i.test(name));
+    const providerMethods = [...new Set(methods)].filter(name => /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(name));
+    const relevant = providerBase || providerMethods.length > 0;
+    if (relevant) output.push({
+      name: normalize(descriptor),
+      superclass: normalize(superclass),
+      interfaces: interfaces.map(normalize).slice(0, 12),
+      methods: [...new Set(methods)].filter(name => /search|load|mainPage|episode|link|subtitle/i.test(name)).slice(0, 24),
+    });
     if (output.length >= 60) break;
   }
   return output;
