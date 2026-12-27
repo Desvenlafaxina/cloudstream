@@ -97,9 +97,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     ...row, items: category() === "all" ? row.items : row.items.filter(item => item.type === category()),
   })).filter(row => row.items.length > 0);
   const homeRowPageCount = () => Math.max(1, Math.ceil(visibleRows().length / 2));
-  const homeColumnPageCount = () => Math.max(1, Math.ceil(Math.max(0, ...visibleRows().map(row => row.items.length)) / 4));
+  const homeColumnPageCount = () => Math.max(1, Math.ceil(Math.max(0, ...visibleRows().map(row => row.items.length)) / 5));
   const homePageRows = () => visibleRows().slice(homeRowPage()*2,homeRowPage()*2+2)
-    .map(row => ({ ...row, items: row.items.slice(homeColumnPage()*4,homeColumnPage()*4+4) }))
+    .map(row => ({ ...row, items: row.items.slice(homeColumnPage()*5,homeColumnPage()*5+5) }))
     .filter(row => row.items.length > 0);
   const homeCardUpTarget = (rowIndex: number, itemIndex: number) => rowIndex === 0
     ? "home-categories"
@@ -124,31 +124,13 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         provider.getPlaybackSources(item.id).catch(() => []),
       ]);
 
-      // TMDB/TVmaze/Kitsu are metadata catalogs, not video hosts. For a movie
-      // discovered there, look for an exact-title public item in Internet Archive.
-      // Never guess a stream URL or silently substitute a similarly named title.
+      // Search the public Roku-compatible provider for a license-checked match.
       let archiveSources: PlaybackSource[] = [];
       if (item.providerId !== "internet-archive") {
-        const archive = registry.get("internet-archive");
+        const archive = registry.get("internet-archive") as InternetArchiveProvider | undefined;
         if (archive) {
-          try {
-            const normalizeTitle = (value: string) => value.toLowerCase()
-              .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-              .replace(/[^a-z0-9]+/g, " ").trim();
-            const target = normalizeTitle(item.title);
-            const candidates = await archive.search(item.title);
-            const exact = candidates.find(candidate => normalizeTitle(candidate.title) === target);
-            if (exact) {
-              archiveSources = await archive.getPlaybackSources(exact.id);
-              archiveSources = archiveSources.map(source => ({
-                ...source,
-                id: `archive-match:${source.id}`,
-                label: `Internet Archive · ${source.label}`,
-              }));
-            }
-          } catch (error) {
-            console.warn("Internet Archive title match failed", error);
-          }
+          try { archiveSources = await archive.findSourcesForTitle(item.title, item.year); }
+          catch (error) { console.warn("Public source discovery failed", error); }
         }
       }
       const sourceList = [...ownSources, ...archiveSources];
@@ -243,8 +225,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         </group>
       ) : (
         <group>
-          <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
-          <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
+          <label color="0xFFFFFFFF" translation={[90,48]} text="CLOUDSTREAM" width={600} height={76} />
+          <label color="0x9D9DA8FF" translation={[92,124]} text="TU CENTRO DE ENTRETENIMIENTO" width={350} height={32} />
           <FocusableGroup rememberLastFocus={true}>
           {sections.map((section,index)=>(
             <Focusable id={`nav-item-${index}`} hasPreferredFocus={index===0}
@@ -264,11 +246,13 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           ))}
           {selectedMedia() ? (
             <group translation={[430,190]}>
-              <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
-              <label color="0xBDBDC7FF" translation={[0,76]} text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
-              <label color="0xBDBDC7FF" translation={[0,126]} text={selectedMedia()!.overview??"Sin descripción disponible."} width={1600} height={100}/>
+              <rectangle color="0x20202AFF" width={300} height={450}/>
+              <poster width={300} height={450} loadDisplayMode="scaleToFit" uri={selectedMedia()!.posterUrl??""}/>
+              <label color="0xFFFFFFFF" translation={[340,0]} text={selectedMedia()!.title} width={1200} height={70}/>
+              <label color="0xBDBDC7FF" translation={[340,76]} text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1200} height={44}/>
+              <label color="0xBDBDC7FF" translation={[340,126]} text={selectedMedia()!.overview??"Sin descripción disponible."} width={1200} height={100}/>
               <Focusable id="detail-content" nextFocusUp="nav-item-0" nextFocusDown={episodes().length?"detail-episode-0":sources().length?"detail-source-0":"detail-back"}>
-                <button translation={[0,246]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
+                <button translation={[340,246]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
               </Focusable>
               {episodes().slice(0,8).map((episode,index)=>(
                 <Focusable id={"detail-episode-"+index}
@@ -361,25 +345,25 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               </Focusable>
               <label color="0xBDBDC7FF" translation={[0,70]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
               {homePageRows().map((row,rowIndex)=>(
-                <group translation={[0,130+rowIndex*300]}>
+                <group translation={[0,130+rowIndex*340]}>
                   <label color="0xFFFFFFFF" text={row.title} width={1450} height={48}/>
                   {row.items.map((item,itemIndex)=>(
-                    <group translation={[itemIndex*250,58]}>
-                      <rectangle color="0x25252EFF" width={170} height={210}/>
-                      <poster width={170} height={210} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
-                      <label color="0xFFFFFFFF" translation={[0,210]} text={item.title.length>25?item.title.slice(0,22)+"...":item.title} width={190} height={48}/>
+                    <group translation={[itemIndex*245,58]}>
+                      <rectangle color="0x20202AFF" width={210} height={300}/>
+                      <poster width={210} height={270} loadDisplayMode="scaleToFill" uri={item.posterUrl??""}/>
+                      <label color="0xFFFFFFFF" translation={[4,274]} text={item.title.length>27?item.title.slice(0,24)+"...":item.title} width={204} height={42}/>
                       <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
                         nextFocusUp={homeCardUpTarget(rowIndex,itemIndex)}
                         nextFocusDown={homeCardDownTarget(rowIndex,itemIndex)}
                         nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
-                        nextFocusRight={itemIndex<3?`home-card-${rowIndex}-${itemIndex+1}`:""}>
-                        <button translation={[0,260]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
+                        nextFocusRight={itemIndex<4?`home-card-${rowIndex}-${itemIndex+1}`:""}>
+                        <button translation={[0,318]} text="Ver ficha" onButtonSelected={()=>void openMedia(item)}/>
                       </Focusable>
                     </group>
                   ))}
                 </group>
               ))}
-              <group translation={[0,810]}>
+              <group translation={[0,850]}>
                 <Focusable id="home-prev-row" nextFocusRight="home-next-row" nextFocusUp={homeLastCardTarget()}><button text="Filas anteriores" onButtonSelected={()=>{setHomeRowPage(Math.max(0,homeRowPage()-1));setHomeColumnPage(0);}}/></Focusable>
                 <Focusable id="home-next-row" nextFocusLeft="home-prev-row" nextFocusRight="home-prev-col" nextFocusUp={homeLastCardTarget()}><button translation={[260,0]} text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
                 <Focusable id="home-prev-col" nextFocusLeft="home-next-row" nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button translation={[520,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
