@@ -4,7 +4,7 @@ import { getRegistry } from "@roku-sdk/runtime/registry";
 import { FocusActionButton } from "../components/FocusActionButton";
 import { fetchRepository, fetchExtensionProviderConfig, normalizeRepositoryUrl, type RokuExtensionRepository, type RokuExtensionEntry } from "../services/extension-repository";
 import { importAndroidCloudStreamRepository, type RokuConversionReport } from "../services/android-cloudstream-repo";
-import { persistImportedProviders } from "../services/catalog-service";
+import { catalogProviders, persistImportedProviders } from "../services/catalog-service";
 import { getImportedProviderConfigs } from "../services/provider-config-store";
 import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../services/android-plugin-analyzer";
 
