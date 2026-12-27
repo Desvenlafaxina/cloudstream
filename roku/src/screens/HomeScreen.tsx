@@ -18,7 +18,7 @@ export interface HomeScreenProps {
 let cachedCatalogRows: DemoTitle[][] | null = null;
 const categoryFocusRegionId = {};
 const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}];
-let cachedProviderKey: string | null = null;
+let cachedProviderKey: string | null = null;\n\nconst GRID_COLUMNS = 6;\nfunction makeGridRows(items: DemoTitle[]): DemoTitle[][] {\n  const rows: DemoTitle[][] = [];\n  for (let i = 0; i < items.length; i += GRID_COLUMNS) rows.push(items.slice(i, i + GRID_COLUMNS));\n  return rows.length ? rows : [[]];\n}
 
 function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
@@ -48,7 +48,7 @@ export function HomeScreen(props: HomeScreenProps) {
     height: 430,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
-    initialFocus: [0, Math.max(0, Math.min(29, props.restoreColumn))],
+    initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
     focus: {
       horizontal: { strategy: fixedFocusStrategy, options: { focusOffset: 12 } },
       vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
@@ -136,21 +136,21 @@ export function HomeScreen(props: HomeScreenProps) {
       <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0x91A5BDFF" width={1300} height={30} />
 
       {featured() ? (
-        <group translation={[0, 112]}>
-          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+        <group translation={[0, 92]}>
+          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={230} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1370} height={300} color="0x091321E8" effect={<effect borderRadius={22} />} />
           <rectangle width={8} height={300} color="0x58C7DFFF" effect={<effect borderRadius={4} />} />
-          <label translation={[42, 30]} text="RECOMENDADO" color="0x70D8EFFF" width={600} height={28} font="font:SmallBoldSystemFont" />
-          <label translation={[42, 72]} text={featured()!.title} color="0xFFFFFFFF" width={900} height={62} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 140]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xB7C5D8FF" width={850} height={30} />
-          <label translation={[42, 180]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xE0E7F0FF" width={900} height={54} />
-          <group translation={[42, 230]}>
+          <label translation={[42, 22]} text="RECOMENDADO" color="0x70D8EFFF" width={600} height={28} font="font:SmallBoldSystemFont" />
+          <label translation={[42, 58]} text={featured()!.title} color="0xFFFFFFFF" width={900} height={62} font="font:LargeBoldSystemFont" />
+          <label translation={[42, 112]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xB7C5D8FF" width={850} height={30} />
+          <label translation={[42, 150]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xE0E7F0FF" width={900} height={54} />
+          <group translation={[42, 184]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
-          <poster uri={featured()!.posterUrl ?? ""} translation={[1080, 16]} width={190} height={268} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+          <poster uri={featured()!.posterUrl ?? ""} translation={[1090, 10]} width={160} height={210} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : (
-        <group translation={[0, 88]}>
+        <group translation={[0, 92]}>
           <rectangle width={1370} height={300} color="0x101D2DFF" effect={<effect borderRadius={22} />} />
           <label translation={[42, 38]} text="TU CATÁLOGO, EN UN SOLO LUGAR" color="0xF4F7FCFF" width={1000} height={52} font="font:LargeBoldSystemFont" />
           <label translation={[42, 104]} text={status()} color="0xAABBD0FF" width={1160} height={70} />
@@ -160,15 +160,15 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-12, 422]} width={1394} height={112} color="0x0E1928FF" effect={<effect borderRadius={18} />} />
-      <label translation={[0, 432]} text="EXPLORAR CATÁLOGOS" color="0xF4F7FCFF" width={700} height={30} font="font:MediumBoldSystemFont" />
+      <rectangle translation={[-12, 330]} width={1394} height={92} color="0x0E1928FF" effect={<effect borderRadius={18} />} />
+      <label translation={[0, 338]} text="EXPLORAR CATÁLOGOS" color="0xF4F7FCFF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={categoryFocusRegionId}
         navigation="horizontal"
         initialFocus={categoryFocusIds[0]}
         rememberLastFocus={true}
       >
-        <group translation={[0, 468]}>
+        <group translation={[0, 370]}>
           {categories.map((category, index) => (
             <group translation={[index * 194, 0]}>
               <FocusActionButton
