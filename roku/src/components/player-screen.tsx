@@ -1,5 +1,6 @@
 import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
 import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
+import { useFocusable } from "@roku-sdk/navigation";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -15,6 +16,7 @@ export interface PlayerScreenProps {
   onPosition?: (seconds: number) => void;
   onDuration?: (seconds: number) => void;
   initialPosition?: number;
+  focusId: object;
 }
 
 /**
@@ -35,6 +37,11 @@ export function PlayerScreen(props: PlayerScreenProps) {
   }
 
   let videoRef!: VideoRef;
+  const { ref: focusRef } = useFocusable({ focusId: props.focusId });
+  const attachVideoRef = (node: unknown) => {
+    focusRef(node);
+    videoRef = node as VideoRef;
+  };
   let restoredPosition = false;
   const [control, setControl] = createSignal<"none" | "play">("none");
   const streamformat = inferStreamFormat(props.source);
@@ -62,7 +69,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
 
   return (
     <video
-      ref={videoRef}
+      ref={attachVideoRef}
       focusable={true}
       width={1920}
       height={1080}
