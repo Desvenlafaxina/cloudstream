@@ -108,7 +108,19 @@ function parseMediaId(id: string): { postType: string; slug: string; postId: str
 
 const PLAYER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 function absoluteFrom(value: string, base: string): string | undefined {
-  try { return new URL(value, base).href; } catch { return undefined; }
+  const raw = value.trim();
+  if (/^https:\/\//i.test(raw)) return raw;
+  if (raw.startsWith("//")) return "https:" + raw;
+  const origin = /^(https:\/\/[^/]+)/i.exec(base)?.[1];
+  if (!origin) return undefined;
+  if (raw.startsWith("/")) return origin + raw;
+  return origin + "/" + raw;
+}
+function originFrom(url: string): string {
+  return /^(https:\/\/[^/]+)/i.exec(url)?.[1] ?? BASE;
+}
+function hostFrom(url: string): string {
+  return (/^https:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? "").toLowerCase().replace(/^www\./, "");
 }
 function isDirectMedia(url: string): boolean {
   return /^https:\/\//i.test(url) && /\.(?:mp4|m3u8)(?:$|[?#])/i.test(url);
@@ -226,7 +238,7 @@ async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<
   if (!candidate) candidate = /https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i.exec(html)?.[0];
   const url = candidate ? absoluteFrom(candidate, embedUrl) : undefined;
   if (!url || !isDirectMedia(url)) return [];
-  return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: new URL(embedUrl).origin + "/" } }];
+  return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" } }];
 }
 async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
   const html = await requestHtml(embedUrl, referer);
@@ -254,11 +266,12 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
 }
 async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0): Promise<Array<{url:string;headers:Record<string,string>}>> {
   if (depth > 2 || !/^https:\/\//i.test(embedUrl)) return [];
-  const host = new URL(embedUrl).hostname.toLowerCase().replace(/^www\./, "");
+  const host = hostFrom(embedUrl);
   if (/^(?:vimeos\.net)$/.test(host)) return resolveVimeosPublic(embedUrl, referer);
   if (/^(?:hlswish\.com|streamwish\.com|streamwish\.to|strwish\.com|wishfast\.top|hanerix\.com|vibuxer\.com)$/.test(host))
     return resolveHlsWish(embedUrl, referer);
   if (host === "voe.sx") return resolveVoePublic(embedUrl, referer);
+  if (host === "goodstream.one") return resolveHlsWish(embedUrl, referer);
   if (host === "mp4upload.com") {
     const direct = await resolvePublicMp4Upload(embedUrl, referer);
     return direct && isDirectMedia(direct) ? [{ url: direct, headers: { "User-Agent": PLAYER_UA, Referer: embedUrl } }] : [];
