@@ -61,7 +61,7 @@ export class ProviderRegistry {
   async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {
     const normalized = query.trim();
     if (!normalized) return [];
-    const key = normalized.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/\\s+/g, " ");
+    const key = normalized.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
     const cached = this.searchCache.get(key);
     if (cached && Date.now() - cached.at < (cached.items.length ? 45 * 1000 : 12 * 1000)) {
       this.searchErrors = [...cached.errors];
