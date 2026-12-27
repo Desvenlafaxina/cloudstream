@@ -84,7 +84,8 @@ assert.match(gnula, /function decodeBase64Ascii/);
 assert.match(gnula, /buffer&=\(1<<bits\)-1/);
 assert.match(gnula, /resolvePublicMp4Upload\(decoded,\s*embedUrl\)/);
 assert.match(gnula, /videosOriginal/);
-assert.match(gnula, /playerContainer/);
+assert.match(gnula, /iframeTags/);
+assert.match(gnula, /data-lazy-src/);
 assert.match(gnula, /GnulaHD public MP4 embed failed/);
 
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
