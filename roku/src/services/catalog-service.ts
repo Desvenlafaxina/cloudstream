@@ -2,6 +2,7 @@ import { ProviderRegistry } from "./provider-registry";
 import { AnimeAVProvider } from "./animeav-provider";
 import { GnulaHDProvider } from "./gnulahd-provider";
 import { LaMovieProvider } from "./lamovie-provider";
+import { CatalogoGeneralProvider } from "./catalogogeneral-provider";
 import { HttpJsonProvider, type JsonProviderConfig } from "./http-json-provider";
 import { getImportedProviderConfigs, saveImportedProviderConfigs } from "./provider-config-store";
 
@@ -20,6 +21,7 @@ function isRetiredProvider(config: Pick<JsonProviderConfig, "id" | "name">): boo
 registry.register(new AnimeAVProvider());
 registry.register(new GnulaHDProvider());
 registry.register(new LaMovieProvider());
+registry.register(new CatalogoGeneralProvider(() => registry.getAll()));
 
 let importedLoad: Promise<void> | undefined;
 
