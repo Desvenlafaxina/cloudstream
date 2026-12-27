@@ -1,25 +1,25 @@
 export function SettingsScreen(_props: { initialFocusId: object }) {
+  const rows = [
+    { title: "APLICACIÓN", value: "StreamBox · Roku Edition", detail: "Interfaz de catálogo y reproducción para Roku." },
+    { title: "IDIOMA", value: "Español", detail: "Textos y navegación de la aplicación." },
+    { title: "RESOLUCIÓN DE DISEÑO", value: "Full HD · 1920 × 1080", detail: "Distribución optimizada para televisores." },
+    { title: "PLATAFORMA", value: "Roku SceneGraph 2.0", detail: "Compatibilidad objetivo: Roku OS 16 o posterior." },
+    { title: "REPRODUCCIÓN", value: "Reproductor nativo Roku", detail: "Compatibilidad condicionada por formato y códecs del dispositivo." },
+  ];
   return (
     <group>
-      <label text="AJUSTES" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 58]} text="Información de la versión y compatibilidad del dispositivo." color="0xAEB8CBFF" width={1300} height={38} />
-      <rectangle translation={[0, 132]} width={1320} height={2} color="0x343B4DFF" />
-      <group translation={[0, 178]}>
-        <rectangle width={1320} height={92} color="0x1B2130FF" />
-        <label translation={[28, 18]} text="APLICACIÓN" color="0x8794ADFF" width={300} height={26} />
-        <label translation={[28, 48]} text="StreamBox · Roku Edition" color="0xFFFFFFFF" width={1000} height={34} font="font:MediumBoldSystemFont" />
-      </group>
-      <group translation={[0, 288]}>
-        <rectangle width={1320} height={92} color="0x171D2AFF" />
-        <label translation={[28, 18]} text="INTERFAZ" color="0x8794ADFF" width={300} height={26} />
-        <label translation={[28, 48]} text="Español · Diseño Full HD 1920 × 1080" color="0xFFFFFFFF" width={1000} height={34} />
-      </group>
-      <group translation={[0, 398]}>
-        <rectangle width={1320} height={92} color="0x1B2130FF" />
-        <label translation={[28, 18]} text="PLATAFORMA" color="0x8794ADFF" width={300} height={26} />
-        <label translation={[28, 48]} text="Roku SceneGraph 2.0 · Roku OS 16 o posterior" color="0xFFFFFFFF" width={1000} height={34} />
-      </group>
-      <label translation={[0, 530]} text="Las opciones avanzadas estarán disponibles cuando se completen las funciones principales." color="0xAEB8CBFF" width={1300} height={56} />
+      <label text="AJUSTES" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 58]} text="Información de StreamBox y de la plataforma." color="0x91A5BDFF" width={1300} height={34} />
+      {rows.map((row, index) => (
+        <group translation={[0, 118 + index * 112]}>
+          <rectangle width={1370} height={96} color={index % 2 === 0 ? "0x101D2DFF" : "0x142235FF"} effect={<effect borderRadius={14} />} />
+          <rectangle width={5} height={96} color="0x58C7DFFF" effect={<effect borderRadius={2} />} />
+          <label translation={[28, 12]} text={row.title} color="0x70D8EFFF" width={360} height={26} font="font:SmallBoldSystemFont" />
+          <label translation={[28, 42]} text={row.value} color="0xF4F7FCFF" width={480} height={34} font="font:MediumBoldSystemFont" />
+          <label translation={[560, 34]} text={row.detail} color="0xAABBD0FF" width={760} height={38} />
+        </group>
+      ))}
+      <label translation={[0, 700]} text="Los controles de cuenta, subtítulos y preferencias avanzadas se añadirán cuando estén implementados." color="0x71839CFF" width={1320} height={48} />
     </group>
   );
 }

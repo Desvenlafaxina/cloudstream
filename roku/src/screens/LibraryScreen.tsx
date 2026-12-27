@@ -1,18 +1,26 @@
 export function LibraryScreen(_props: { initialFocusId: object }) {
   return (
     <group>
-      <label text="MI BIBLIOTECA" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 58]} text="Tu colección personal, en un solo lugar." color="0xAEB8CBFF" width={1300} height={38} />
-      <rectangle translation={[0, 132]} width={1320} height={2} color="0x343B4DFF" />
-      <group translation={[0, 178]}>
-        <rectangle width={1320} height={190} color="0x1B2130FF" />
-        <label translation={[34, 30]} text="TODAVÍA NO HAY FAVORITOS" color="0xFFFFFFFF" width={1200} height={42} font="font:MediumBoldSystemFont" />
-        <label translation={[34, 84]} text="Cuando la función de favoritos esté conectada, tus títulos guardados aparecerán aquí." color="0xAEB8CBFF" width={1200} height={54} />
+      <label text="MI BIBLIOTECA" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 58]} text="Tu espacio personal dentro de StreamBox." color="0x91A5BDFF" width={1300} height={34} />
+      <group translation={[0, 118]}>
+        <rectangle width={1370} height={250} color="0x101D2DFF" effect={<effect borderRadius={22} />} />
+        <rectangle width={6} height={250} color="0x58C7DFFF" effect={<effect borderRadius={3} />} />
+        <label translation={[36, 28]} text="TUS FAVORITOS" color="0x70D8EFFF" width={700} height={30} font="font:SmallBoldSystemFont" />
+        <label translation={[36, 76]} text="Tu colección empieza aquí" color="0xF4F7FCFF" width={1000} height={54} font="font:LargeBoldSystemFont" />
+        <label translation={[36, 144]} text="Todavía no hay un sistema de favoritos conectado. Cuando esté listo, podrás guardar títulos y encontrarlos aquí." color="0xAABBD0FF" width={1240} height={62} />
       </group>
-      <group translation={[0, 394]}>
-        <rectangle width={1320} height={150} color="0x171D2AFF" />
-        <label translation={[34, 24]} text="HISTORIAL DE REPRODUCCIÓN" color="0xDDE5F5FF" width={1200} height={36} font="font:MediumBoldSystemFont" />
-        <label translation={[34, 72]} text="El historial se habilitará cuando la reproducción esté estable." color="0xAEB8CBFF" width={1200} height={42} />
+      <group translation={[0, 398]}>
+        <rectangle width={670} height={190} color="0x142235FF" effect={<effect borderRadius={18} />} />
+        <label translation={[28, 24]} text="CONTINUAR VIENDO" color="0x70D8EFFF" width={600} height={30} font="font:SmallBoldSystemFont" />
+        <label translation={[28, 68]} text="Historial aún no disponible" color="0xF4F7FCFF" width={600} height={40} font="font:MediumBoldSystemFont" />
+        <label translation={[28, 116]} text="Se activará junto con el guardado de progreso." color="0x91A5BDFF" width={610} height={42} />
+      </group>
+      <group translation={[700, 398]}>
+        <rectangle width={670} height={190} color="0x142235FF" effect={<effect borderRadius={18} />} />
+        <label translation={[28, 24]} text="LISTA PERSONAL" color="0x70D8EFFF" width={600} height={30} font="font:SmallBoldSystemFont" />
+        <label translation={[28, 68]} text="Tus títulos guardados" color="0xF4F7FCFF" width={600} height={40} font="font:MediumBoldSystemFont" />
+        <label translation={[28, 116]} text="La biblioteca está preparada para esta función." color="0x91A5BDFF" width={610} height={42} />
       </group>
     </group>
   );
