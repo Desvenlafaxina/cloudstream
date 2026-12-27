@@ -26,6 +26,7 @@ export function ContentRouter(props: {
   onBack: () => void;
   onPlayer: (sourceIndex: number) => void;
   onSelectEpisode: (episodeId: string) => void;
+  onSelectEpisode: (episodeId: string) => void;
 }) {
   const routedItem = "item" in props.route ? props.route.item : undefined;
   return (
@@ -53,6 +54,7 @@ export function ContentRouter(props: {
                 item={(props.route as Extract<Route, { name: "detail" }>).item}
                 initialFocusId={props.screenFocusId}
                 onPlayRoute={props.onPlayer}
+                onSelectEpisode={props.onSelectEpisode}
                 onReturn={props.onBack}
               />
             )}
