@@ -18,14 +18,14 @@ export function FocusActionButton(props: FocusActionButtonProps) {
       <rectangle
         width={props.width ?? 460}
         height={68}
-        color={isFocused() ? "0x8050D8FF" : "0x30203DFF"}
+        color={isFocused() ? "0xE50914FF" : "0x262626FF"}
         effect={<effect borderRadius={16} />}
       />
       <rectangle
         translation={[0, 62]}
         width={props.width ?? 460}
         height={6}
-        color={isFocused() ? "0xFF927AFF" : "0x00000000"}
+        color={isFocused() ? "0xE50914FF" : "0x00000000"}
         effect={<effect borderRadius={3} />}
       />
       <label
