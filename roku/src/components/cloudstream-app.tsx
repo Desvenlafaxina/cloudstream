@@ -139,15 +139,15 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       focusActive={inputs.focusActive as boolean}
       setHandledKeys={outputs.handledKeys}
       initialFocus={menuRegionId}
-      navigation="horizontal"
+      navigation="vertical"
       onUnhandledKey={canGoBack() ? { back: onPress(goBack) } : {}}
     >
       {currentRoute().name === "player" ? (
         <PlayerScreen item={(currentRoute() as Extract<Route, { name: "player" }>).item} onReturn={goBack} initialFocusId={screenFocusId} />
       ) : (
         <>
-          <rectangle color="0x08090DFF" width={1920} height={1080} />
-          <rectangle translation={[360, 0]} width={2} height={1080} color="0x303030FF" />
+          <rectangle color="0x0A1319FF" width={1920} height={1080} />
+          <rectangle translation={[0, 0]} width={1920} height={1080} color="0x0A1319FF" />
           <SideMenu regionId={menuRegionId} itemIds={menuItemIds} active={activeSection()} onSelect={selectSection} />
           <ContentRouter
             regionId={contentRegionId}
