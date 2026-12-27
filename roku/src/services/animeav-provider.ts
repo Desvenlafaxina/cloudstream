@@ -228,11 +228,11 @@ function parseEpisodes(html: string, url: string): MediaEpisode[] {
 
 /** Decode the public Dean Edwards P.A.C.K.E.R. wrapper used by some embeds. */
 function unpackPublicPacker(script: string): string {
-  // Match the same Packer argument layout used by CloudStream's extractor.
-  // The payload is greedy because escaped apostrophes may occur inside it.
-  const match = /}\\s*\\(\\s*'(.*)',\\s*(\\d+),\\s*(\\d+),\\s*'(.*?)'\\.split\\('\\|'\\)/s.exec(script);
+  // Match the Packer argument layout used by CloudStream's extractor.
+  // Greedy payload matching preserves escaped apostrophes inside the script.
+  const match = /}\s*\(\s*'(.*)',\s*(\d+),\s*(\d+),\s*'(.*?)'\.split\('\|'\)/s.exec(script);
   if (!match) return script;
-  const payload = match[1].replace(/\\\\'/g, "'");
+  const payload = match[1].replace(/\\'/g, "'");
   const radix = Number(match[2]);
   const count = Number(match[3]);
   const symbols = match[4].split("|");
@@ -287,10 +287,7 @@ function extractPublicMp4UploadUrl(html: string): string | undefined {
   ];
   for (const pattern of patterns) {
     const raw = pattern.exec(unpacked)?.[1]?.replace(/\\\//g, "/");
-    if (!raw) continue;
-    try {
-      if (/^https:\/\/[^/?#]+(?:\/|$)/i.test(raw) && !/\/embed(?:-|\/)/i.test(raw)) return raw;
-    } catch { /* Ignore malformed or relative player values. */ }
+    if (raw && /^https:\/\/[^/?#]+(?:\/|$)/i.test(raw) && !/\/embed(?:-|\/)/i.test(raw)) return raw;
   }
   return undefined;
 }
