@@ -57,11 +57,10 @@ export function PlayerScreen(props: PlayerScreenProps) {
 
   const seekBy = (delta: number) => {
     if (!videoRef) return;
-    const limit = durationSeconds();
-    if (!Number.isFinite(limit) || limit <= 0) {
-      props.onDiagnostic?.("BÚSQUEDA OMITIDA: Roku todavía no informó una duración fiable.");
-      return;
-    }
+    // Some Roku streams do not publish duration reliably. Seeking should still work
+    // from the live position; use the VOD safety ceiling until duration is known.
+    const reportedDuration = durationSeconds();
+    const limit = Number.isFinite(reportedDuration) && reportedDuration > 0 ? reportedDuration : MAX_VOD_SECONDS;
     const target = Math.max(0, Math.min(Math.max(0, limit - 1), positionSeconds() + delta));
     try {
       videoRef.seekTo(target);
@@ -187,7 +186,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
           width={1920}
           height={1080}
           enableUI={false}
-          enableTrickPlay={true}
+          enableTrickPlay={false}
           subtitleTrack={selectedSubtitleTrack()}
           enableDecoderStats={true}
           notificationInterval={1}
