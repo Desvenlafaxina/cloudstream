@@ -74,7 +74,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         enableDecoderStats={true}
         notificationInterval={2}
         onState={(state: string) => {
-          props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + " · formato=" + String(streamformat) + " · host=" + (new URL(props.source.url).hostname));
+          props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + " · formato=" + String(streamformat) + " · host=" + ((/^https?:\/\/([^/:?#]+)/i.exec(props.source.url)?.[1]) ?? "desconocido"));
           if (state === "playing") hasStarted = true;
           props.onState?.(state);
           if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
