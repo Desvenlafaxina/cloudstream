@@ -38,7 +38,7 @@ assert.match(nativePlayer, /content=\{/);
 assert.match(nativePlayer, /<VideoContentNode/);
 assert.match(nativePlayer, /streamformat=\{streamformat\}/);
 assert.match(nativePlayer, /httpHeaders=\{httpHeaders\}/);
-assert.match(providers, /"User-Agent": "Mozilla\\/5\\.0 \\(compatible; StreamBox Roku\\)"/);
+assert.ok(providers.includes('"User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)"'));
 assert.match(nativePlayer, /control="play"/);
 assert.ok(nativePlayer.indexOf("content={") < nativePlayer.indexOf('control="play"'), "Video content must be assigned before playback control");
 assert.match(extensions, /const ANDROID_PAGE_SIZE = 3/);
