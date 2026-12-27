@@ -121,13 +121,28 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     finally { setBusy(false); }
   };
   const runSearch = async () => {
-    if (!searchQuery().trim()) { setMessage("Escribe el título que quieres buscar."); return; }
-    setBusy(true); setMessage("Buscando en películas, series y anime...");
+    const query = searchQuery().trim();
+    if (!query) { setSearchResults([]); setMessage("Escribe un título y pulsa Buscar."); return; }
+    setBusy(true); setSearchResults([]); setMessage("Buscando en todos los catálogos activos...");
     try {
-      const result = await registry.search(searchQuery());
-      setSearchResults(result); setMessage(result.length ? "" : "No se encontraron resultados.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo completar la búsqueda."); }
-    finally { setBusy(false); }
+      const result = await registry.search(query);
+      const unique = new Map<string, MediaCard>();
+      for (const item of result) {
+        const key = `${item.providerId ?? "unknown"}:${item.id}`;
+        if (!unique.has(key)) unique.set(key, item);
+      }
+      const found = [...unique.values()];
+      setSearchResults(found);
+      const failures = registry.getSearchErrors();
+      setMessage(found.length
+        ? `${found.length} resultados encontrados${failures.length ? ` · ${failures.length} catálogos no respondieron` : ""}.`
+        : failures.length
+          ? `Ningún catálogo respondió. Error: ${failures.slice(0, 2).join(" · ")}`
+          : "No se encontraron resultados. Prueba con otro título.");
+    } catch (error) {
+      setSearchResults([]);
+      setMessage(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
+    } finally { setBusy(false); }
   };
   const startPlayback = (source: PlaybackSource) => {
     playback.load(source);
@@ -144,7 +159,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           if (factory && !registry.get(id) && (id !== "tmdb-movies" || tmdbKey.trim())) registry.register(factory());
         } catch (error) { console.warn("Built-in provider skipped", id, error); }
       }
-      if (!savedIds) await deviceStorage.set("installed-provider-ids", installed.filter(id => id !== "tmdb-movies" || tmdbKey.trim()));
+      if (!savedIds || savedIds.length === 0) await deviceStorage.set("installed-provider-ids", installed.filter(id => id !== "tmdb-movies" || tmdbKey.trim()));
       const saved = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
       const loaded: string[] = [];
       for (const config of saved) {
@@ -211,13 +226,20 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Buscar" ? (
-            <Focusable nextFocusUp="nav-item-1">
+            <Focusable nextFocusUp="nav-item-1" nextFocusDown="search-content">
             <group translation={[430,250]}>
-              <label color="0xFFFFFFFF" text="Buscar contenido" width={1500} height={66}/>
-              <VoiceTextEditBox id="search-content" translation={[0,90]} text={searchQuery()} active={true} hintText="Película, serie o anime" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setSearchQuery}/>
-              <button translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
+              <label color="0xFFFFFFFF" text="Buscar películas, series y anime" width={1500} height={66}/>
+              <Focusable nextFocusRight="search-button" nextFocusDown="search-results" nextFocusUp="nav-item-1">
+                <VoiceTextEditBox id="search-content" translation={[0,90]} text={searchQuery()} active={true} hintText="Escribe el título con el control remoto" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={value=>{setSearchQuery(value);}}/>
+              </Focusable>
+              <Focusable nextFocusLeft="search-content" nextFocusDown="search-results" nextFocusUp="search-content">
+                <button id="search-button" translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
+              </Focusable>
               <label translation={[0,170]} color="0xBDBDC7FF" text={busy()?"Buscando...":message()} width={1600} height={70}/>
-              <ButtonGroup translation={[0,260]} buttons={searchResults().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
+              <Focusable nextFocusUp="search-button">
+                <ButtonGroup id="search-results" translation={[0,260]} buttons={searchResults().slice(0,18).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
+              </Focusable>
+              {searchResults().length>18?<label color="0x85858FFF" translation={[0,900]} text="Mostrando los primeros 18 resultados. Afina la búsqueda para encontrar otros títulos." width={1500} height={50}/>:null}
             </group>
             </Focusable>
           ) : activeSection()==="Favoritos" ? (
