@@ -276,9 +276,9 @@ export class AnimeAVProvider implements CloudStreamProvider {
       const urls = findPublishedMediaUrls(html, target);
       return urls.map((url, index) => ({
         id: "animeav-direct-" + index,
-        label: "AnimeAV · " + (/\\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
+        label: "AnimeAV · " + (/\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
         url,
-        mimeType: /\\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
+        mimeType: /\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
         headers: { Referer: target },
       }));
     } catch (error) {
