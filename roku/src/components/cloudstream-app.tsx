@@ -7,7 +7,7 @@ import { ContentRouter, type Route } from "../screens/ContentRouter";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { PlaybackSource } from "../domain/media";
-import { catalogProviders } from "../services/catalog-service";
+import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 
 const menuRegionId = {};
@@ -48,7 +48,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     setRestoreRow(row);
     setRestoreColumn(column);
     const directProvider = item.providerId === "open-media" || item.providerId === "internet-archive" || item.providerId === "invidious-youtube";
-    const canLookupSource = directProvider || item.type === "movie";
+    const canLookupSource = directProvider || ["movie", "series", "anime"].includes(item.type);
     const detailItem: DemoTitle = {
       ...item,
       playbackSources: [],
@@ -60,11 +60,14 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
 
     void (async () => {
       try {
+        await ensureImportedProvidersLoaded();
         let sources: PlaybackSource[] = [];
         const provider = catalogProviders.get(item.providerId ?? "");
-        if (directProvider && provider) {
-          sources = await provider.getPlaybackSources(item.id);
-        } else if (item.type === "movie") {
+        if (provider) {
+          try { sources = await provider.getPlaybackSources(item.id); }
+          catch (error) { console.warn("Direct provider source lookup failed", item.providerId, error); }
+        }
+        if (!sources.length && ["movie", "series", "anime"].includes(item.type)) {
           const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
           const providerResults = await Promise.allSettled(
             titleProviders.map(candidate => candidate.findSourcesForTitle!(item.title, item.year))
