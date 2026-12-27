@@ -304,6 +304,136 @@ export async function resolvePublicMp4Upload(embedUrl: string, referer: string):
   return extractPublicMp4UploadUrl(html);
 }
 
+
+function decodeVoeBase64(input: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const value = input.replace(/[^A-Za-z0-9+/=]/g, "");
+  let output = "";
+  for (let i = 0; i < value.length; i += 4) {
+    const a = alphabet.indexOf(value[i] ?? "");
+    const b = alphabet.indexOf(value[i + 1] ?? "");
+    const c = value[i + 2] === "=" ? 0 : alphabet.indexOf(value[i + 2] ?? "");
+    const d = value[i + 3] === "=" ? 0 : alphabet.indexOf(value[i + 3] ?? "");
+    if (a < 0 || b < 0 || c < 0 || d < 0) throw new Error("VOE devolvió Base64 inválido.");
+    const bits = (a << 18) | (b << 12) | (c << 6) | d;
+    output += String.fromCharCode((bits >> 16) & 255);
+    if (value[i + 2] !== "=" && value[i + 2] !== undefined) output += String.fromCharCode((bits >> 8) & 255);
+    if (value[i + 3] !== "=" && value[i + 3] !== undefined) output += String.fromCharCode(bits & 255);
+  }
+  return output;
+}
+
+function decodeVoeConfig(encoded: string): Record<string, unknown> {
+  const rot13 = encoded.replace(/[a-zA-Z]/g, char => {
+    const code = char.charCodeAt(0);
+    const base = code >= 97 ? 97 : 65;
+    return String.fromCharCode(((code - base + 13) % 26) + base);
+  });
+  const cleaned = rot13.replace(/@\\$|\\^\\^|~@|%\\?|\\*~|!!|#&/g, "").replace(/_/g, "");
+  const first = decodeVoeBase64(cleaned);
+  const shifted = Array.from(first, char => String.fromCharCode(char.charCodeAt(0) - 3)).join("");
+  const second = decodeVoeBase64(shifted.split("").reverse().join(""));
+  return JSON.parse(second) as Record<string, unknown>;
+}
+
+/** Resolve VOE's ordinary public embed configuration without bypassing bot checks or access controls. */
+async function resolvePublicVoeSources(embedUrl: string, referer: string, language: string): Promise<PlaybackSource[]> {
+  if (!/^https:\\/\\/(?:www\\.)?voe\\.sx\\//i.test(embedUrl)) return [];
+  const request = async (url: string, pageReferer: string): Promise<{ html: string; finalUrl: string }> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8500);
+    try {
+      const response = await fetch(url, {
+        headers: {
+          Accept: "text/html,application/xhtml+xml",
+          "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+          Referer: pageReferer,
+        },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("VOE respondió HTTP " + response.status);
+      return { html: await response.text(), finalUrl: response.url || url };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  let page = await request(embedUrl, referer);
+  const redirect = /window\\.location\\.href\\s*=\\s*['"]([^'"]+)['"]/i.exec(page.html)?.[1];
+  if (redirect && /^https:\\/\\//i.test(redirect)) page = await request(redirect, page.finalUrl);
+
+  const jsonScript = /<script\\b[^>]*type\\s*=\\s*["']application\\/json["'][^>]*>([\\s\\S]*?)<\\/script>/i.exec(page.html)?.[1]?.trim();
+  if (!jsonScript) return [];
+  let encoded: string | undefined;
+  try {
+    const parsed: unknown = JSON.parse(jsonScript);
+    if (Array.isArray(parsed) && typeof parsed[0] === "string") encoded = parsed[0];
+    else if (typeof parsed === "string") encoded = parsed;
+  } catch {
+    encoded = /^\\[\\s*"([^"]+)"\\s*\\]$/.exec(jsonScript)?.[1];
+  }
+  if (!encoded) return [];
+
+  const config = decodeVoeConfig(encoded);
+  const headers = {
+    "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+    Referer: page.finalUrl,
+  };
+  const result: PlaybackSource[] = [];
+  const fallback = Array.isArray(config.fallback) ? config.fallback : [];
+  for (const item of fallback) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as Record<string, unknown>;
+    const file = typeof entry.file === "string" ? entry.file : "";
+    const type = typeof entry.type === "string" ? entry.type : "";
+    if (!/^https:\\/\\//i.test(file) || type.toLowerCase() !== "mp4") continue;
+    const quality = typeof entry.label === "string" ? entry.label : "MP4";
+    result.push({
+      id: "animeav-" + language.toLowerCase() + "-voe-mp4-" + result.length,
+      label: "AnimeAV · " + language + " · Voe MP4 · " + quality,
+      url: file,
+      mimeType: "video/mp4",
+      headers,
+    });
+  }
+
+  if (!result.length && typeof config.direct_access_url === "string" && /^https:\\/\\//i.test(config.direct_access_url)) {
+    result.push({
+      id: "animeav-" + language.toLowerCase() + "-voe-direct-mp4",
+      label: "AnimeAV · " + language + " · Voe MP4 directo",
+      url: config.direct_access_url,
+      mimeType: "video/mp4",
+      headers,
+    });
+  }
+
+  if (typeof config.source === "string" && /^https:\\/\\//i.test(config.source)) {
+    const playlistUrl = config.source;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8500);
+    let validPlaylist = false;
+    try {
+      const response = await fetch(playlistUrl, {
+        headers: { ...headers, Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*" },
+        signal: controller.signal,
+      });
+      if (response.ok) validPlaylist = (await response.text()).trimStart().startsWith("#EXTM3U");
+    } finally {
+      clearTimeout(timer);
+    }
+    if (validPlaylist) {
+      result.push({
+        id: "animeav-" + language.toLowerCase() + "-voe-hls",
+        label: "AnimeAV · " + language + " · Voe HLS",
+        url: playlistUrl,
+        mimeType: "application/vnd.apple.mpegurl",
+        headers: { ...headers, Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*" },
+      });
+    }
+  }
+  return result;
+}
+
 /**
  * Native Roku catalogue adapter. Resolves public HLS manifests and ordinary
  * public MP4Upload embeds; it does not bypass DRM, login, tokens or access controls.
@@ -386,6 +516,17 @@ export class AnimeAVProvider implements CloudStreamProvider {
             }
             continue;
           }
+          if (/voe/i.test(server) || host.includes("voe.sx")) {
+            try {
+              const voeSources = await resolvePublicVoeSources(rawUrl, target, language);
+              for (const source of voeSources) {
+                if (!sources.has(source.url)) sources.set(source.url, source);
+              }
+            } catch (error) {
+              console.warn("Public VOE source resolution failed", error);
+            }
+            continue;
+          }
           if (!host.includes("player.zilla") && server.toLowerCase() !== "hls") continue;
           const playlistUrl = rawUrl.replace("/play/", "/m3u8/");
           if (!/^https:\/\//i.test(playlistUrl) || sources.has(playlistUrl)) continue;
@@ -451,7 +592,14 @@ export class AnimeAVProvider implements CloudStreamProvider {
           },
         });
       }
-      return [...sources.values()];
+      const priority = (source: PlaybackSource): number => {
+        if (source.id.includes("voe-mp4") || source.id.includes("voe-direct-mp4")) return 0;
+        if (source.id.includes("-hls-")) return 1;
+        if (source.id.includes("voe-hls")) return 2;
+        if (source.id.includes("mp4upload")) return 3;
+        return 4;
+      };
+      return [...sources.values()].sort((a, b) => priority(a) - priority(b));
     } catch (error) {
       console.warn("AnimeAV source lookup failed", error);
       return [];
