@@ -32,11 +32,11 @@ export function SearchScreen(props: {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: 100,
-    cellSize: [190, 285],
-    cellSpacing: [22, 22],
-    translation: [0, 260],
+    cellSize: [220, 330],
+    cellSpacing: [30, 30],
+    translation: [0, 290],
     width: 1370,
-    height: 650,
+    height: 680,
     focusId: searchGridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [0, 0],
@@ -90,10 +90,10 @@ export function SearchScreen(props: {
     <group>
       <label text="Buscar" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
       <label translation={[0, 62]} text={query() ? `Consulta: ${query()}` : "Busca en todos los catálogos conectados"} color="0x9EA3B5FF" width={1300} height={38} />
-      <group translation={[0, 118]}>
+      <group translation={[0, 138]}>
         <FocusActionButton label="Buscar título" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
       </group>
-      <label translation={[460, 136]} text={status()} color="0xB7BDCCFF" width={850} height={42} />
+      <label translation={[480, 154]} text={status()} color="0xB7BDCCFF" width={850} height={42} />
       {count() > 0 ? grid.element : null}
       {showKeyboard() ? (
         <StandardKeyboardDialog
