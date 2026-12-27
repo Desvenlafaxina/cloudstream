@@ -50,7 +50,7 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: GRID_COLUMNS,
     cellSize: [245, 320],
     cellSpacing: [22, 24],
-    translation: [0, 500],
+    translation: [0, 520],
     width: 1720,
     height: 560,
     focusId: props.gridFocusId,
@@ -170,15 +170,15 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-4, 350]} width={1730} height={92} color="0x12232AFF" effect={<effect borderRadius={22} />} />
-      <label translation={[24, 358]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
+      <rectangle translation={[-4, 400]} width={1730} height={92} color="0x12232AFF" effect={<effect borderRadius={22} />} />
+      <label translation={[24, 408]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={categoryFocusRegionId}
         navigation="horizontal"
         initialFocus={categoryFocusIds[0]}
         rememberLastFocus={true}
       >
-        <group translation={[24, 390]}>
+        <group translation={[24, 440]}>
           {categories.map((category, index) => (
             <group translation={[index * 194, 0]}>
               <FocusActionButton
