@@ -42,7 +42,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let hasStarted = false;
   let audioClockDiagnosticState: "pending" | "missing" | "active" = "pending";
   let availableAudioTracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }> = [];
-  let activeAudioTrack = "";\n  let lastNativeAudioFormat = "";
+  let activeAudioTrack = "";
+  let lastNativeAudioFormat = "";
   const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(true);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
