@@ -56,7 +56,7 @@ function card(item: ArchiveSearchItem): MediaCard | undefined {
     posterUrl: `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
     overview: "Contenido del catálogo público de Internet Archive. Revisa los derechos y condiciones del elemento.",
     type: "movie",
-    year: item.date && /^\\d{4}/.test(item.date) ? Number(item.date.slice(0, 4)) : undefined,
+    year: item.date && /^\d{4}/.test(item.date) ? Number(item.date.slice(0, 4)) : undefined,
   };
 }
 
@@ -107,7 +107,7 @@ export class InternetArchiveProvider implements CloudStreamProvider {
     const meta = data.metadata ?? {};
     const license = (meta.licenseurl ?? "").toLowerCase();
     const rights = (meta.rights ?? "").toLowerCase();
-    const allowedLicense = /creativecommons.org\/(licenses\/(by|by-sa|by-nd|zero)\/|publicdomain\/)/.test(license)
+    const allowedLicense = /creativecommons\.org\/(licenses\/(by(-nc)?(-sa|-nd)?|by-sa|by-nd|zero)\/|publicdomain\/)/.test(license)
       || /public domain|dominio publico|dominio público/.test(rights);
     if (!allowedLicense) {
       throw new Error("El elemento no declara una licencia de dominio público o Creative Commons verificable.");
