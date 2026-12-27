@@ -5,6 +5,7 @@ import { FocusActionButton } from "../components/FocusActionButton";
 import { fetchRepository, fetchExtensionProviderConfig, normalizeRepositoryUrl, type RokuExtensionRepository } from "../services/extension-repository";
 import { importAndroidCloudStreamRepository, type RokuConversionReport } from "../services/android-cloudstream-repo";
 import { persistImportedProviders } from "../services/catalog-service";
+import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../services/android-plugin-analyzer";
 
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
@@ -16,7 +17,8 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   const [status, setStatus] = createSignal("Añade un repositorio compatible con CloudStream Roku.");
   const [busy, setBusy] = createSignal(false);
   const [importReport, setImportReport] = createSignal<RokuConversionReport | null>(null);
-  const [inputMode, setInputMode] = createSignal<"roku" | "android">("roku");
+  const [inputMode, setInputMode] = createSignal<"roku" | "android" | "analyze">("roku");
+  const [pluginAnalysis, setPluginAnalysis] = createSignal<AndroidPluginAnalysis | null>(null);
 
   onMount(() => {
     void (async () => {
@@ -45,6 +47,22 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       setStatus("Repo Android reconocido: " + report.repository.name + " · " + report.plugins.length + " plugins · " + report.convertedAdapters.length + " proveedores Roku guardados y registrados. Los demás requieren port.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo importar el repo Android.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const analyzePlugin = async () => {
+    setBusy(true);
+    setImportReport(null);
+    setPluginAnalysis(null);
+    setStatus("Descargando y examinando la estructura del plugin Android…");
+    try {
+      const report = await analyzeAndroidCloudStreamPlugin(inputUrl());
+      setPluginAnalysis(report);
+      setStatus("Análisis completado: " + report.fileName + " · complejidad " + report.complexity + ".");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "No se pudo analizar el plugin.");
     } finally {
       setBusy(false);
     }
@@ -137,9 +155,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           ))}
         </group>
       )}
-      <label translation={[0, importReport() ? 690 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
+      {pluginAnalysis() && (\n        <group translation={[0, 315]}>\n          <label text={"Análisis: " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xFFFFFFFF" width={1300} height={40} />\n          <label translation={[0, 42]} text={"Complejidad estimada: " + pluginAnalysis()!.complexity + " · clases: " + pluginAnalysis()!.classFiles} color="0xB8C4DFFF" width={1300} height={36} />\n          <label translation={[0, 80]} text={"Capacidades: " + (pluginAnalysis()!.capabilities.join(", ") || "sin patrones reconocidos")} color="0xAEB3C2FF" width={1400} height={48} />\n          <label translation={[0, 132]} text={"API Android: " + (pluginAnalysis()!.androidApis.join(", ") || "sin referencias reconocidas")} color="0xAEB3C2FF" width={1400} height={48} />\n          <label translation={[0, 184]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />\n        </group>\n      )}\n      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 600 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
       {repositories().map((repository, index) => (
-        <group translation={[0, (importReport() ? 745 : 370) + index * 95]}>
+        <group translation={[0, (importReport() ? 745 : pluginAnalysis() ? 655 : 370) + index * 95]}>
           <label text={repository.name + " · " + repository.extensions.length + " extensiones"} color="0xFFFFFFFF" width={800} height={38} />
           <label translation={[0, 40]} text={repository.url} color="0x8792A8FF" width={1000} height={30} />
           <group translation={[1040, 0]}>
@@ -157,7 +175,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           onText={(text) => setInputUrl(text)}
           onButtonSelected={(index) => {
             setShowKeyboard(false);
-            if (index === 0) void (inputMode() === "android" ? importAndroidRepo() : addRepository());
+            if (index === 0) void (inputMode() === "android" ? importAndroidRepo() : inputMode() === "analyze" ? analyzePlugin() : addRepository());
           }}
           onWasClosed={() => setShowKeyboard(false)}
         />
