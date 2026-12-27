@@ -215,7 +215,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         togglePlayback();
       }
     }}>
-      <group width={1920} height={1080}>
+      <group>
         <video
           ref={videoRef}
           focusable={false}
@@ -268,8 +268,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             }
           }}
           audioTrack={selectedAudio()?.Track}
-          subtitleTrack={selectedSubtitle()?.TrackName}
-          globalCaptionMode={subtitleIndex() < 0 ? "Off" : "On"}
+          subtitleTrack={selectedSubtitle()?.TrackName ?? ""}
           content={
             <VideoContentNode
               title={props.title}
