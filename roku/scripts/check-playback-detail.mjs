@@ -54,7 +54,8 @@ assert.match(animeav, /item.includes\("embeds:"\)/);
 
 assert.match(animeav, /function unpackPublicPacker/);
 assert.match(animeav, /function extractPublicMp4UploadUrl/);
-assert.match(animeav, /requestEmbedHtml\(canonicalEmbed, target\)/);
+assert.match(animeav, /export async function resolvePublicMp4Upload/);
+assert.match(animeav, /resolvePublicMp4Upload\(rawUrl, target\)/);
 assert.match(animeav, /animeav-.*mp4upload-/);
 assert.match(animeav, /Public MP4 embed resolution failed/);
 
