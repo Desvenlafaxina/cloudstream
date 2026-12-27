@@ -21,5 +21,31 @@ export class GnulaHDProvider implements CloudStreamProvider {
  async getHomeRows():Promise<MediaRow[]>{const rows=await Promise.all(ROWS.map(async([id,title,path])=>{try{return{id:"gnula-"+id,title,items:cards(await get(BASE+path)).slice(0,18)};}catch(error){console.warn("GnulaHD category failed",id,error);return{id:"gnula-"+id,title,items:[]};}}));return rows.filter(row=>row.items.length);}
  async search(query:string):Promise<MediaCard[]>{const data=await get(`${BASE}/wp-json/gnrd/v1/search?q=${encodeURIComponent(query)}`);const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>};return (json.results??[]).map(item=>({id:"gnula:"+item.url,providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");}
  async getEpisodes(mediaId:string):Promise<MediaEpisode[]>{if(!mediaId.startsWith("gnula:"))return[];const html=await get(mediaId.slice(6));const links=html.match(/<a\b[^>]*class=["'][^"']*gnrd-epc[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)??[];return links.map((a,i)=>({id:"gnula:"+(/href=["']([^"']+)["']/i.exec(a)?.[1]??mediaId),title:text(/<[^>]*class=["'][^"']*gnrd-epc-title[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1]??"Episodio "+(i+1)),season:1,episode:i+1}));}
- async getPlaybackSources(_id:string,_episode?:string):Promise<PlaybackSource[]>{return[];}
+ async getPlaybackSources(id:string,episodeId?:string):Promise<PlaybackSource[]>{
+  // Read only native <video>/<source> URLs published in the page markup.
+  // Do not decode player tokens, invoke protected player endpoints, or scrape iframes.
+  const unwrap=(value:string):string|undefined=>{
+   const raw=value.startsWith("gnula:")?value.slice(6):value;
+   try{const parsed=new URL(raw);return parsed.protocol==="https:"&&(/(^|\\.)gnulahd\\.nu$/i.test(parsed.hostname))?parsed.toString():undefined;}catch{return undefined;}
+  };
+  const target=unwrap(episodeId??"")??unwrap(id);
+  if(!target)return[];
+  try{
+   const html=await get(target);
+   const blocks=html.match(/<video\\b[^>]*>[\\s\\S]*?<\\/video>/gi)??[];
+   const candidates:string[]=[];
+   for(const block of blocks){
+    const opening=/^<video\\b[^>]*>/i.exec(block)?.[0]??"";
+    const own=/\\bsrc\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(opening);
+    const ownSrc=own?.[1]??own?.[2]??own?.[3];if(ownSrc)candidates.push(ownSrc);
+    for(const match of block.matchAll(/<source\\b[^>]*>/gi)){
+     const src=/\\bsrc\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(match[0]);
+     const value=src?.[1]??src?.[2]??src?.[3];if(value)candidates.push(value);
+    }
+   }
+   const urls=[...new Set(candidates.map(value=>/^https:\\/\\//i.test(value)?value:value.startsWith("//")?"https:"+value:new URL(value,target).toString()))]
+    .filter(url=>/^https:\\/\\//i.test(url)&&/\\.(m3u8|mp4)(?:$|[?#])/i.test(url));
+   return urls.map((url,index)=>({id:"gnula-direct-"+index,label:"GnulaHD · "+(/\\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}}));
+  }catch(error){console.warn("GnulaHD direct source lookup failed",error);return[];}
+ }
 }
