@@ -254,11 +254,33 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
               <label color="0xBDBDC7FF" translation={[0,76]} text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
               <label color="0xBDBDC7FF" translation={[0,126]} text={selectedMedia()!.overview??"Sin descripción disponible."} width={1600} height={100}/>
-              <button id="detail-content" translation={[0,246]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
-              {episodes().slice(0,8).map((episode,index)=><button translation={[(index%4)*390,330+Math.floor(index/4)*82]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>)}
-              {sources().map((source,index)=><button translation={[(index%4)*390,520+Math.floor(index/4)*75]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>)}
-              <label color="0xBDBDC7FF" translation={[0,710]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
-              <button translation={[0,810]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
+              <Focusable nextFocusUp="nav-item-0" nextFocusDown={episodes().length?"detail-episode-0":sources().length?"detail-source-0":"detail-back"}>
+                <button id="detail-content" translation={[0,246]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
+              </Focusable>
+              {episodes().slice(0,8).map((episode,index)=>(
+                <Focusable
+                  nextFocusUp="detail-content"
+                  nextFocusDown={sources().length?("detail-source-"+Math.min(index,Math.min(sources().length,8)-1)):"detail-back"}
+                  nextFocusLeft={index%4>0?("detail-episode-"+(index-1)):""}
+                  nextFocusRight={index%4<3&&index<7?("detail-episode-"+(index+1)):""}>
+                  <button id={"detail-episode-"+index} translation={[(index%4)*390,330+Math.floor(index/4)*70]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>
+                </Focusable>
+              ))}
+              {sources().slice(0,8).map((source,index)=>(
+                <Focusable
+                  nextFocusUp={episodes().length?("detail-episode-"+Math.min(index,Math.min(episodes().length,8)-1)):"detail-content"}
+                  nextFocusDown="detail-back"
+                  nextFocusLeft={index%4>0?("detail-source-"+(index-1)):""}
+                  nextFocusRight={index%4<3&&index<7?("detail-source-"+(index+1)):""}>
+                  <button id={"detail-source-"+index} translation={[(index%4)*390,(episodes().length?500:330)+Math.floor(index/4)*70]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>
+                </Focusable>
+              ))}
+              {episodes().length>8?<label color="0x85858FFF" translation={[0,470]} text={"Mostrando 8 de "+episodes().length+" episodios."} width={900} height={34}/>:null}
+              {sources().length>8?<label color="0x85858FFF" translation={[0,(episodes().length?640:470)]} text={"Mostrando 8 de "+sources().length+" fuentes compatibles."} width={900} height={34}/>:null}
+              <label color="0xBDBDC7FF" translation={[0,(episodes().length?660:490)+Math.ceil(Math.min(sources().length,8)/4)*70]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
+              <Focusable nextFocusUp={sources().length?"detail-source-0":episodes().length?"detail-episode-0":"detail-content"}>
+                <button id="detail-back" translation={[0,(episodes().length?750:580)+Math.ceil(Math.min(sources().length,8)/4)*70]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
+              </Focusable>
             </group>
             </Focusable>
           ) : activeSection()==="Buscar" ? (
