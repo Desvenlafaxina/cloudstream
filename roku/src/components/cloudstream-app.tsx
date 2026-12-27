@@ -65,10 +65,11 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         if (directProvider && provider) {
           sources = await provider.getPlaybackSources(item.id);
         } else if (item.type === "movie") {
-          const archive = catalogProviders.get("internet-archive");
-          if (archive?.findSourcesForTitle) {
-            sources = await archive.findSourcesForTitle(item.title, item.year);
-          }
+          const titleProviders = catalogProviders.all().filter(candidate => candidate.findSourcesForTitle);
+          const providerResults = await Promise.allSettled(
+            titleProviders.map(candidate => candidate.findSourcesForTitle!(item.title, item.year))
+          );
+          sources = providerResults.flatMap(result => result.status === "fulfilled" ? result.value : []);
         }
         const playableSources = sources.filter(source =>
           validatePlaybackSource(source).length === 0 &&
