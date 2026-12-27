@@ -32,7 +32,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   return {
     ...item,
     subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
-    accent: ["0x1B3448FF", "0x29334FFF", "0x3A2945FF", "0x24413FFF"][index % 4],
+    accent: ["0x3B202AFF", "0x302333FF", "0x3A2945FF", "0x38212AFF"][index % 4],
     rowTitle,
   };
 }
@@ -146,19 +146,19 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="STREAMBOX  /  DESCUBRE" color="0xA7E8C5FF" width={1100} height={30} font="font:SmallBoldSystemFont" />
+      <label text="STREAMBOX  /  DESCUBRE" color="0xFF5364FF" width={1100} height={30} font="font:SmallBoldSystemFont" />
       <label translation={[0, 28]} text="Tu próximo maratón empieza aquí" color="0xF5F7F2FF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xA4B6B0FF" width={1600} height={30} />
+      <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xC4AEB2FF" width={1600} height={30} />
 
       {featured() ? (
         <group translation={[0, 120]}>
           <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={230} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1500} height={300} color="0x12232AEF" effect={<effect borderRadius={28} />} />
-          <rectangle width={8} height={300} color="0xA7E8C5FF" effect={<effect borderRadius={4} />} />
-          <label translation={[42, 22]} text="RECOMENDADO" color="0x70D8EFFF" width={600} height={28} font="font:SmallBoldSystemFont" />
+          <rectangle width={8} height={300} color="0xFF5364FF" effect={<effect borderRadius={4} />} />
+          <label translation={[42, 22]} text="RECOMENDADO" color="0xFF8792FF" width={600} height={28} font="font:SmallBoldSystemFont" />
           <label translation={[42, 58]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 112]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xB9CBC4FF" width={850} height={30} />
-          <label translation={[42, 150]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xE3EBE5FF" width={900} height={54} />
+          <label translation={[42, 112]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD8C3C7FF" width={850} height={30} />
+          <label translation={[42, 150]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xF4E9EBFF" width={900} height={54} />
           <group translation={[42, 184]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
@@ -168,7 +168,7 @@ export function HomeScreen(props: HomeScreenProps) {
         <group translation={[0, 92]}>
           <rectangle width={1500} height={300} color="0x101D2DFF" effect={<effect borderRadius={22} />} />
           <label translation={[42, 38]} text="TU CATÁLOGO, EN UN SOLO LUGAR" color="0xF4F7FCFF" width={1000} height={52} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 104]} text={status()} color="0xAABBD0FF" width={1160} height={70} />
+          <label translation={[42, 104]} text={status()} color="0xC8B9BEFF" width={1160} height={70} />
           <group translation={[42, 208]}>
             <FocusActionButton label={loading() ? "CARGANDO..." : "REINTENTAR"} onSelect={() => { void loadCatalog(true); }} width={260} />
           </group>
