@@ -24,8 +24,10 @@ export function DetailScreen(props: {
   return (
     <group>
       <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={390} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
-      <rectangle width={1370} height={390} color="0x091321E8" />
-      <rectangle translation={[0, 360]} width={1370} height={30} color="0x101D2DFF" />
+      <rectangle width={1370} height={390} color="0x07111DEB" />
+      <rectangle translation={[310, 28]} width={1020} height={334} color="0x101D2DEB" effect={<effect borderRadius={22} />} />
+      <rectangle translation={[310, 28]} width={6} height={334} color="0x58C7DFFF" effect={<effect borderRadius={3} />} />
+      <rectangle translation={[0, 360]} width={1370} height={30} color="0x0B1421FF" />
       <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[48, 38]} width={244} height={326} loadDisplayMode="scaleToFit" effect={<effect borderRadius={16} />} visible={!!props.item.posterUrl} />
       <rectangle translation={[48, 38]} width={244} height={326} color="0x18283AFF" effect={<effect borderRadius={16} />} visible={!props.item.posterUrl} />
       <label translation={[330, 48]} text={typeLabel} color="0x70D8EFFF" width={700} height={28} font="font:SmallBoldSystemFont" />
@@ -40,6 +42,7 @@ export function DetailScreen(props: {
         )}
       </group>
 
+      <rectangle translation={[28, 402]} width={1314} height={166} color="0x101D2DFF" effect={<effect borderRadius={18} />} />
       <label translation={[48, 420]} text="TEMPORADA Y EPISODIOS" color="0xF4F7FCFF" width={700} height={34} font="font:MediumBoldSystemFont" />
       <label translation={[48, 454]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : "Elige un episodio para consultar sus fuentes."} color="0x91A5BDFF" width={1100} height={28} />
       {props.item.episodes && props.item.episodes.length > 0 ? (
@@ -61,6 +64,7 @@ export function DetailScreen(props: {
         <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0x91A5BDFF" width={1000} height={34} />
       )}
 
+      <rectangle translation={[28, 584]} width={1314} height={228} color="0x101D2DFF" effect={<effect borderRadius={18} />} />
       <rectangle translation={[48, 590]} width={1270} height={2} color="0x263448FF" />
       <label translation={[48, 616]} text="FUENTES DISPONIBLES" color="0xF4F7FCFF" width={600} height={34} font="font:MediumBoldSystemFont" />
       <label translation={[48, 652]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes aparecerán aquí cuando el proveedor encuentre una URL compatible.")} color="0x91A5BDFF" width={1200} height={42} />
