@@ -44,48 +44,51 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         : route
     ));
   };
+  const resolveForEpisode = async (item: DemoTitle, episodeId?: string) => {
+    await ensureImportedProvidersLoaded();
+    const providers = catalogProviders.getAll();
+    const resolution = await sourceResolver.resolve(item, providers, episodeId);
+    const playableSources = resolution.sources;
+    const diagnostic = playableSources.length ? undefined
+      : resolution.errors.length
+        ? resolution.errors.slice(0, 3).join(" | ").slice(0, 240)
+        : resolution.rejected.length
+          ? resolution.rejected.slice(0, 2).map(source => source.label + ": " + source.reason).join(" | ").slice(0, 240)
+          : "AnimeAV no publicó una fuente HLS directa compatible para este episodio.";
+    updateDetailItem(item.id, current => ({
+      ...current,
+      selectedEpisodeId: episodeId,
+      playbackSources: playableSources,
+      playbackStatus: playableSources.length ? "ready" : "unavailable",
+      playbackError: diagnostic,
+    }));
+  };
   const openDetail = (item: DemoTitle, row: number, column: number) => {
     setRestoreRow(row);
     setRestoreColumn(column);
-    const directProvider = !!item.providerId;
-    const canLookupSource = directProvider || ["movie", "series", "anime"].includes(item.type);
+    const canLookupSource = !!item.providerId || ["movie", "series", "anime"].includes(item.type);
     const detailItem: DemoTitle = {
       ...item,
+      episodes: [],
+      selectedEpisodeId: undefined,
       playbackSources: [],
       playbackStatus: canLookupSource ? "loading" : "unavailable",
       playbackError: undefined,
     };
     setRouteStack(stack => [...stack, { name: "detail", item: detailItem }]);
     if (!canLookupSource) return;
-
     void (async () => {
       try {
         await ensureImportedProvidersLoaded();
-        const providers = catalogProviders.getAll();
-        const sourceProvider = item.providerId ? providers.find(provider => provider.id === item.providerId) : undefined;
-        let selectedEpisodeId: string | undefined;
-        if (sourceProvider && (item.type === "anime" || item.type === "series")) {
-          try {
-            const episodes = await sourceProvider.getEpisodes(item.id);
-            selectedEpisodeId = episodes[0]?.id;
-          } catch (error) {
-            console.warn("Could not load the first episode for source lookup", error);
-          }
+        const provider = item.providerId ? catalogProviders.get(item.providerId) : undefined;
+        let episodes = [] as NonNullable<DemoTitle["episodes"]>;
+        if (provider && (item.type === "anime" || item.type === "series")) {
+          try { episodes = await provider.getEpisodes(item.id); }
+          catch (error) { console.warn("Could not load provider episodes", error); }
         }
-        const resolution = await sourceResolver.resolve(item, providers, selectedEpisodeId);
-        const playableSources = resolution.sources;
-        const diagnostic = playableSources.length ? undefined
-          : resolution.errors.length
-            ? resolution.errors.slice(0, 3).join(" | ").slice(0, 240)
-            : resolution.rejected.length
-              ? resolution.rejected.slice(0, 2).map(source => source.label + ": " + source.reason).join(" | ").slice(0, 240)
-              : "Los proveedores consultados no encontraron fuentes para este título.";
-        updateDetailItem(item.id, current => ({
-          ...current,
-          playbackSources: playableSources,
-          playbackStatus: playableSources.length ? "ready" : "unavailable",
-          playbackError: diagnostic,
-        }));
+        const selectedEpisodeId = episodes[0]?.id;
+        updateDetailItem(item.id, current => ({ ...current, episodes, selectedEpisodeId }));
+        await resolveForEpisode({ ...detailItem, episodes }, selectedEpisodeId);
       } catch (error) {
         updateDetailItem(item.id, current => ({
           ...current,
@@ -95,6 +98,19 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         }));
       }
     })();
+  };
+  const selectEpisode = (episodeId: string) => {
+    const route = currentRoute();
+    if (route.name !== "detail") return;
+    const item = route.item;
+    updateDetailItem(item.id, current => ({
+      ...current,
+      selectedEpisodeId: episodeId,
+      playbackSources: [],
+      playbackStatus: "loading",
+      playbackError: undefined,
+    }));
+    void resolveForEpisode({ ...item, playbackSources: [], playbackStatus: "loading" }, episodeId);
   };
   const openPlayer = (sourceIndex: number) => {
     const route = currentRoute();
@@ -143,6 +159,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             onOpen={openDetail}
             onBack={goBack}
             onPlayer={openPlayer}
+            onSelectEpisode={selectEpisode}
           />
         </>
       )}
