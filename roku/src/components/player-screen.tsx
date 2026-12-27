@@ -291,7 +291,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             <rectangle translation={[100, 972]} width={progressWidth()} height={8} color="0xE50914FF" />
             <label translation={[100, 990]} text={formatTime(position())} color="0xD8DCE7FF" width={160} height={34} />
             <label translation={[1390, 990]} text={duration() ? formatTime(duration()) : "--:--"} color="0xD8DCE7FF" width={210} height={34} />
-            <label translation={[100, 1030]} text="↑ AJUSTES   ·   ←/→ BUSCAR   ·   BACK SALIR" color="0xAEB6C8FF" width={1100} height={30} />
+            <label translation={[100, 1030]} text="↑ AJUSTES   ·   ←/→ BUSCAR   ·   ■ STOP / BACK SALIR" color="0xAEB6C8FF" width={1100} height={30} />
           </group>
         ) : null}
         {settingsVisible() && controlsVisible() ? (
