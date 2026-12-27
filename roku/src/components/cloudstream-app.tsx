@@ -143,7 +143,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   void initialize();
   const sections = ["Inicio", "Buscar", "Favoritos", "Historial", "Extensiones", "Ajustes"];
   return (
-    <KeyHandler keys={["back"]} gainFocus onKeyEvent={({key,press})=>{
+    <KeyHandler keys={playing() || selectedMedia() || activeSection() !== "Inicio" ? ["back"] : []} gainFocus onKeyEvent={({key,press})=>{
       if (!press || key !== "back") return;
       if (playing()) { setPlaying(undefined); playback.reset(); setPlaybackState("idle"); return; }
       if (selectedMedia()) { setSelectedMedia(undefined); setEpisodes([]); setSources([]); setMessage(""); return; }
@@ -182,7 +182,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           </group>
           </Focusable>
           {selectedMedia() ? (
-            <Focusable id="detail-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
+            <Focusable id="detail-content" nextFocusUp="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
               <label color="0xBDBDC7FF" text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
@@ -195,7 +195,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Buscar" ? (
-            <Focusable id="search-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
+            <Focusable id="search-content" nextFocusUp="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Buscar contenido" width={1500} height={66}/>
               <VoiceTextEditBox translation={[0,90]} text={searchQuery()} active={true} hintText="Película, serie o anime" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setSearchQuery}/>
@@ -205,7 +205,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Favoritos" ? (
-            <Focusable id="favorites-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
+            <Focusable id="favorites-content" nextFocusUp="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${favoriteItems().length} títulos guardados`:"Cargando almacenamiento..."} width={1500} height={50}/>
@@ -214,7 +214,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Historial" ? (
-            <Focusable id="history-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
+            <Focusable id="history-content" nextFocusUp="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Vistos recientemente" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${history().length} títulos en el historial`:"Cargando historial..."} width={1500} height={50}/>
@@ -223,7 +223,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Extensiones" ? (
-            <Focusable id="extensions-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
+            <Focusable id="extensions-content" nextFocusUp="nav-main">
             <group translation={[90,285]}>
               <label color="0xFFFFFFFF" text="Extensiones y proveedores" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,66]} text="Instala proveedores Roku mediante un manifiesto JSON de una API que controles o tengas autorización para usar." width={1700} height={64}/>
@@ -260,7 +260,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Ajustes" ? (
-            <Focusable id="settings-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
+            <Focusable id="settings-content" nextFocusUp="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Ajustes" width={1500} height={66}/>
               <label color="0xBDBDC7FF" text="Idioma: Español · Subtítulos: sistema Roku · Reproducción: nativa." width={1600} height={70}/>
@@ -284,7 +284,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                     </group>
                   ))}
                   <group translation={[0,205]}>
-                    <Focusable id={`home-row-${rowIndex}`} nextFocusUp={rowIndex===0?"home-categories":`home-row-${rowIndex-1}`} nextFocusDown={rowIndex===0?"home-row-1":"home-row-1"}>
+                    <Focusable id={`home-row-${rowIndex}`} nextFocusUp={rowIndex===0?"home-categories":`home-row-${rowIndex-1}`} nextFocusDown={rowIndex===0?"home-row-1":""}>
                     <ButtonRow itemSpacing={28} buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
                     </Focusable>
                   </group>
