@@ -293,7 +293,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               {sources().length>8?<label color="0x85858FFF" translation={[0,(episodes().length?640:470)]} text={"Mostrando 8 de "+sources().length+" fuentes compatibles."} width={900} height={34}/>:null}
               <label color="0xBDBDC7FF" translation={[0,(episodes().length?660:490)+Math.ceil(Math.min(sources().length,8)/4)*70]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
               <Focusable nextFocusUp={sources().length?"detail-source-0":episodes().length?"detail-episode-0":"detail-content"}>
-                <button id="detail-back" translation={[0,(episodes().length?750:580)+Math.ceil(Math.min(sources().length,8)/4)*70]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
+                <button id="detail-back" translation={[0,(episodes().length?700:530)+Math.ceil(Math.min(sources().length,8)/4)*70]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
               </Focusable>
             </group>
             </Focusable>
