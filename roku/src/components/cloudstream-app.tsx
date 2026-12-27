@@ -62,27 +62,54 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       try {
         await ensureImportedProvidersLoaded();
         let sources: PlaybackSource[] = [];
+        const lookupErrors: string[] = [];
         const provider = catalogProviders.get(item.providerId ?? "");
         if (provider) {
-          try { sources = await provider.getPlaybackSources(item.id); }
-          catch (error) { console.warn("Direct provider source lookup failed", item.providerId, error); }
+          try {
+            sources = await provider.getPlaybackSources(item.id);
+          } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error);
+            lookupErrors.push(provider.name + ": " + detail);
+            console.warn("Direct provider source lookup failed", item.providerId, error);
+          }
+        } else if (item.providerId) {
+          lookupErrors.push("No está instalado el proveedor " + item.providerId + ".");
         }
-        if (!sources.length && ["movie", "series", "anime"].includes(item.type)) {
+
+        // Always try title lookup as a fallback, including cards typed as "other".
+        // Catalog cards can carry a missing or stale provider ID.
+        if (!sources.length) {
           const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
           const providerResults = await Promise.allSettled(
-            titleProviders.map(candidate => candidate.findSourcesForTitle!(item.title, item.year))
+            titleProviders.map(async candidate => ({
+              name: candidate.name,
+              sources: await candidate.findSourcesForTitle!(item.title, item.year),
+            }))
           );
-          sources = providerResults.flatMap(result => result.status === "fulfilled" ? result.value : []);
+          for (const result of providerResults) {
+            if (result.status === "fulfilled") sources.push(...result.value.sources);
+            else {
+              const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
+              lookupErrors.push(detail);
+            }
+          }
         }
+        const rejectedSources = sources.filter(source => validatePlaybackSource(source).length > 0);
         const playableSources = sources.filter(source =>
           validatePlaybackSource(source).length === 0 &&
           ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
         );
+        const diagnostic = playableSources.length ? undefined
+          : lookupErrors.length
+            ? lookupErrors.slice(0, 3).join(" | ").slice(0, 240)
+            : rejectedSources.length
+              ? "Los proveedores devolvieron enlaces, pero Roku no reconoce su formato."
+              : "Los proveedores consultados no encontraron fuentes para este título.";
         updateDetailItem(item.id, current => ({
           ...current,
           playbackSources: playableSources,
           playbackStatus: playableSources.length ? "ready" : "unavailable",
-          playbackError: undefined,
+          playbackError: diagnostic,
         }));
       } catch (error) {
         updateDetailItem(item.id, current => ({
