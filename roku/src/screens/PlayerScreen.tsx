@@ -1,4 +1,4 @@
-import { Show, createSignal, onMount } from "@roku-sdk/solid";
+import { Show, createSignal, onMount, onCleanup } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { PlayerScreen as NativePlayerScreen } from "../components/player-screen";
 import { AppRepository, RokuRegistryStorage } from "../services/storage";
@@ -19,6 +19,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       updatedAt: Date.now(),
     }).catch(error => console.warn("Could not save playback progress", error));
   };
+  onCleanup(() => { saveProgress(); });
+
   onMount(() => {
     void repository.getProgress(props.item.id).then(progress => {
       setResumePosition(progress?.positionSeconds ?? 0);
