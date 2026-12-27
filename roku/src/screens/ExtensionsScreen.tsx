@@ -165,12 +165,14 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 80]} text={"Capacidades: " + (pluginAnalysis()!.capabilities.join(", ") || "sin patrones reconocidos")} color="0xAEB3C2FF" width={1400} height={48} />
           <label translation={[0, 132]} text={"API Android: " + (pluginAnalysis()!.androidApis.join(", ") || "sin referencias reconocidas")} color="0xAEB3C2FF" width={1400} height={48} />
           <label translation={[0, 184]} text={"Métodos detectados: " + (pluginAnalysis()!.detectedMethods.slice(0, 8).join(", ") || "sin métodos reconocibles")} color="0xAEB3C2FF" width={1400} height={76} />
-          <label translation={[0, 262]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
+          <label translation={[0, 262]} text={"Clases candidatas: " + pluginAnalysis()!.providerClasses.length + (pluginAnalysis()!.providerClasses.length ? " · " + pluginAnalysis()!.providerClasses.slice(0, 3).map(item => item.name + " extends " + (item.superclass || "—")).join(" | ") : "")} color="0xAEB3C2FF" width={1400} height={68} />
+          <label translation={[0, 332]} text={"Operaciones por clase: " + (pluginAnalysis()!.providerClasses.slice(0, 3).map(item => item.name.split(".").pop() + ": " + item.methods.join(", ")).join(" | ") || "sin clases candidatas")} color="0xAEB3C2FF" width={1400} height={76} />
+          <label translation={[0, 412]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
         </group>
       )}
-      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 600 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
+      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 750 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
       {repositories().map((repository, index) => (
-        <group translation={[0, (importReport() ? 745 : pluginAnalysis() ? 655 : 370) + index * 95]}>
+        <group translation={[0, (importReport() ? 745 : pluginAnalysis() ? 805 : 370) + index * 95]}>
           <label text={repository.name + " · " + repository.extensions.length + " extensiones"} color="0xFFFFFFFF" width={800} height={38} />
           <label translation={[0, 40]} text={repository.url} color="0x8792A8FF" width={1000} height={30} />
           <group translation={[1040, 0]}>
