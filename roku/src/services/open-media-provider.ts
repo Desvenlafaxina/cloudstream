@@ -5,17 +5,17 @@ const entries: Array<MediaCard & { source: PlaybackSource }> = [
   {
     id: "blender-big-buck-bunny", title: "Big Buck Bunny", year: 2008, type: "movie",
     providerId: "open-media", overview: "Cortometraje abierto de Blender Foundation. Licencia Creative Commons BY 3.0.",
-    source: { id: "bbb-720", label: "720p MP4 · Blender Foundation", url: "https://video.blender.org/static/webseed/bf1f3fb5-b119-4f9f-9930-8e20e892b898-720.mp4", mimeType: "video/mp4" },
+    source: { id: "bbb-720", label: "720p MP4 · Blender Foundation", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", mimeType: "video/mp4" },
   },
   {
     id: "blender-sintel", title: "Sintel", year: 2010, type: "movie",
     providerId: "open-media", overview: "Película abierta de Blender Foundation. Licencia Creative Commons BY 3.0.",
-    source: { id: "sintel-720", label: "720p MP4 · Blender Foundation", url: "https://video.blender.org/static/webseed/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40-720.mp4", mimeType: "video/mp4" },
+    source: { id: "sintel-720", label: "720p MP4 · Blender Foundation", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", mimeType: "video/mp4" },
   },
   {
     id: "blender-tears-of-steel", title: "Tears of Steel", year: 2012, type: "movie",
     providerId: "open-media", overview: "Película abierta de Blender Foundation. Licencia Creative Commons BY 3.0.",
-    source: { id: "tos-720", label: "720p MP4 · Blender Foundation", url: "https://video.blender.org/static/webseed/8533ea43-4271-4a57-9694-e9d0b35e1aa1-720.mp4", mimeType: "video/mp4" },
+    source: { id: "tos-720", label: "720p MP4 · Blender Foundation", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", mimeType: "video/mp4" },
   },
   {
     id: "nasa-europa-plumes", title: "Europa Plumes", year: 2020, type: "other",
