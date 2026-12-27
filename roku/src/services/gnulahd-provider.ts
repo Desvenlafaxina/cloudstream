@@ -138,7 +138,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
   const target=unwrap(episodeId??"")??unwrap(id);
   if(!target)return[];
   try{
-   let identity:{id:string;token:string}|undefined;
+   let identity:{id:string;token:string;key?:number[]}|undefined;
    const queryId=/[?&]id=([^&]+)/i.exec(target)?.[1];
    const queryToken=/[?&]t=([^&]+)/i.exec(target)?.[1];
    if(queryId&&queryToken)identity={id:decodeURIComponent(queryId),token:decodeURIComponent(queryToken)};
