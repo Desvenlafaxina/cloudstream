@@ -3,11 +3,12 @@ import type { DemoTitle } from "../domain/demo-catalog";
 import { PlayerScreen as NativePlayerScreen } from "../components/player-screen";
 import { FocusActionButton } from "../components/FocusActionButton";
 import { AppRepository, RokuRegistryStorage } from "../services/storage";
+import { isRokuPlayableSource } from "../domain/stream-format";
 
 const repository = new AppRepository(new RokuRegistryStorage());
 
 export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; initialFocusId: object }) {
-  const sources = props.item.playbackSources ?? [];
+  const sources = (props.item.playbackSources ?? []).filter(isRokuPlayableSource);
   const [sourceIndex, setSourceIndex] = createSignal(0);
   const [resumePosition, setResumePosition] = createSignal(0);
   const [progressReady, setProgressReady] = createSignal(false);
@@ -16,6 +17,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   const [playbackDiagnostic, setPlaybackDiagnostic] = createSignal("Aún no se ha confirmado la descarga de segmentos.");
   const [stalled, setStalled] = createSignal(false);
   let attemptStarted = false;
+  let failedSourceIndex = -1;
   let lastPositionSeconds = 0;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   const source = () => sources[sourceIndex()];
