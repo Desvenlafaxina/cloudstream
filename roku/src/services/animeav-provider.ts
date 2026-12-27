@@ -329,7 +329,7 @@ function decodeVoeConfig(encoded: string): Record<string, unknown> {
     const base = code >= 97 ? 97 : 65;
     return String.fromCharCode(((code - base + 13) % 26) + base);
   });
-  const cleaned = rot13.replace(/@\\$|\\^\\^|~@|%\\?|\\*~|!!|#&/g, "").replace(/_/g, "");
+  const cleaned = rot13.replace(/@\$|\^\^|~@|%\?|\*~|!!|#&/g, "").replace(/_/g, "");
   const first = decodeVoeBase64(cleaned);
   const shifted = Array.from(first, char => String.fromCharCode(char.charCodeAt(0) - 3)).join("");
   const second = decodeVoeBase64(shifted.split("").reverse().join(""));
@@ -338,7 +338,7 @@ function decodeVoeConfig(encoded: string): Record<string, unknown> {
 
 /** Resolve VOE's ordinary public embed configuration without bypassing bot checks or access controls. */
 async function resolvePublicVoeSources(embedUrl: string, referer: string, language: string): Promise<PlaybackSource[]> {
-  if (!/^https:\\/\\/(?:www\\.)?voe\\.sx\\//i.test(embedUrl)) return [];
+  if (!/^https:\/\/(?:www\.)?voe\.sx\//i.test(embedUrl)) return [];
   const request = async (url: string, pageReferer: string): Promise<{ html: string; finalUrl: string }> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8500);
@@ -359,10 +359,10 @@ async function resolvePublicVoeSources(embedUrl: string, referer: string, langua
   };
 
   let page = await request(embedUrl, referer);
-  const redirect = /window\\.location\\.href\\s*=\\s*['"]([^'"]+)['"]/i.exec(page.html)?.[1];
-  if (redirect && /^https:\\/\\//i.test(redirect)) page = await request(redirect, page.finalUrl);
+  const redirect = /window\.location\.href\s*=\s*['"]([^'"]+)['"]/i.exec(page.html)?.[1];
+  if (redirect && /^https:\/\//i.test(redirect)) page = await request(redirect, page.finalUrl);
 
-  const jsonScript = /<script\\b[^>]*type\\s*=\\s*["']application\\/json["'][^>]*>([\\s\\S]*?)<\\/script>/i.exec(page.html)?.[1]?.trim();
+  const jsonScript = /<script\b[^>]*type\s*=\s*["']application\/json["'][^>]*>([\s\S]*?)<\/script>/i.exec(page.html)?.[1]?.trim();
   if (!jsonScript) return [];
   let encoded: string | undefined;
   try {
@@ -370,7 +370,7 @@ async function resolvePublicVoeSources(embedUrl: string, referer: string, langua
     if (Array.isArray(parsed) && typeof parsed[0] === "string") encoded = parsed[0];
     else if (typeof parsed === "string") encoded = parsed;
   } catch {
-    encoded = /^\\[\\s*"([^"]+)"\\s*\\]$/.exec(jsonScript)?.[1];
+    encoded = /^\[\s*"([^"]+)"\s*\]$/.exec(jsonScript)?.[1];
   }
   if (!encoded) return [];
 
@@ -386,7 +386,7 @@ async function resolvePublicVoeSources(embedUrl: string, referer: string, langua
     const entry = item as Record<string, unknown>;
     const file = typeof entry.file === "string" ? entry.file : "";
     const type = typeof entry.type === "string" ? entry.type : "";
-    if (!/^https:\\/\\//i.test(file) || type.toLowerCase() !== "mp4") continue;
+    if (!/^https:\/\//i.test(file) || type.toLowerCase() !== "mp4") continue;
     const quality = typeof entry.label === "string" ? entry.label : "MP4";
     result.push({
       id: "animeav-" + language.toLowerCase() + "-voe-mp4-" + result.length,
@@ -397,7 +397,7 @@ async function resolvePublicVoeSources(embedUrl: string, referer: string, langua
     });
   }
 
-  if (!result.length && typeof config.direct_access_url === "string" && /^https:\\/\\//i.test(config.direct_access_url)) {
+  if (!result.length && typeof config.direct_access_url === "string" && /^https:\/\//i.test(config.direct_access_url)) {
     result.push({
       id: "animeav-" + language.toLowerCase() + "-voe-direct-mp4",
       label: "AnimeAV · " + language + " · Voe MP4 directo",
@@ -407,7 +407,7 @@ async function resolvePublicVoeSources(embedUrl: string, referer: string, langua
     });
   }
 
-  if (typeof config.source === "string" && /^https:\\/\\//i.test(config.source)) {
+  if (typeof config.source === "string" && /^https:\/\//i.test(config.source)) {
     const playlistUrl = config.source;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8500);
