@@ -79,7 +79,7 @@ export function HomeScreen(props: HomeScreenProps) {
     let filtered = allTitles();
     if (category === "Películas") filtered = filtered.filter(item => item.type === "movie");
     else if (category === "Series") filtered = filtered.filter(item => item.type === "series");
-    else if (category === "Anime") filtered = filtered.filter(item => item.type === "anime" || item.providerId === "animeav" || item.providerId === "kitsu");
+    else if (category === "Anime") filtered = filtered.filter(item => item.type === "anime" || item.providerId === "animeav");
     else if (category === "AnimeAV") filtered = filtered.filter(item => item.providerId === "animeav");
     else if (category === "GnulaHD") filtered = filtered.filter(item => item.providerId === "gnulahd");
     else if (category === "LaMovie") filtered = filtered.filter(item => item.providerId === "lamovie");
