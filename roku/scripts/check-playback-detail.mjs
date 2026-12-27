@@ -49,8 +49,9 @@ assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-
 assert.match(nativePlayer, /onDownloadedSegment=/);
 assert.match(nativePlayer, /onStreamingSegment=/);
 assert.match(player, /playbackDiagnostic/);
-assert.match(nativePlayer, /control="play"/);
-assert.ok(nativePlayer.indexOf("content={") < nativePlayer.indexOf('control="play"'), "Video content must be assigned before playback control");
+assert.match(nativePlayer, /videoRef\.play\(\)/);
+assert.match(nativePlayer, /onMount\(\(\) => \{[\s\S]*videoRef\.play\(\)/);
+assert.ok(!nativePlayer.includes('control="play"'), "Playback must start imperatively after mount");
 assert.match(extensions, /const ANDROID_PAGE_SIZE = 3/);
 assert.match(extensions, /PORT NATIVO LISTO/);
 assert.match(extensions, /visibleAndroidPlugins/);
