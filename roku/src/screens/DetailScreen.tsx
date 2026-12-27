@@ -1,6 +1,12 @@
+import { FocusBoundary } from "@roku-sdk/navigation";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { isRokuPlayableSource } from "../domain/stream-format";
 import { FocusActionButton } from "../components/FocusActionButton";
+
+const episodeFocusRegionId = {};
+const sourceFocusRegionId = {};
+const episodeFocusIds = Array.from({ length: 6 }, () => ({}));
+const sourceFocusIds = Array.from({ length: 5 }, () => ({}));
 
 export function DetailScreen(props: {
   item: DemoTitle;
@@ -37,17 +43,20 @@ export function DetailScreen(props: {
       <label translation={[48, 420]} text="TEMPORADA Y EPISODIOS" color="0xF4F7FCFF" width={700} height={34} font="font:MediumBoldSystemFont" />
       <label translation={[48, 454]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : "Elige un episodio para consultar sus fuentes."} color="0x91A5BDFF" width={1100} height={28} />
       {props.item.episodes && props.item.episodes.length > 0 ? (
-        <group translation={[48, 496]}>
+        <FocusBoundary focusId={episodeFocusRegionId} navigation="horizontal" initialFocus={episodeFocusIds[0]} rememberLastFocus={true}>
+          <group translation={[48, 496]}>
           {props.item.episodes.slice(0, 6).map((episode, index) => (
             <group translation={[index * 210, 0]}>
               <FocusActionButton
                 label={String(episode.episode ?? index + 1)}
+                focusId={episodeFocusIds[index]}
                 onSelect={() => props.onSelectEpisode(episode.id)}
                 width={196}
               />
             </group>
           ))}
-        </group>
+          </group>
+        </FocusBoundary>
       ) : (
         <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0x91A5BDFF" width={1000} height={34} />
       )}
@@ -56,13 +65,15 @@ export function DetailScreen(props: {
       <label translation={[48, 616]} text="FUENTES DISPONIBLES" color="0xF4F7FCFF" width={600} height={34} font="font:MediumBoldSystemFont" />
       <label translation={[48, 652]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes aparecerán aquí cuando el proveedor encuentre una URL compatible.")} color="0x91A5BDFF" width={1200} height={42} />
       {playableSources.length > 0 ? (
-        <group translation={[48, 704]}>
+        <FocusBoundary focusId={sourceFocusRegionId} navigation="horizontal" initialFocus={sourceFocusIds[0]} rememberLastFocus={true}>
+          <group translation={[48, 704]}>
           {playableSources.slice(0, 5).map(({ source, sourceIndex }, index) => (
             <group translation={[index * 250, 0]}>
-              <FocusActionButton label={source.label.slice(0, 28)} onSelect={() => props.onPlayRoute(sourceIndex)} width={232} />
+              <FocusActionButton label={source.label.slice(0, 28)} focusId={sourceFocusIds[index]} onSelect={() => props.onPlayRoute(sourceIndex)} width={232} />
             </group>
           ))}
-        </group>
+          </group>
+        </FocusBoundary>
       ) : null}
       <group translation={[1010, 830]}>
         <FocusActionButton label="VOLVER" onSelect={props.onReturn} width={260} />
