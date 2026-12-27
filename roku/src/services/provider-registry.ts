@@ -7,6 +7,9 @@ import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
  */
 export class ProviderRegistry {
   private readonly providers = new Map<string, CloudStreamProvider>();
+  private searchErrors: string[] = [];
+
+  getSearchErrors(): string[] { return [...this.searchErrors]; }
 
   register(provider: CloudStreamProvider): void {
     if (!provider.id.trim()) throw new Error("Provider id is required.");
@@ -44,10 +47,13 @@ export class ProviderRegistry {
   async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {
     const normalized = query.trim();
     if (!normalized) return [];
+    this.searchErrors = [];
     const results = await Promise.all(
       [...this.providers.values()].map(async provider => {
         try { return await provider.search(normalized, signal); }
         catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          this.searchErrors.push(`${provider.name}: ${detail}`);
           console.warn(`Provider ${provider.id} search failed`, error);
           return [];
         }
