@@ -17,6 +17,7 @@ export interface AndroidPluginAnalysis {
   providerClasses: DexProviderClass[];
   detectedCalls: string[];
   stringLiterals: string[];
+  networkEndpoints: string[];
   analyzedMethodBodies: number;
   complexity: "low" | "medium" | "high";
   recommendation: string;
@@ -361,6 +362,10 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
   const detectedCalls = [...new Set(providerClasses.flatMap(item => item.calls))].slice(0, 100);
   const stringLiterals = [...new Set(providerClasses.flatMap(item => item.literals))].slice(0, 100);
+  const networkEndpoints = [...new Set(stringLiterals.flatMap(value => {
+    const matches = value.match(/https?:\\/\\/[^\\s\\"'<>]+|\\/(?:api|search|movie|series|episode|source|stream|v\\d+)[^\\s\\"'<>]*/gi) ?? [];
+    return matches.map(item => item.replace(/[),;]+$/, "").slice(0, 240));
+  }))].slice(0, 40);
   const analyzedMethodBodies = providerClasses.reduce((sum, item) => sum + item.analyzedMethodBodies, 0);
   // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
   const text = [...textParts, ...dexStrings].join("\n");
@@ -378,5 +383,5 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
       ? "Separar la lógica de catálogo, parseo y red. Sustituir las API Android detectadas por módulos Roku equivalentes."
       : "Requiere un port por módulos. WebView, cookies o dependencias Android deben reemplazarse; no existe conversión binaria directa.";
   const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
-  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, detectedCalls, stringLiterals, analyzedMethodBodies, complexity, recommendation };
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, detectedCalls, stringLiterals, networkEndpoints, analyzedMethodBodies, complexity, recommendation };
 }
