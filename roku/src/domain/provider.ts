@@ -20,6 +20,8 @@ export interface CloudStreamProvider {
   ): Promise<PlaybackSource[]>;
   /** Optional title-based legal-source lookup (for example, public-domain archive matches). */
   findSourcesForTitle?(title: string, year?: number): Promise<PlaybackSource[]>;
+  /** Optional provider-specific diagnostics for a completed title-source lookup. */
+  getLastLookupErrors?(): string[];
 }
 
 export interface MediaRow {
