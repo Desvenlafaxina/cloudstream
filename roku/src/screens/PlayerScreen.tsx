@@ -1,6 +1,7 @@
 import { Show, createSignal, onMount, onCleanup } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { PlayerScreen as NativePlayerScreen } from "../components/player-screen";
+import { FocusActionButton } from "../components/FocusActionButton";
 import { AppRepository, RokuRegistryStorage } from "../services/storage";
 
 const repository = new AppRepository(new RokuRegistryStorage());
@@ -11,7 +12,13 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   const [progressReady, setProgressReady] = createSignal(false);
   const [playbackStatus, setPlaybackStatus] = createSignal("Conectando con la fuente…");
   const [playbackError, setPlaybackError] = createSignal("");
+  const [stalled, setStalled] = createSignal(false);
   let lastPositionSeconds = 0;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  const clearWatchdog = () => {
+    if (watchdog !== undefined) clearTimeout(watchdog);
+    watchdog = undefined;
+  };
   const saveProgress = () => {
     const position = Math.max(lastPositionSeconds, resumePosition());
     if (position < 5) return;
@@ -21,7 +28,18 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       updatedAt: Date.now(),
     }).catch(error => console.warn("Could not save playback progress", error));
   };
-  onCleanup(() => { saveProgress(); });
+  const armWatchdog = () => {
+    clearWatchdog();
+    watchdog = setTimeout(() => {
+      setStalled(true);
+      setPlaybackStatus("La fuente no respondió");
+      setPlaybackError("La reproducción no comenzó después de 30 segundos. Vuelve a la ficha y prueba otra fuente.");
+    }, 30000);
+  };
+  onCleanup(() => {
+    clearWatchdog();
+    saveProgress();
+  });
 
   onMount(() => {
     void repository.getProgress(props.item.id).then(progress => {
@@ -50,25 +68,45 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
             title={props.item.title}
             initialPosition={resumePosition()}
             onState={(state: string) => {
-              setPlaybackStatus(state === "playing" ? "" : state === "buffering" ? "Cargando…" : state);
-              if (state === "playing") setPlaybackError("");
+              if (state === "buffering") armWatchdog();
+              if (state === "playing") {
+                clearWatchdog();
+                setStalled(false);
+                setPlaybackStatus("");
+                setPlaybackError("");
+              } else if (state === "error") {
+                clearWatchdog();
+                setPlaybackStatus("No se pudo reproducir");
+              } else if (state === "buffering") {
+                setPlaybackStatus("Conectando / cargando…");
+              } else if (state === "paused") {
+                clearWatchdog();
+                setPlaybackStatus("En pausa");
+              }
             }}
             onError={(message: string) => {
+              clearWatchdog();
               setPlaybackStatus("No se pudo reproducir");
               setPlaybackError(message || "Roku devolvió un error sin descripción.");
             }}
             onPosition={(seconds: number) => { lastPositionSeconds = seconds; }}
-            onExit={() => { saveProgress(); props.onReturn(); }}
+            onExit={() => { clearWatchdog(); saveProgress(); props.onReturn(); }}
           />
-          <group translation={[70, 940]}>
-            {playbackStatus() ? <label text={playbackStatus()} color="0xFFFFFFFF" width={1100} height={42} /> : null}
-            {playbackError() ? <label translation={[0, 42]} text={playbackError()} color="0xFFB0A8FF" width={1600} height={54} /> : null}
+          <group translation={[70, 870]}>
+            {playbackStatus() ? <label text={playbackStatus()} color="0xFFFFFFFF" width={1500} height={42} /> : null}
+            {playbackError() ? <label translation={[0, 48]} text={playbackError()} color="0xFFB0A8FF" width={1700} height={76} /> : null}
+            {stalled() || playbackError() ? (
+              <group translation={[0, 132]}>
+                <FocusActionButton label="VOLVER A LA PELÍCULA" focusId={props.initialFocusId} onSelect={() => { clearWatchdog(); props.onReturn(); }} width={560} />
+              </group>
+            ) : null}
           </group>
         </group>
       ) : (
         <group>
           <rectangle width={1920} height={1080} color="0x101014FF" />
           <label translation={[120, 120]} text="Fuente no disponible" color="0xFFFFFFFF" width={1200} height={80} />
+          <FocusActionButton label="VOLVER" focusId={props.initialFocusId} onSelect={props.onReturn} />
         </group>
       )}
     </Show>
