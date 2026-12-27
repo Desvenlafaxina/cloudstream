@@ -49,7 +49,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     // receiving a "buffering" event.
     if (source) armWatchdog();
     void repository.getProgress(props.item.id).then(progress => {
-      setResumePosition(progress?.positionSeconds ?? 0);
+      const savedPosition = progress?.positionSeconds ?? 0;
+      setResumePosition(Number.isFinite(savedPosition) && savedPosition >= 0 && savedPosition <= 12 * 60 * 60 ? savedPosition : 0);
       setProgressReady(true);
     }).catch(error => {
       console.warn("Could not load playback progress", error);
@@ -96,7 +97,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
               setPlaybackStatus("No se pudo reproducir");
               setPlaybackError(message || "Roku devolvió un error sin descripción.");
             }}
-            onPosition={(seconds: number) => { lastPositionSeconds = seconds; }}
+            onPosition={(seconds: number) => { if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 12 * 60 * 60) lastPositionSeconds = seconds; }}
             onExit={() => { clearWatchdog(); saveProgress(); props.onReturn(); }}
           />
           <group translation={[70, 870]}>
