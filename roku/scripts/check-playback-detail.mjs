@@ -139,6 +139,7 @@ assert.match(lamovie, /\/listing\//);
 assert.match(lamovie, /\/single\/episodes\/list/);
 assert.match(lamovie, /\/player\?postId=/);
 assert.match(lamovie, /findPublishedMediaUrls/);
+assert.match(lamovie, /value\.replace\(\/\^http:\/i, "https:"\)/);
 assert.match(lamovie, /resolveVoePublic/);
 assert.match(lamovie, /resolveVimeosPublic/);
 assert.match(lamovie, /resolveHlsWish/);
