@@ -87,6 +87,8 @@ function imageUrl(value: unknown, size: "w500" | "w1280"): string | undefined {
   if (/^https:\/\//i.test(raw)) return raw;
   if (/^http:\/\//i.test(raw)) return raw.replace(/^http:/i, "https:");
   if (raw.startsWith("//")) return "https:" + raw;
+  if (/^\/(?:thumbs|backdrops)\//i.test(raw)) return BASE + "/wp-content/uploads" + raw;
+  if (/^(?:thumbs|backdrops)\//i.test(raw)) return BASE + "/wp-content/uploads/" + raw;
   if (/^\/(?:wp-content|uploads|media)\//i.test(raw)) return BASE + raw;
   // Verified against LaMovie's public uploads indexes:
   // /thumbs/{md5}_hd.webp (poster) and /backdrops/{md5}.webp (landscape).
