@@ -123,11 +123,14 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           : lookupErrors.length
             ? lookupErrors.slice(0, 3).join(" | ").slice(0, 240)
             : rejectedSources.length
-              ? "Los proveedores devolvieron enlaces, pero Roku no reconoce su formato."
+              ? rejectedSources.slice(0, 2).map(source => {
+                  const reasons = validatePlaybackSource(source);
+                  return source.label + ": " + (reasons.length ? reasons.join(" ") : "formato no admitido");
+                }).join(" | ").slice(0, 240)
               : "Los proveedores consultados no encontraron fuentes para este título.";
         updateDetailItem(item.id, current => ({
           ...current,
-          playbackSources: playableSources,
+          // Keep raw results so the detail screen can distinguish an empty lookup\n          // from sources rejected by URL/format validation. The UI filters before playback.\n          playbackSources: uniqueSources,
           playbackStatus: playableSources.length ? "ready" : "unavailable",
           playbackError: diagnostic,
         }));
