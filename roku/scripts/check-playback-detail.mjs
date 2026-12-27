@@ -26,7 +26,7 @@ assert.match(player, /setStalled\(true\)/);
 assert.match(player, /Start the watchdog as soon as the player screen mounts/);
 assert.match(player, /must not keep postponing the timeout forever/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version: 189/);
+assert.match(config, /build_version: 190/);
 assert.match(nativePlayer, /<KeyHandler keys=\{\["back"\]\} gainFocus/);
 assert.match(nativePlayer, /props\.onExit\?\./);
 assert.match(extensions, /const PAGE_SIZE = 3/);
