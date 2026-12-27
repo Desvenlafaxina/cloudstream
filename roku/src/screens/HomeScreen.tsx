@@ -36,11 +36,11 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 8,
     numCols: 30,
-    cellSize: [200, 300],
-    cellSpacing: [20, 22],
-    translation: [0, 465],
+    cellSize: [224, 336],
+    cellSpacing: [30, 30],
+    translation: [0, 490],
     width: 1370,
-    height: 500,
+    height: 520,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, Math.min(7, props.restoreRow)), Math.max(0, Math.min(29, props.restoreColumn))],
@@ -106,26 +106,26 @@ export function HomeScreen(props: HomeScreenProps) {
       </group>
       {featured() ? (
         <group translation={[0, 96]}>
-          <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+          <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={330} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1370} height={300} color="0x130D1AE8" effect={<effect borderRadius={22} />} />
-          <rectangle translation={[0, 270]} width={1370} height={30} color="0x21152DFF" />
-          <label translation={[42, 38]} text="DESTACADO" color="0xFFAB91FF" width={600} height={32} />
-          <label translation={[42, 78]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 150]} text={featured()!.overview ?? featured()!.subtitle} color="0xF0EAF4FF" width={900} height={72} />
-          <group translation={[42, 224]}>
+          <rectangle translation={[0, 300]} width={1370} height={30} color="0x21152DFF" />
+          <label translation={[48, 46]} text="DESTACADO" color="0xFFAB91FF" width={600} height={32} />
+          <label translation={[48, 94]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
+          <label translation={[48, 174]} text={featured()!.overview ?? featured()!.subtitle} color="0xF0EAF4FF" width={900} height={72} />
+          <group translation={[48, 250]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={300} />
           </group>
-          <poster uri={featured()!.posterUrl ?? ""} translation={[1080, 20]} width={190} height={250} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+          <poster uri={featured()!.posterUrl ?? ""} translation={[1060, 24]} width={220} height={282} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : null}
-      <group translation={[0, 410]}>
-        <rectangle width={1370} height={54} color="0x261B31FF" effect={<effect borderRadius={14} />} />
-        <rectangle width={5} height={54} color="0x8050D8FF" effect={<effect borderRadius={2} />} />
-        <label translation={[22, 12]} text="EXPLORA POR CATEGORÍA" color="0xFFFFFFFF" width={420} height={34} font="font:MediumBoldSystemFont" />
-        <label translation={[760, 12]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xC2B3D0FF" width={590} height={34} />
+      <group translation={[0, 440]}>
+        <rectangle width={1370} height={62} color="0x261B31FF" effect={<effect borderRadius={14} />} />
+        <rectangle width={5} height={62} color="0x8050D8FF" effect={<effect borderRadius={2} />} />
+        <label translation={[26, 15]} text="EXPLORA POR CATEGORÍA" color="0xFFFFFFFF" width={420} height={34} font="font:MediumBoldSystemFont" />
+        <label translation={[760, 15]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xC2B3D0FF" width={590} height={34} />
       </group>
       {grid.element}
-      <label translation={[0, 960]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0xA78CBFFF" width={1300} height={28} />
+      <label translation={[0, 970]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0xA78CBFFF" width={1300} height={28} />
     </group>
   );
 }
