@@ -46,7 +46,7 @@ export function SideMenu(props: {
       <rectangle translation={[0, 0]} width={48} height={48} color="0x58C7DFFF" effect={<effect borderRadius={14} />} />
       <label translation={[12, 7]} text="S" color="0x07111EFF" width={30} height={34} font="font:LargeBoldSystemFont" />
       <label translation={[62, 0]} text="STREAMBOX" color="0xF4F7FCFF" width={220} height={38} font="font:LargeBoldSystemFont" />
-      <label translation={[64, 39]} text="TU CINE, A TU MANERA" color="0x8293AAFF" width={210} height={24} />
+      <label translation={[64, 39]} text="CINE A TU MANERA" color="0x8293AAFF" width={210} height={24} />
       <rectangle translation={[0, 72]} width={278} height={2} color="0x263448FF" />
       <label translation={[2, 94]} text="EXPLORAR" color="0x71839CFF" width={260} height={26} font="font:SmallBoldSystemFont" />
       <FocusBoundary
