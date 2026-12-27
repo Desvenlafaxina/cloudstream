@@ -44,7 +44,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   });
 
   onMount(() => {
-    // Some Roku firmware/network failures never emit a state transition.
+    // Build 188: some Roku firmware/network failures never emit a state transition.
     // Start the watchdog as soon as the player screen mounts, not only after
     // receiving a "buffering" event.
     if (source) armWatchdog();
