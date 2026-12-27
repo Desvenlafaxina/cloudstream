@@ -222,7 +222,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
             ? card.type !== "movie"
             : card.type === "movie");
           const ranked = candidates.map(card => {
-            const candidateTitle = card.title.replace(/\\s*\\(?\\d{4}\\)?$/, "");
+            const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
             const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
             const yearMatches = year == null || card.year == null || card.year === year;
             return { card, score: yearMatches ? score : 0 };
