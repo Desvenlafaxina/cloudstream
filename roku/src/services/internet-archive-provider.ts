@@ -8,7 +8,7 @@ interface ArchiveFile {
   size?: string | number; length?: string | number; height?: number;
 }
 interface ArchiveMetadata {
-  metadata?: { identifier?: string; title?: string; description?: string; mediatype?: string; date?: string };
+  metadata?: { identifier?: string; title?: string; description?: string; mediatype?: string; date?: string; licenseurl?: string; rights?: string };
   files?: ArchiveFile[];
   server?: string;
   dir?: string;
@@ -99,8 +99,58 @@ export class InternetArchiveProvider implements CloudStreamProvider {
     return [];
   }
 
-  async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+  private async getRightsCheckedMetadata(mediaId: string): Promise<ArchiveMetadata> {
     const data = await this.metadata(mediaId);
+    const meta = data.metadata ?? {};
+    const license = (meta.licenseurl ?? "").toLowerCase();
+    const rights = (meta.rights ?? "").toLowerCase();
+    const allowedLicense = /creativecommons.org\/(licenses\/(by|by-sa|by-nd|zero)\/|publicdomain\/)/.test(license)
+      || /public domain|dominio publico|dominio público/.test(rights);
+    if (!allowedLicense) {
+      throw new Error("El elemento no declara una licencia de dominio público o Creative Commons verificable.");
+    }
+    return data;
+  }
+
+  async findSourcesForTitle(title: string, year?: number): Promise<PlaybackSource[]> {
+    const query = title.trim();
+    if (!query) return [];
+    const candidates = await this.search(query);
+    const normalize = (value: string) => value.toLowerCase().normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "").replace(/\\([^)]*\\)/g, " ")
+      .replace(/\\b(the|a|an|la|el|los|las|un|una)\\b/g, " ")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+    const target = normalize(query);
+    const ranked = candidates.map(item => {
+      const candidate = normalize(item.title);
+      const a = new Set(target.split(" ").filter(Boolean));
+      const b = new Set(candidate.split(" ").filter(Boolean));
+      const overlap = a.size ? [...a].filter(token => b.has(token)).length / a.size : 0;
+      const exact = candidate === target;
+      const yearMatch = !year || !item.year || Math.abs(item.year - year) <= 1;
+      return { item, score: exact ? 1 : overlap, yearMatch };
+    }).filter(entry => entry.score >= 0.8 && entry.yearMatch)
+      .sort((a, b) => Number(b.score === 1) - Number(a.score === 1) || b.score - a.score)
+      .slice(0, 5);
+    const results: PlaybackSource[] = [];
+    for (const candidate of ranked) {
+      try {
+        const sources = await this.getPlaybackSources(candidate.item.id);
+        results.push(...sources.map(source => ({
+          ...source,
+          id: `archive-title-match:${source.id}`,
+          label: `Internet Archive · ${candidate.item.title} · ${source.label}`,
+        })));
+      } catch (error) {
+        console.warn("Internet Archive candidate skipped", candidate.item.title, error);
+      }
+      if (results.length >= 4) break;
+    }
+    return results.slice(0, 4);
+  }
+
+  async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    const data = await this.getRightsCheckedMetadata(mediaId);
     if (!data.server || !data.dir) throw new Error("Internet Archive no devolvió la ubicación de sus archivos.");
     let files = (data.files ?? []).filter(playable);
     if (episodeId) files = files.filter(file => (file.original || file.name) === episodeId);
