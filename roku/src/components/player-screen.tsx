@@ -1,5 +1,5 @@
 import { KeyHandler, VideoContentNode, type VideoRef } from "@roku-sdk/components";
-import { onCleanup, onMount } from "@roku-sdk/solid";
+import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -41,7 +41,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
     );
   }
 
-  let videoRef!: VideoRef;
+  let videoRef!: VideoRef;\n  const [control, setControl] = createSignal<"none" | "play">("none");
   let restoredPosition = false;
   let lastErrorCode: number | undefined;
   let lastErrorStr = "";
