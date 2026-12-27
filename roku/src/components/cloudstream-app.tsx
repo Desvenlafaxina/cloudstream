@@ -86,11 +86,16 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               sources: await candidate.findSourcesForTitle!(item.title, item.year),
             }))
           );
-          for (const result of providerResults) {
-            if (result.status === "fulfilled") sources.push(...result.value.sources);
-            else {
+          for (let index = 0; index < providerResults.length; index++) {
+            const result = providerResults[index];
+            const candidate = titleProviders[index];
+            if (result.status === "fulfilled") {
+              sources.push(...result.value.sources);
+              const providerDiagnostics = candidate.getLastLookupErrors?.() ?? [];
+              lookupErrors.push(...providerDiagnostics.map(message => candidate.name + ": " + message));
+            } else {
               const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
-              lookupErrors.push(detail);
+              lookupErrors.push(candidate.name + ": " + detail);
             }
           }
         }
