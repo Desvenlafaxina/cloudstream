@@ -62,12 +62,12 @@ export function HomeScreen(props: HomeScreenProps) {
       try {
         await ensureImportedProvidersLoaded();
         const providerKey = catalogProviders.list().map(provider => provider.id).sort().join("|");
-        if (cachedCatalogRows && cachedProviderKey === providerKey) {
+        if (cachedCatalogRows && cachedCatalogRows.length > 0 && cachedProviderKey === providerKey) {
           grid.setNumRows(cachedCatalogRows.length);
           grid.updateRows(0, cachedCatalogRows);
           setFeatured(cachedCatalogRows[0]?.[0]);
           setCount(cachedCatalogRows.reduce((sum, row) => sum + row.length, 0));
-          setStatus("Catálogo en caché");
+          setStatus("Catálogo en caché · " + catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count).join(" | "));
           return;
         }
 
@@ -83,9 +83,12 @@ export function HomeScreen(props: HomeScreenProps) {
         const total = rows.reduce((sum, row) => sum + row.length, 0);
         setCount(total);
         const failures = catalogProviders.getHomeErrors();
+        const diagnostics = catalogProviders.getHomeDiagnostics().map(item =>
+          item.name + ": " + item.count + (item.error ? " (error)" : "")
+        ).join(" · ");
         setStatus(total > 0
-          ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado")
-          : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
+          ? total + " títulos · " + diagnostics
+          : "Sin títulos · " + diagnostics + (failures.length ? " · Revisa conexión/API." : ""));
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
       }

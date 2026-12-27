@@ -14,9 +14,11 @@ export class ProviderRegistry {
   private readonly providers = new Map<string, CloudStreamProvider>();
   private searchErrors: string[] = [];
   private homeErrors: string[] = [];
+  private homeDiagnostics: Array<{ name: string; count: number; error?: string }> = [];
 
   getSearchErrors(): string[] { return [...this.searchErrors]; }
   getHomeErrors(): string[] { return [...this.homeErrors]; }
+  getHomeDiagnostics(): Array<{ name: string; count: number; error?: string }> { return this.homeDiagnostics.map(item => ({ ...item })); }
 
   register(provider: CloudStreamProvider): void {
     if (!provider.id.trim()) throw new Error("Provider id is required.");
@@ -32,16 +34,21 @@ export class ProviderRegistry {
 
   async getHomeRows(signal?: RokuAbortSignal): Promise<MediaRow[]> {
     this.homeErrors = [];
-    const results = await Promise.all([...this.providers.values()].map(async provider => {
-      try { return await withinTenSeconds(provider.getHomeRows(signal), provider.name); }
-      catch (error) {
+    const providers = [...this.providers.values()];
+    const results = await Promise.all(providers.map(async provider => {
+      try {
+        const rows = await withinTenSeconds(provider.getHomeRows(signal), provider.name);
+        const count = rows.reduce((sum, row) => sum + row.items.length, 0);
+        return { rows, diagnostic: { name: provider.name, count } };
+      } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         this.homeErrors.push(`${provider.name}: ${detail}`);
         console.warn(`Provider ${provider.id} home failed`, error);
-        return [];
+        return { rows: [], diagnostic: { name: provider.name, count: 0, error: detail } };
       }
     }));
-    return results.flat();
+    this.homeDiagnostics = results.map(result => result.diagnostic);
+    return results.flatMap(result => result.rows);
   }
 
   async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {

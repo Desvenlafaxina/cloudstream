@@ -58,7 +58,7 @@ export function SearchScreen(props: {
       setStatus("Escribe el nombre de una película, serie o anime.");
       return;
     }
-    setStatus("Buscando en TMDB, TVmaze, Kitsu e Internet Archive...");
+    setStatus("Buscando en " + catalogProviders.list().map(provider => provider.name).join(", ") + "...");
     setCount(0);
     grid.updateRows(0, [[]]);
     try {
@@ -74,8 +74,8 @@ export function SearchScreen(props: {
       setCount(cards.length);
       const failures = catalogProviders.getSearchErrors();
       setStatus(cards.length
-        ? `${cards.length} resultados encontrados${failures.length ? " · Algunos catálogos no respondieron" : ""}`
-        : "No se encontraron resultados. Prueba con otro título.");
+        ? `${cards.length} resultados · ${failures.length ? "Fallos: " + failures.join(" | ") : "Proveedores consultados: " + catalogProviders.list().map(provider => provider.name).join(", ")}`
+        : `Sin resultados. ${failures.length ? "Fallos: " + failures.join(" | ") : "Se consultaron: " + catalogProviders.list().map(provider => provider.name).join(", ")}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
     }
