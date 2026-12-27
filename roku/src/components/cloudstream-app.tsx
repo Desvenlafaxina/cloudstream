@@ -1,11 +1,12 @@
 import { createSignal } from "@roku-sdk/solid";
-import { VoiceTextEditBox, ButtonRow } from "@roku-sdk/components";
+import { VoiceTextEditBox, ButtonRow, Focusable, FocusableGroup } from "@roku-sdk/components";
 import { defineAnchorNode, type AnchorNodeImplementation } from "@roku-sdk/rsg-ts";
 import providerConfigs from "../config/providers.json";
 import catalogConfig from "../config/catalog.json";
 import type { JsonProviderConfig } from "../services/http-json-provider";
 import { HttpJsonProvider } from "../services/http-json-provider";
 import { DailymotionProvider } from "../services/dailymotion-provider";
+import { InternetArchiveProvider } from "../services/internet-archive-provider";
 import { TvMazeProvider } from "../services/tvmaze-provider";
 import { KitsuProvider } from "../services/kitsu-provider";
 import { TmdbMovieProvider } from "../services/tmdb-movie-provider";
@@ -26,6 +27,7 @@ if (tmdbKey.trim()) {
 registry.register(new TvMazeProvider());
 registry.register(new KitsuProvider());
 registry.register(new DailymotionProvider());
+registry.register(new InternetArchiveProvider());
 for (const config of providerConfigs as JsonProviderConfig[]) {
   try { registry.register(new HttpJsonProvider(config)); }
   catch (error) { console.warn("CloudStream provider configuration rejected", error); }
@@ -144,6 +146,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         <group>
           <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
+          <FocusableGroup>
+          <Focusable id="nav-main" hasPreferredFocus={true} nextFocusDown="home-categories">
           <group translation={[90,190]}>
             <ButtonRow gainFocus={true} buttons={sections} onButtonSelected={(index:number)=>{
               const section=sections[index];
@@ -157,6 +161,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
             }} />
           </group>
+          </Focusable>
           {selectedMedia() ? (
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
@@ -218,7 +223,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
           ) : (
             <group translation={[90,285]}>
+              <Focusable id="home-categories" nextFocusUp="nav-main" nextFocusDown="home-row-0">
               <ButtonRow buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
+              </Focusable>
               <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1600} height={54}/>
               {visibleRows().slice(0,2).map((row,rowIndex)=>(
                 <group translation={[0,125+rowIndex*300]}>
@@ -230,7 +237,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                     </group>
                   ))}
                   <group translation={[0,205]}>
+                    <Focusable id={`home-row-${rowIndex}`} nextFocusUp={rowIndex===0?"home-categories":`home-row-${rowIndex-1}`} nextFocusDown={rowIndex===0?"home-row-1":"home-row-1"}>
                     <ButtonRow itemSpacing={28} buttons={row.items.slice(0,5).map(item=>item.title.length>24?item.title.slice(0,21)+"...":item.title)} onButtonSelected={(index:number)=>{const item=row.items[index];if(item)void openMedia(item);}} />
+                    </Focusable>
                   </group>
                 </group>
               ))}
@@ -240,6 +249,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           <label color="0x85858FFF" translation={[90,1010]} text={`Estado del reproductor: ${playbackState()}`} width={1000} height={36}/>
         </group>
       )}
+          </FocusableGroup>
     </group>
   );
 };
