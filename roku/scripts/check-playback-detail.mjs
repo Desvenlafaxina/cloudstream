@@ -113,8 +113,8 @@ assert.match(search, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocuse
 assert.match(library, /VOLVER AL INICIO/);
 assert.match(settings, /VOLVER AL INICIO/);
 const detail = await read("../src/screens/DetailScreen.tsx");
-assert.match(detail, /FocusBoundary[\s\S]*focusId=\\{episodeFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
-assert.match(detail, /FocusBoundary[\s\S]*focusId=\\{sourceFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\s\S]*focusId=\{episodeFocusRegionId\}[\s\S]*navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\s\S]*focusId=\{sourceFocusRegionId\}[\s\S]*navigation="horizontal"/);
 assert.match(detail, /compact=\{true\}/);
 assert.match(detail, /episodeWindowStart/);
 assert.match(detail, /onUnhandledKey/);
