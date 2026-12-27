@@ -1,6 +1,5 @@
 import { KeyHandler, VideoContentNode, type VideoRef } from "@roku-sdk/components";
 import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
-import { useFocusable } from "@roku-sdk/navigation";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -49,7 +48,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
   const [durationSeconds, setDurationSeconds] = createSignal(0);
   const [audioStatus, setAudioStatus] = createSignal("Comprobando pistas de audio…");
   const [selectedAudioTrack, setSelectedAudioTrack] = createSignal<string | undefined>(undefined);
-  const { ref: focusRef } = useFocusable({ focusId: props.focusId, onKey: {} });
 
   const seekBy = (delta: number) => {
     if (!videoRef) return;
@@ -122,7 +120,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   };
 
   const attachVideoRef = (node: unknown) => {
-    if (node) { focusRef(node); videoRef = node as VideoRef; }
+    if (node) videoRef = node as VideoRef;
   };
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(([name, value]) => `${name}:${value}`);
@@ -156,7 +154,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
       <group>
         <video
           ref={attachVideoRef}
-          focusable={true}
+          focusable={false}
           audioTrack={selectedAudioTrack()}
           width={1920}
           height={1080}
