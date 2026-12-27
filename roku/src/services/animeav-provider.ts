@@ -5,7 +5,7 @@ const MAIN = "https://animeav1.com";
 const CDN = "https://cdn.animeav1.com";
 
 const CATEGORIES = [
-  { id: "recent", title: "Catálogo AnimeAV", path: "/catalogo" },
+  { id: "recent", title: "Episodios recientemente actualizados", path: "/" },
   { id: "released", title: "Últimos estrenos", path: "?order=latest_released" },
   { id: "added", title: "Recién añadidos", path: "?order=latest_added" },
   { id: "action", title: "Acción", path: "?genre=Acción" },
@@ -101,22 +101,24 @@ function nearbyValue(html: string, anchorIndex: number, pattern: RegExp): string
 function parseCards(html: string): MediaCard[] {
   const results: MediaCard[] = [];
   const seen = new Set<string>();
-  const links = /<a\b[^>]*>[\s\S]*?<\/a>/gi;
 
-  for (const match of html.matchAll(links)) {
-    const tag = match[0].slice(0, match[0].indexOf(">") + 1);
-    const url = absoluteUrl(attribute(tag, "href"));
-    if (!url || !url.includes("/media/") || seen.has(url)) continue;
+  // AnimeAV cards are rendered as article.group/item inside a two-column grid.
+  // Keep a fallback to standalone /media/ anchors for markup variants.
+  const articleBlocks = [...html.matchAll(/<article\\b[^>]*>[\\s\\S]*?<\\/article>/gi)].map(match => match[0]);
+  const blocks = articleBlocks.length ? articleBlocks : [...html.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)].map(match => match[0]);
 
-    const anchorText = cleanText(match[0].slice(match[0].indexOf(">") + 1).replace(/<[/]a>$/i, ""));
-    const nearbyHeading = nearbyValue(html, match.index ?? 0, /<h[1-4][^>]*>[^]*?<[/]h[1-4]>/i);
-    const headingText = nearbyHeading ? cleanText(nearbyHeading.replace(/^<h[1-4][^>]*>/i, "").replace(/<[/]h[1-4]>$/i, "")) : "";
-    const anchorImage = /<img\b[^>]*>/i.exec(match[0])?.[0] ?? "";
-    const title = (headingText || cleanText(attribute(tag, "title") ?? "") || cleanText(attribute(anchorImage, "alt") ?? "") || anchorText)
-      .replace(/^ver +/i, "").replace(/ +/g, " ").trim();
+  for (const block of blocks) {
+    const anchorMatch = /<a\\b[^>]*href\\s*=\\s*(?:"([^"]*\\/media\\/[^"]*)"|'([^']*\\/media\\/[^']*)'|([^\\s>]*\\/media\\/[^\\s>]*))[^>]*>[\\s\\S]*?<\\/a>/i.exec(block);
+    if (!anchorMatch) continue;
+    const url = absoluteUrl(anchorMatch[1] ?? anchorMatch[2] ?? anchorMatch[3]);
+    if (!url || seen.has(url)) continue;
+
+    const heading = /<h[1-4]\\b[^>]*>([\\s\\S]*?)<\\/h[1-4]>/i.exec(block)?.[1] ?? "";
+    const srTitle = /<span\\b[^>]*class\\s*=\\s*["'][^"']*sr-only[^"']*["'][^>]*>([\\s\\S]*?)<\\/span>/i.exec(block)?.[1] ?? "";
+    const imageTag = /<img\\b[^>]*>/i.exec(block)?.[0] ?? "";
+    const title = cleanText(heading || srTitle || attribute(imageTag, "alt") || attribute(anchorMatch[0], "title") || "");
     if (!title) continue;
 
-    const imageTag = anchorImage || (nearbyValue(html, match.index ?? 0, /<img[^>]*>/i) ?? "");
     const posterUrl = absoluteUrl(
       attribute(imageTag, "src") ??
       attribute(imageTag, "data-src") ??
@@ -214,7 +216,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
   async getHomeRows(): Promise<MediaRow[]> {
     const selected = CATEGORIES.slice(0, 4);
     const rows = await Promise.all(selected.map(async category => {
-      const url = `${MAIN}${category.path.startsWith("/") ? category.path : `/catalogo${category.path}`}`;
+      const url = category.path === "/" ? MAIN : `${MAIN}/catalogo${category.path.startsWith("/") ? category.path : category.path}`;
       const html = await requestHtml(url);
       return {
         id: `animeav-${category.id}`,
