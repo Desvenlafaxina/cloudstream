@@ -5,7 +5,7 @@ import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-form
 import type { PlaybackSource } from "../domain/media";
 
 const MAX_VOD_SECONDS = 12 * 60 * 60;
-const REMOTE_KEYS = ["back", "play", "playonly", "pause", "OK", "options", "left", "right", "rewind", "fastforward"] as const;
+const REMOTE_KEYS = ["back", "play", "playonly", "pause", "OK", "options", "left", "right", "down", "rewind", "fastforward"] as const;
 
 export interface PlayerScreenProps {
   source: PlaybackSource;
@@ -41,17 +41,24 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let videoRef: VideoRef | undefined;
   let restoredPosition = false;
   let hasStarted = false;
+  let availableAudioTracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }> = [];
+  let activeAudioTrack = "";
   const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(true);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
   const [durationSeconds, setDurationSeconds] = createSignal(0);
-  const [audioStatus, setAudioStatus] = createSignal("Comprobando pista de audio…");
+  const [audioStatus, setAudioStatus] = createSignal("Comprobando pistas de audio…");
+  const [selectedAudioTrack, setSelectedAudioTrack] = createSignal<string | undefined>(undefined);
   const { ref: focusRef } = useFocusable({ focusId: props.focusId, onKey: {} });
 
   const seekBy = (delta: number) => {
     if (!videoRef) return;
-    const limit = durationSeconds() || MAX_VOD_SECONDS;
-    const target = Math.max(0, Math.min(limit, positionSeconds() + delta));
+    const limit = durationSeconds();
+    if (!Number.isFinite(limit) || limit <= 0) {
+      props.onDiagnostic?.("BÚSQUEDA OMITIDA: Roku todavía no informó una duración fiable.");
+      return;
+    }
+    const target = Math.max(0, Math.min(Math.max(0, limit - 1), positionSeconds() + delta));
     try {
       videoRef.seekTo(target);
       setPositionSeconds(target);
@@ -96,6 +103,18 @@ export function PlayerScreen(props: PlayerScreenProps) {
         setControlsVisible(true);
         seekBy(key === "fastforward" ? 30 : 10);
         break;
+      case "down":
+        setControlsVisible(true);
+        if (availableAudioTracks.length > 1) {
+          const current = availableAudioTracks.findIndex(track => track.Track === activeAudioTrack);
+          const next = availableAudioTracks[(current + 1) % availableAudioTracks.length];
+          setSelectedAudioTrack(next.Track);
+          setAudioStatus("Cambiando a: " + [next.Language, next.Name, next.Format].filter(Boolean).join(" / "));
+          props.onDiagnostic?.("SOLICITUD DE CAMBIO DE AUDIO: " + next.Track);
+        } else {
+          setAudioStatus(availableAudioTracks.length === 1 ? "Solo hay una pista de audio" : "Roku no ha detectado pistas adicionales");
+        }
+        break;
     }
   };
 
@@ -135,6 +154,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         <video
           ref={attachVideoRef}
           focusable={true}
+          audioTrack={selectedAudioTrack()}
           width={1920}
           height={1080}
           enableUI={true}
@@ -144,27 +164,28 @@ export function PlayerScreen(props: PlayerScreenProps) {
           onState={(state: string) => {
             setCurrentState(state);
             if (state === "playing") hasStarted = true;
-            const format = (videoRef as (VideoRef & { audioFormat?: string }) | undefined)?.audioFormat;
-            if (format) setAudioStatus("Formato de audio: " + format);
-            props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + (format ? " · audio=" + format : ""));
+            props.onDiagnostic?.("ESTADO DEL VIDEO: " + state);
             props.onState?.(state);
             if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
             if (state === "finished" && !hasStarted) {
               props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
             }
           }}
-          onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format?: string }>) => {
-            if (!tracks.length) {
+          onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }>) => {
+            availableAudioTracks = tracks ?? [];
+            if (!availableAudioTracks.length) {
               setAudioStatus("ROKU NO DETECTA PISTAS DE AUDIO");
               props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");
             } else {
-              const summary = tracks.map(track => [track.Language, track.Name, track.Format].filter(Boolean).join(" / ")).join(" · ");
+              const summary = availableAudioTracks.map(track => [track.Language, track.Name, track.Format].filter(Boolean).join(" / ")).join(" · ");
               setAudioStatus("Pistas detectadas: " + summary.slice(0, 130));
-              props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));
+              props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(availableAudioTracks));
             }
           }}
           onCurrentAudioTrack={(track: string) => {
-            setAudioStatus(track ? "Pista activa: " + track : "No hay pista de audio activa");
+            activeAudioTrack = track || "";
+            const detail = availableAudioTracks.find(item => item.Track === activeAudioTrack);
+            setAudioStatus(track ? "Pista activa: " + (detail ? [detail.Language, detail.Name, detail.Format].filter(Boolean).join(" / ") : track) : "No hay pista de audio activa");
             props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track);
           }}
           mute={false}
@@ -199,7 +220,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
             <VideoContentNode
               title={props.title}
               url={props.source.url}
-              streamformat={streamformat}
               httpHeaders={httpHeaders}
               subtitleTracks={subtitleTracks}
             />
