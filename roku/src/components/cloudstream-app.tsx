@@ -258,8 +258,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 <Focusable id={"detail-episode-"+index}
                   nextFocusUp="detail-content"
                   nextFocusDown={sources().length?("detail-source-"+Math.min(index,Math.min(sources().length,8)-1)):"detail-back"}
-                  nextFocusLeft={index%4>0?("detail-episode-"+(index-1)):""}
-                  nextFocusRight={index%4<3&&index<7?("detail-episode-"+(index+1)):""}>
+                  nextFocusLeft={index%3>0?("detail-episode-"+(index-1)):""}
+                  nextFocusRight={index%3<2&&index<7?("detail-episode-"+(index+1)):""}>
                   <button translation={[340+(index%3)*390,330+Math.floor(index/3)*70]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>
                 </Focusable>
               ))}
@@ -267,8 +267,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 <Focusable id={"detail-source-"+index}
                   nextFocusUp={episodes().length?("detail-episode-"+Math.min(index,Math.min(episodes().length,8)-1)):"detail-content"}
                   nextFocusDown="detail-back"
-                  nextFocusLeft={index%4>0?("detail-source-"+(index-1)):""}
-                  nextFocusRight={index%4<3&&index<7?("detail-source-"+(index+1)):""}>
+                  nextFocusLeft={index%3>0?("detail-source-"+(index-1)):""}
+                  nextFocusRight={index%3<2&&index<7?("detail-source-"+(index+1)):""}>
                   <button translation={[340+(index%3)*390,(episodes().length?500:330)+Math.floor(index/3)*70]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>
                 </Focusable>
               ))}
@@ -350,7 +350,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                   {row.items.map((item,itemIndex)=>(
                     <group translation={[itemIndex*245,58]}>
                       <rectangle color="0x20202AFF" width={210} height={300}/>
-                      <poster width={210} height={270} loadDisplayMode="scaleToFill" uri={item.posterUrl??""}/>
+                      <poster width={210} height={270} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
                       <label color="0xFFFFFFFF" translation={[4,274]} text={item.title.length>27?item.title.slice(0,24)+"...":item.title} width={204} height={42}/>
                       <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
                         nextFocusUp={homeCardUpTarget(rowIndex,itemIndex)}
@@ -369,7 +369,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 <Focusable id="home-prev-col" nextFocusLeft="home-next-row" nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button translation={[520,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
                 <Focusable id="home-next-col" nextFocusLeft="home-prev-col" nextFocusUp={homeLastCardTarget()}><button translation={[780,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
               </group>
-              <label color="0x85858FFF" translation={[0,860]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
+              <label color="0x85858FFF" translation={[0,910]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
               {!busy()&&visibleRows().length===0?<label color="0xBDBDC7FF" translation={[0,160]} text="No hay títulos para esta categoría." width={1500} height={70}/>:null}
             </group>
           )}
