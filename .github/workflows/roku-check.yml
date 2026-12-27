@@ -52,10 +52,10 @@ jobs:
               im = Image.new("RGB", size, (16, 13, 24))
               d = ImageDraw.Draw(im)
               margin = max(4, int(min(size) * .06))
-              d.rounded_rectangle((margin, margin, w-margin, h-margin), radius=max(8, int(h*.13)), fill=(38, 27, 49), outline=(128, 80, 216), width=max(2, int(h*.025)))
+              d.rounded_rectangle((margin, margin, w-margin, h-margin), radius=max(8, int(h*.13)), fill=(20, 32, 51), outline=(88, 199, 223), width=max(2, int(h*.025)))
               cx, cy = w//2, int(h*.42)
               r = int(min(w,h)*.19)
-              d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(128,80,216))
+              d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(88,199,223))
               d.polygon([(cx-int(r*.42),cy-int(r*.65)),(cx+int(r*.68),cy),(cx-int(r*.42),cy+int(r*.65))], fill=(255,255,255))
               try:
                   font = ImageFont.truetype("DejaVuSans-Bold.ttf", max(9,int(h*.15)))
