@@ -55,6 +55,17 @@ function normalize(value: string): string {
     .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim()
     .replace(/\s+/g, " ");
 }
+function searchTitleVariants(title: string): string[] {
+  const normalized = normalize(title);
+  const variants = new Set<string>([title]);
+  // NuvioFeed localizes this TMDB entry, while source catalogs commonly retain
+  // its original English release title.
+  if (normalized === normalize("Spider-Man: Un nuevo día") || normalized === normalize("Spider-Man: Brand New Day")) {
+    variants.add("Spider-Man: Brand New Day");
+    variants.add("Spider-Man Brand New Day");
+  }
+  return [...variants];
+}
 function titleScore(left: string, right: string): number {
   const a = normalize(left), b = normalize(right);
   if (!a || !b) return 0;
@@ -180,13 +191,22 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     const providers = this.getProviders().filter(provider => provider.id !== this.id);
     const results = await Promise.all(providers.map(async provider => {
       try {
-        const cards = await provider.search(title);
-        const candidates = cards.filter(card => series
+        const variants = searchTitleVariants(title);
+        const responses = await Promise.all(variants.map(async term => {
+          try { return await provider.search(term); }
+          catch (error) {
+            this.lastLookupErrors.push(provider.name + " («" + term + "»): " + (error instanceof Error ? error.message : String(error)));
+            return [];
+          }
+        }));
+        const uniqueCards = new Map<string, MediaCard>();
+        for (const card of responses.flat()) if (!uniqueCards.has(card.id)) uniqueCards.set(card.id, card);
+        const candidates = [...uniqueCards.values()].filter(card => series
           ? card.type !== "movie"
           : card.type === "movie");
         const ranked = candidates.map(card => {
           const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
-          const score = titleScore(title, candidateTitle);
+          const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
           const yearMatches = year == null || card.year == null || card.year === year;
           return { card, score: yearMatches ? score : 0 };
         }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
