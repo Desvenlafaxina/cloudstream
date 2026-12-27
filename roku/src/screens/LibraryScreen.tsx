@@ -25,7 +25,7 @@ export function LibraryScreen(props: { initialFocusId: object; onBack: () => voi
         <label translation={[28, 132]} text="El progreso se guarda durante la reproducción; la lista visual del historial aún está pendiente." color="0x92929AFF" width={620} height={54} />
       </group>
       <group translation={[1140, 850]}>
-        <FocusActionButton label="←  VOLVER" focusId={props.initialFocusId} onSelect={props.onBack} width={270} compact={true} />
+        <FocusActionButton label="VOLVER AL INICIO" focusId={props.initialFocusId} onSelect={props.onBack} width={270} compact={true} />
       </group>
     </group>
   );
