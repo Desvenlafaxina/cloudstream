@@ -16,9 +16,9 @@ function SideMenuItem(props: {
   const active = () => props.selected || isFocused();
   return (
     <group ref={ref}>
-      <rectangle width={270} height={66} color={active() ? "0x292D42FF" : "0x111722FF"} />
+      <rectangle width={270} height={66} color={active() ? "0x292D42FF" : "0x111722FF"} effect={<effect borderRadius={16} />} />
       <rectangle width={5} height={66} color={props.selected ? "0xA995FFFF" : "0x00000000"} />
-      <rectangle translation={[18, 13]} width={40} height={40} color={active() ? "0x5544A8FF" : "0x252B39FF"} />
+      <rectangle translation={[18, 13]} width={40} height={40} color={active() ? "0x5544A8FF" : "0x252B39FF"} effect={<effect borderRadius={12} />} />
       <label translation={[32, 20]} width={24} height={28} color="0xFFFFFFFF" text={["⌂","⌕","▤","＋","⚙"][sections.indexOf(props.label)]} />
       <label
         translation={[74, 17]}
