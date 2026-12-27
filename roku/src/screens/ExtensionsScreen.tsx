@@ -2,7 +2,7 @@ import { createSignal, onMount } from "@roku-sdk/solid";
 import { StandardKeyboardDialog } from "@roku-sdk/components";
 import { getRegistry } from "@roku-sdk/runtime/registry";
 import { FocusActionButton } from "../components/FocusActionButton";
-import { fetchRepository, normalizeRepositoryUrl, type RokuExtensionRepository } from "../services/extension-repository";
+import { fetchRepository, fetchExtensionProviderConfig, normalizeRepositoryUrl, type RokuExtensionRepository } from "../services/extension-repository";
 import { importAndroidCloudStreamRepository, type RokuConversionReport } from "../services/android-cloudstream-repo";
 import { persistImportedProviders } from "../services/catalog-service";
 
@@ -66,12 +66,15 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     setStatus("Consultando repositorio…");
     try {
       const repository = await fetchRepository(url);
+      const manifests = await Promise.allSettled(repository.extensions.map(entry => fetchExtensionProviderConfig(entry)));
+      const configs = manifests.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+      if (configs.length) await persistImportedProviders(configs);
       const updated = [...repositories(), repository];
       const registry = await getRegistry();
       registry.create(registrySection).write(registryKey, JSON.stringify(updated.map(item => item.url)));
       await registry.flush();
       setRepositories(updated);
-      setStatus("Añadido: " + repository.name + " · " + repository.extensions.length + " extensiones Roku detectadas.");
+      setStatus("Añadido: " + repository.name + " · " + repository.extensions.length + " extensiones · " + configs.length + " proveedores instalados." );
       setInputUrl("");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo añadir el repositorio.");
