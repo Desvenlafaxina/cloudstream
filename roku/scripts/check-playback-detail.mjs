@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [router, providers, player, openMedia, config] = await Promise.all([
+const [router, providers, player, openMedia, config, nativePlayer, extensions, cards, home] = await Promise.all([
   read("../src/screens/ContentRouter.tsx"),
   read("../src/services/catalog-service.ts"),
   read("../src/screens/PlayerScreen.tsx"),
   read("../src/services/open-media-provider.ts"),
   read("../roku-config.ts"),
+  read("../src/components/player-screen.tsx"),
+  read("../src/screens/ExtensionsScreen.tsx"),
+  read("../src/components/PosterCard.tsx"),
+  read("../src/screens/HomeScreen.tsx"),
 ]);
 
 assert.match(router, /import \{ Show \} from "@roku-sdk\/solid"/);
@@ -22,6 +26,15 @@ assert.match(player, /setStalled\(true\)/);
 assert.match(player, /Start the watchdog as soon as the player screen mounts/);
 assert.match(player, /must not keep postponing the timeout forever/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version: 188/);
+assert.match(config, /build_version: 189/);
+assert.match(nativePlayer, /<KeyHandler keys=\{\["back"\]\} gainFocus/);
+assert.match(nativePlayer, /props\.onExit\?\./);
+assert.match(extensions, /const PAGE_SIZE = 3/);
+assert.match(extensions, /Validando índice Roku/);
+assert.match(extensions, /importAndroidCloudStreamRepository/);
+assert.match(extensions, /MÁS EXTENSIONES/);
+assert.doesNotMatch(extensions, /catch \{\s*const leaf/);
+assert.match(cards, /props\.focused\(\)/);
+assert.match(home, /VER DETALLES/);
 
-console.log("Playback detail regression guard: OK");
+console.log("StreamBox regression guard: OK");
