@@ -28,7 +28,7 @@ export function ContentRouter(props: {
 }) {
   const routedItem = "item" in props.route ? props.route.item : undefined;
   return (
-    <group translation={[390, 92]}>
+    <group translation={[390, 92]} clippingRect={[0, 0, 1530, 988]}>
       <FocusBoundary focusId={props.regionId} initialFocus={props.route.name === "Inicio" ? props.gridFocusId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
         {props.route.name === "Inicio" ? (
           <HomeScreen

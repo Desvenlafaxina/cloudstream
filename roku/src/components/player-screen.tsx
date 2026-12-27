@@ -1,5 +1,5 @@
 import { KeyHandler, VideoContentNode, type VideoRef } from "@roku-sdk/components";
-import { onCleanup } from "@roku-sdk/solid";
+import { onCleanup, onMount } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -24,7 +24,7 @@ function languageCode(language?: string): string {
   return normalized ? codes[normalized] ?? normalized : "und";
 }
 
-/** Native Roku Video node with structured diagnostics for failed/buffering streams. */
+/** Native Roku Video node. Focus and start playback only after the node is mounted. */
 export function PlayerScreen(props: PlayerScreenProps) {
   const errors = validatePlaybackSource(props.source);
   if (errors.length > 0) {
@@ -59,6 +59,24 @@ export function PlayerScreen(props: PlayerScreenProps) {
     props.onError?.(details || "Roku informó un error de reproducción sin detalles.");
   };
 
+  onMount(() => {
+    // RSG creates and attaches the native node after the JSX transaction.
+    // Explicit focus + play here avoids issuing PLAY before content is attached.
+    if (!videoRef) {
+      props.onError?.("Roku no creó la referencia del reproductor de vídeo.");
+      return;
+    }
+    try {
+      videoRef.focus();
+      videoRef.play();
+      console.log("StreamBox player started", { title: props.title, format: streamformat, url: props.source.url });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("StreamBox could not start native Video node", message);
+      props.onError?.("No se pudo iniciar el reproductor nativo: " + message);
+    }
+  });
+
   onCleanup(() => {
     if (videoRef) {
       try { videoRef.stop(); } catch (error) { console.warn("Could not stop Roku video node", error); }
@@ -72,47 +90,51 @@ export function PlayerScreen(props: PlayerScreenProps) {
         props.onExit?.();
       }
     }}>
-    <video
-      ref={videoRef}
-      width={1920}
-      height={1080}
-      enableUI={true}
-      enableTrickPlay={true}
-      enableDecoderStats={true}
-      notificationInterval={2}
-      onState={(state: string) => {
-        props.onState?.(state);
-        if (state === "error") reportError("El reproductor de Roku no pudo abrir el flujo.");
-      }}
-      onErrorMsg={(message: string) => reportError(message)}
-      onErrorCode={(code: number) => { lastErrorCode = code; reportError("Error HTTP o del reproductor."); }}
-      onErrorStr={(message: string) => { lastErrorStr = message; reportError("Detalle técnico de Roku."); }}
-      onErrorInfo={(info) => {
-        lastErrorInfo = [info.category, info.source, info.dbgmsg, `errcode=${info.errcode}`].filter(Boolean).join("/");
-        reportError("Diagnóstico interno de Roku.");
-      }}
-      onDecoderStats={(stats) => {
-        if (stats.streamErrorCount > 0) console.warn("Roku decoder stream errors", stats);
-      }}
-      onPosition={(seconds: number) => { props.onPosition?.(seconds); }}
-      onDuration={(seconds: number) => {
-        props.onDuration?.(seconds);
-        if (!restoredPosition && (props.initialPosition ?? 0) > 5 && seconds > 0) {
-          videoRef.seekTo(Math.min(props.initialPosition!, Math.max(0, seconds - 5)));
-          restoredPosition = true;
+      <video
+        ref={videoRef}
+        focusable={true}
+        width={1920}
+        height={1080}
+        enableUI={true}
+        enableTrickPlay={true}
+        enableDecoderStats={true}
+        notificationInterval={2}
+        onState={(state: string) => {
+          console.log("StreamBox video state", state);
+          props.onState?.(state);
+          if (state === "error") reportError("El reproductor de Roku no pudo abrir el flujo.");
+        }}
+        onErrorMsg={(message: string) => reportError(message)}
+        onErrorCode={(code: number) => { lastErrorCode = code; reportError("Error HTTP o del reproductor."); }}
+        onErrorStr={(message: string) => { lastErrorStr = message; reportError("Detalle técnico de Roku."); }}
+        onErrorInfo={(info) => {
+          lastErrorInfo = [info.category, info.source, info.dbgmsg, `errcode=${info.errcode}`].filter(Boolean).join("/");
+          reportError("Diagnóstico interno de Roku.");
+        }}
+        onPlayStartInfo={(info) => console.log("StreamBox play-start diagnostics", info)}
+        onDownloadedSegment={(info) => console.log("StreamBox downloaded segment", info)}
+        onStreamingSegment={(info) => console.log("StreamBox streaming segment", info)}
+        onDecoderStats={(stats) => {
+          if (stats.streamErrorCount > 0) console.warn("Roku decoder stream errors", stats);
+        }}
+        onPosition={(seconds: number) => props.onPosition?.(seconds)}
+        onDuration={(seconds: number) => {
+          props.onDuration?.(seconds);
+          if (!restoredPosition && (props.initialPosition ?? 0) > 5 && seconds > 0) {
+            videoRef.seekTo(Math.min(props.initialPosition!, Math.max(0, seconds - 5)));
+            restoredPosition = true;
+          }
+        }}
+        content={
+          <VideoContentNode
+            title={props.title}
+            url={props.source.url}
+            streamformat={streamformat}
+            httpHeaders={httpHeaders}
+            subtitleTracks={subtitleTracks}
+          />
         }
-      }}
-      content={
-        <VideoContentNode
-          title={props.title}
-          url={props.source.url}
-          streamformat={streamformat}
-          httpHeaders={httpHeaders}
-          subtitleTracks={subtitleTracks}
-        />
-      }
-      control="play"
-    />
+      />
     </KeyHandler>
   );
 }

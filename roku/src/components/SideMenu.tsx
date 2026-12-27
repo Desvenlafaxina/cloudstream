@@ -2,6 +2,7 @@ import { FocusBoundary, useFocusable, onPress } from "@roku-sdk/navigation";
 
 export type AppSection = "Inicio" | "Buscar" | "Mi biblioteca" | "Extensiones" | "Ajustes";
 const sections: AppSection[] = ["Inicio", "Buscar", "Mi biblioteca", "Extensiones", "Ajustes"];
+const icons = ["⌂", "⌕", "▤", "＋", "⚙"];
 
 function SideMenuItem(props: {
   label: AppSection;
@@ -16,18 +17,21 @@ function SideMenuItem(props: {
   const active = () => props.selected || isFocused();
   return (
     <group ref={ref}>
-      <rectangle width={270} height={66} color={active() ? "0x292D42FF" : "0x111722FF"} effect={<effect borderRadius={16} />} />
-      <rectangle width={5} height={66} color={props.selected ? "0xA995FFFF" : "0x00000000"} />
-      <rectangle translation={[18, 13]} width={40} height={40} color={active() ? "0x5544A8FF" : "0x252B39FF"} effect={<effect borderRadius={12} />} />
-      <label translation={[32, 20]} width={24} height={28} color="0xFFFFFFFF" text={["⌂","⌕","▤","＋","⚙"][sections.indexOf(props.label)]} />
+      <rectangle width={270} height={66} color={active() ? "0x292D42FF" : "0x151B28FF"} effect={<effect borderRadius={16} />} />
+      <rectangle width={4} height={66} color={props.selected ? "0xB7A5FFFF" : "0x00000000"} effect={<effect borderRadius={2} />} />
+      <rectangle translation={[14, 11]} width={44} height={44} color={active() ? "0x5948B8FF" : "0x252E40FF"} effect={<effect borderRadius={13} />} />
+      <label translation={[27, 18]} width={28} height={30} color={active() ? "0xFFFFFFFF" : "0xC3CBDAFF"} text={icons[sections.indexOf(props.label)]} />
       <label
-        translation={[74, 17]}
-        width={180}
+        translation={[72, 17]}
+        width={184}
         height={34}
         color={active() ? "0xFFFFFFFF" : "0xB9C1D2FF"}
         font={active() ? "font:MediumBoldSystemFont" : "font:MediumSystemFont"}
         text={props.label}
       />
+      {props.selected ? (
+        <label translation={[238, 19]} text="›" color="0xC9BDFFFF" width={20} height={30} />
+      ) : null}
     </group>
   );
 }
@@ -40,9 +44,14 @@ export function SideMenu(props: {
 }) {
   return (
     <group translation={[72, 142]}>
-      <label text="STREAMBOX" color="0xFFFFFFFF" width={290} height={52} font="font:LargeBoldSystemFont" />
-      <label translation={[2, 48]} text="TU CENTRO DE CONTENIDO" color="0x8F9BB2FF" width={280} height={30} />
-      <rectangle translation={[0, 91]} width={270} height={2} color="0x30384AFF" />
+      <rectangle translation={[-18, -20]} width={306} height={830} color="0x151A27FF" effect={<effect borderRadius={26} />} />
+      <rectangle translation={[-18, -20]} width={306} height={830} color="0x00000000" effect={<effect borderRadius={26} borderWidth={2} borderColor="0x293246FF" />} />
+      <rectangle translation={[0, -2]} width={48} height={48} color="0x5948B8FF" effect={<effect borderRadius={15} />} />
+      <label translation={[13, 6]} text="S" color="0xFFFFFFFF" width={30} height={34} font="font:LargeBoldSystemFont" />
+      <label translation={[60, 0]} text="STREAMBOX" color="0xFFFFFFFF" width={220} height={38} font="font:LargeBoldSystemFont" />
+      <label translation={[61, 38]} text="TU ESPACIO DE CINE" color="0x929DB2FF" width={210} height={26} />
+      <rectangle translation={[0, 72]} width={270} height={2} color="0x30394DFF" />
+      <label translation={[2, 91]} text="MENÚ PRINCIPAL" color="0x7F8CA5FF" width={260} height={28} font="font:SmallBoldSystemFont" />
       <FocusBoundary
         focusId={props.regionId}
         navigation="vertical"
@@ -50,7 +59,7 @@ export function SideMenu(props: {
         rememberLastFocus={true}
       >
         {sections.map((section, index) => (
-          <group translation={[0, 122 + index * 78]}>
+          <group translation={[0, 132 + index * 78]}>
             <SideMenuItem
               label={section}
               selected={props.active === section}
@@ -60,8 +69,9 @@ export function SideMenu(props: {
           </group>
         ))}
       </FocusBoundary>
-      <rectangle translation={[0, 650]} width={270} height={2} color="0x30384AFF" />
-      <label translation={[2, 672]} text="Navega con tu control Roku" color="0x77839AFF" width={270} height={54} />
+      <rectangle translation={[0, 548]} width={270} height={2} color="0x30394DFF" />
+      <label translation={[2, 568]} text="STREAMBOX  ·  ROKU" color="0xAEB7C9FF" width={260} height={28} font="font:SmallBoldSystemFont" />
+      <label translation={[2, 600]} text="Navega con tu control remoto" color="0x7F8CA5FF" width={270} height={48} />
     </group>
   );
 }

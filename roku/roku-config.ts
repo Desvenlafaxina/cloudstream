@@ -9,7 +9,7 @@ const config: RokuConfig = {
       rsg_version: "2.0",
       major_version: 0,
       minor_version: 1,
-      build_version: 190
+      build_version: 191
     }
   }
 };
