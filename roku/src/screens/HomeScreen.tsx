@@ -18,7 +18,14 @@ export interface HomeScreenProps {
 let cachedCatalogRows: DemoTitle[][] | null = null;
 const categoryFocusRegionId = {};
 const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}];
-let cachedProviderKey: string | null = null;\n\nconst GRID_COLUMNS = 6;\nfunction makeGridRows(items: DemoTitle[]): DemoTitle[][] {\n  const rows: DemoTitle[][] = [];\n  for (let i = 0; i < items.length; i += GRID_COLUMNS) rows.push(items.slice(i, i + GRID_COLUMNS));\n  return rows.length ? rows : [[]];\n}
+let cachedProviderKey: string | null = null;
+
+const GRID_COLUMNS = 6;
+function makeGridRows(items: DemoTitle[]): DemoTitle[][] {
+  const rows: DemoTitle[][] = [];
+  for (let i = 0; i < items.length; i += GRID_COLUMNS) rows.push(items.slice(i, i + GRID_COLUMNS));
+  return rows.length ? rows : [[]];
+}
 
 function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
