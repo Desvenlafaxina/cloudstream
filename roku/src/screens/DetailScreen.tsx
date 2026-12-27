@@ -13,11 +13,11 @@ export function DetailScreen(props: {
     .filter(({ source }) => isRokuPlayableSource(source));
   return (
     <group>
-      <poster uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} translation={[0, 0]} width={1370} height={430} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
-      <rectangle width={1370} height={430} color="0x090B12D9" />
+      <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} translation={[0, 0]} width={1370} height={430} loadDisplayMode="scaleToFill" effect={<effect borderRadius={22} />} visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
+      <rectangle width={1370} height={430} color="0x090B12D9" effect={<effect borderRadius={22} />} />
       <rectangle translation={[0, 410]} width={1370} height={20} color="0x10131DFF" />
-      <poster uri={props.item.posterUrl ?? ""} translation={[54, 70]} width={245} height={350} loadDisplayMode="scaleToFit" visible={!!props.item.posterUrl} />
-      <rectangle translation={[54, 70]} width={245} height={350} color="0x242838FF" visible={!props.item.posterUrl} />
+      <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[54, 70]} width={245} height={350} loadDisplayMode="scaleToFit" effect={<effect borderRadius={16} />} visible={!!props.item.posterUrl} />
+      <rectangle translation={[54, 70]} width={245} height={350} color="0x242838FF" effect={<effect borderRadius={16} />} visible={!props.item.posterUrl} />
       <label translation={[340, 76]} text={props.item.title} color="0xFFFFFFFF" width={960} height={76} font="font:LargeBoldSystemFont" />
       <label translation={[340, 160]} text={[props.item.year ? String(props.item.year) : "", props.item.type === "movie" ? "Película" : props.item.type === "series" ? "Serie" : "Contenido", props.item.rating ? `★ ${props.item.rating}` : ""].filter(Boolean).join("   ·   ")} color="0xD4D7E2FF" width={940} height={40} />
       <label translation={[340, 218]} text={props.item.overview ?? "Sin descripción disponible."} color="0xE4E6EDFF" width={940} height={116} />
