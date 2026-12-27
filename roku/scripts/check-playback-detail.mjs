@@ -81,12 +81,12 @@ assert.match(animeav, /Public MP4 embed resolution failed/);
 
 const gnula = await read("../src/services/gnulahd-provider.ts");
 assert.match(gnula, /function decodeBase64Ascii/);
-assert.match(gnula, /buffer&=\(1<<bits\)-1/);
-assert.match(gnula, /resolvePublicMp4Upload\(decoded,\s*embedUrl\)/);
-assert.match(gnula, /videosOriginal/);
-assert.match(gnula, /iframeTags/);
-assert.match(gnula, /data-lazy-src/);
-assert.match(gnula, /GnulaHD public MP4 embed failed/);
+assert.match(gnula, /function xorDecodePlayer/);
+assert.match(gnula, /wp-json\/gnrd\/v1\/player/);
+assert.match(gnula, /X-Requested-With": "XMLHttpRequest"/);
+assert.match(gnula, /data-id/);
+assert.match(gnula, /data-t/);
+assert.match(gnula, /resolvePublicMediaEmbed/);
 
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
 assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-mpegURL,\*\/\*"/);
