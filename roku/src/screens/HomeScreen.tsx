@@ -40,7 +40,7 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: 30,
     cellSize: [224, 336],
     cellSpacing: [26, 26],
-    translation: [0, 490],
+    translation: [0, 530],
     width: 1370,
     height: 430,
     focusId: props.gridFocusId,
