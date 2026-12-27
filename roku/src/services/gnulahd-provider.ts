@@ -29,7 +29,7 @@ function decodeBase64Ascii(value: string): string | undefined {
   const digit=alphabet.indexOf(char);
   if(digit<0)return undefined;
   buffer=(buffer<<6)|digit;bits+=6;
-  if(bits>=8){bits-=8;output+=String.fromCharCode((buffer>>bits)&255);}
+  if(bits>=8){bits-=8;output+=String.fromCharCode((buffer>>bits)&255);buffer&=(1<<bits)-1;}
  }
  return output;
 }
