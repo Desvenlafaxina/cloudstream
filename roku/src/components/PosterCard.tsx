@@ -4,7 +4,7 @@ import type { DemoTitle } from "../domain/demo-catalog";
 
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
   <group>
-    <rectangle width={props.width} height={props.height} color="0x171717FF" effect={<effect borderRadius={15} />} />
+    <rectangle width={props.width} height={props.height} color="0x111827FF" effect={<effect borderRadius={18} />} />
     <poster
       shaderCompatible
       uri={props.item?.posterUrl ?? ""}
@@ -12,36 +12,36 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       height={props.height - 8}
       translation={[4, 4]}
       loadDisplayMode="scaleToFill"
-      effect={<effect borderRadius={13} />}
+      effect={<effect borderRadius={15} />}
       visible={!!props.item?.posterUrl}
     />
     <rectangle
       width={props.width - 8}
-      height={props.height * 0.38}
-      translation={[4, props.height * 0.62]}
-      color="0x080808E8"
-      effect={<effect borderRadius={[0, 0, 13, 13]} />}
+      height={props.height * 0.44}
+      translation={[4, props.height * 0.56]}
+      color="0x080D18EF"
+      effect={<effect borderRadius={[0, 0, 15, 15]} />}
     />
     <label
-      translation={[16, props.height * 0.70]}
-      width={props.width - 32}
-      height={58}
+      translation={[17, props.height * 0.68]}
+      width={props.width - 34}
+      height={62}
       color="0xFFFFFFFF"
       font="font:MediumBoldSystemFont"
       text={props.item?.title ?? "Cargando"}
     />
     <label
-      translation={[16, props.height * 0.91]}
-      width={props.width - 32}
-      height={28}
-      color="0xD0D0D0FF"
+      translation={[17, props.height * 0.90]}
+      width={props.width - 34}
+      height={26}
+      color="0xB9C6D8FF"
       text={props.item?.subtitle ?? ""}
     />
     <rectangle
       width={props.width}
       height={props.height}
       color="0x00000000"
-      effect={<effect borderRadius={15} borderWidth={props.focused() ? 5 : 0} borderColor="0xE50914FF" />}
+      effect={<effect borderRadius={18} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0x58C7DFFF" : "0xFFFFFF26"} />}
     />
   </group>
 );
