@@ -15,6 +15,7 @@ export interface PlayerScreenProps {
   onError?: (message: string) => void;
   onPosition?: (seconds: number) => void;
   onDuration?: (seconds: number) => void;
+  onDiagnostic?: (message: string) => void;
   initialPosition?: number;
   focusId: object;
 }
@@ -84,6 +85,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
         onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
         onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
         onErrorStr={(message: string) => props.onError?.(message)}
+        onDownloadedSegment={(info: Record<string, unknown>) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
+        onStreamingSegment={(info: Record<string, unknown>) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
         onPosition={(value: number) => {
           if (!Number.isFinite(value) || value < 0 || value > MAX_VOD_SECONDS) return;
           props.onPosition?.(value);
