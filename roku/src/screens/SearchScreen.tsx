@@ -88,12 +88,18 @@ export function SearchScreen(props: {
 
   return (
     <group>
-      <label text="Buscar" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 62]} text={query() ? `Consulta: ${query()}` : "Busca en todos los catálogos conectados"} color="0x9EA3B5FF" width={1300} height={38} />
-      <group translation={[0, 138]}>
-        <FocusActionButton label="Buscar título" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
+      <label text="BUSCAR CONTENIDO" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 58]} text="Una búsqueda. Todos tus catálogos conectados." color="0x91A5BDFF" width={1300} height={34} />
+      <group translation={[0, 112]}>
+        <rectangle width={1370} height={112} color="0x101D2DFF" effect={<effect borderRadius={18} />} />
+        <rectangle width={5} height={112} color="0x58C7DFFF" effect={<effect borderRadius={2} />} />
+        <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0x70D8EFFF" width={760} height={26} font="font:SmallBoldSystemFont" />
+        <label translation={[24, 48]} text={query() || "Pulsa el botón para escribir un título"} color="0xF4F7FCFF" width={760} height={38} font="font:MediumBoldSystemFont" />
+        <group translation={[900, 20]}>
+          <FocusActionButton label="⌕  BUSCAR TÍTULO" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
+        </group>
       </group>
-      <label translation={[480, 154]} text={status()} color="0xB7BDCCFF" width={850} height={42} />
+      <label translation={[0, 246]} text={status()} color="0xAABBD0FF" width={1370} height={38} />
       {count() > 0 ? grid.element : null}
       {showKeyboard() ? (
         <StandardKeyboardDialog
