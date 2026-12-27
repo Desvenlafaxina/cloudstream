@@ -359,7 +359,6 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <Focusable id="home-categories" nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
                 <ButtonRow buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>{setCategory(categories[index]?.type??"all");setHomeRowPage(0);setHomeColumnPage(0);}} />
               </Focusable>
-              </Focusable>
               </FocusableGroup>
               <label color="0xBDBDC7FF" translation={[0,70]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
               {homePageRows().map((row,rowIndex)=>(
