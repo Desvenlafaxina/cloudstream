@@ -158,7 +158,7 @@ export class LaMovieProvider implements CloudStreamProvider {
       title: clean(episode.title ?? "Episodio " + (index + 1)),
       season: episode.season_number ?? 1,
       episode: episode.episode_number ?? index + 1,
-      thumbnailUrl: episode.still_path ? (/^https?:\\/\\//i.test(episode.still_path) ? episode.still_path : "https://image.tmdb.org/t/p/w500" + episode.still_path) : undefined,
+      thumbnailUrl: episode.still_path ? (/^https?:\/\//i.test(episode.still_path) ? episode.still_path : "https://image.tmdb.org/t/p/w500" + episode.still_path) : undefined,
     })).sort((a, b) => (a.season ?? 1) - (b.season ?? 1) || (a.episode ?? 0) - (b.episode ?? 0));
   }
 
