@@ -260,7 +260,7 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
   if (!raw) return [];
   const url = absoluteFrom(raw, embedUrl);
   if (!url || !isDirectMedia(url)) return [];
-  const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: new URL(embedUrl).origin + "/" };
+  const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" };
   if (credential) headers["X-XVS-Playback"] = credential;
   return [{ url, headers }];
 }
