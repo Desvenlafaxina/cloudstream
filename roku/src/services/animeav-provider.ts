@@ -273,23 +273,23 @@ export class AnimeAVProvider implements CloudStreamProvider {
       const parsed = new URL(target);
       if (parsed.hostname !== "animeav1.com" && parsed.hostname !== "www.animeav1.com") return [];
       const html = await requestHtml(target);
-      const videoBlocks = html.match(/<video\\b[^>]*>[\\s\\S]*?<\\/video>/gi) ?? [];
+      const videoBlocks = html.match(/<video\b[^>]*>[\s\S]*?<\/video>/gi) ?? [];
       const candidates: string[] = [];
       for (const block of videoBlocks) {
-        const videoTag = /^<video\\b[^>]*>/i.exec(block)?.[0] ?? "";
+        const videoTag = /^<video\b[^>]*>/i.exec(block)?.[0] ?? "";
         const videoSrc = attribute(videoTag, "src");
         if (videoSrc) candidates.push(videoSrc);
-        for (const match of block.matchAll(/<source\\b[^>]*>/gi)) {
+        for (const match of block.matchAll(/<source\b[^>]*>/gi)) {
           const src = attribute(match[0], "src");
           if (src) candidates.push(src);
         }
       }
       const unique = [...new Set(candidates.map(value => absoluteUrl(decodeHtml(value))).filter((value): value is string => !!value && /^https:\/\//i.test(value)))];
-      return unique.filter(url => /\\.(m3u8|mp4)(?:$|[?#])/i.test(url)).map((url, index) => ({
+      return unique.filter(url => /\.(m3u8|mp4)(?:$|[?#])/i.test(url)).map((url, index) => ({
         id: "animeav-direct-" + index,
-        label: "AnimeAV · " + (/\\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
+        label: "AnimeAV · " + (/\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
         url,
-        mimeType: /\\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
+        mimeType: /\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
         headers: { Referer: target },
       }));
     } catch (error) {
