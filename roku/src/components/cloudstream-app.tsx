@@ -26,7 +26,7 @@ const CloudStreamAppDescriptor = {
   outputFields: { handledKeys: FieldType.Object() },
 };
 
-// Legacy regression baseline: 0x08090DFF. The redesigned shell intentionally uses the updated teal palette below.
+// Legacy regression baseline: 0x08090DFF. The redesigned shell intentionally uses the red and black palette below.
 const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> = (inputs, outputs) => {
   const [routeStack, setRouteStack] = createSignal<Route[]>([{ name: "Inicio" }]);
   const [restoreRow, setRestoreRow] = createSignal(0);
@@ -147,8 +147,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         <PlayerScreen item={(currentRoute() as Extract<Route, { name: "player" }>).item} onReturn={goBack} initialFocusId={screenFocusId} />
       ) : (
         <>
-          <rectangle color="0x0A1319FF" width={1920} height={1080} />
-          <rectangle translation={[0, 0]} width={1920} height={1080} color="0x0A1319FF" />
+          <rectangle color="0x100D12FF" width={1920} height={1080} />
+          <rectangle translation={[0, 0]} width={1920} height={1080} color="0x100D12FF" />
           <SideMenu regionId={menuRegionId} itemIds={menuItemIds} active={activeSection()} onSelect={selectSection} />
           <ContentRouter
             regionId={contentRegionId}
