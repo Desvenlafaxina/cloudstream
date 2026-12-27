@@ -231,7 +231,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </Focusable>
           ) : activeSection()==="Historial" ? (
             <Focusable nextFocusUp="nav-item-3">
-            <group translation={[90,300]}>
+            <group translation={[430,300]}>
               <label color="0xFFFFFFFF" text="Vistos recientemente" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${history().length} títulos en el historial`:"Cargando historial..."} width={1500} height={50}/>
               <ButtonGroup id="history-content" buttons={historyItems().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=historyItems()[index];if(item)void openMedia(item);}} />
@@ -247,7 +247,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 <group translation={[0,130+index*142]}>
                   <label color="0xFFFFFFFF" text={provider.name} width={620} height={42}/>
                   <label color="0xAFAFBAFF" translation={[0,42]} text={provider.detail} width={900} height={55}/>
-                  <button translation={[1040,10]} text={registry.get(provider.id)?"Desinstalar":"Instalar"} onButtonSelected={async()=>{
+                  <button id={index===0?"extensions-content":`extension-${index}`} translation={[1040,10]} text={registry.get(provider.id)?"Desinstalar":"Instalar"} onButtonSelected={async()=>{
                     if(registry.get(provider.id)) registry.unregister(provider.id);
                     else if(providerFactories[provider.id]) {
                       try { registry.register(providerFactories[provider.id]()); }
@@ -264,11 +264,12 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </Focusable>
           ) : activeSection()==="Ajustes" ? (
             <Focusable nextFocusUp="nav-item-5">
-            <group translation={[90,300]}>
+            <group translation={[430,300]}>
               <label color="0xFFFFFFFF" text="Ajustes" width={1500} height={66}/>
               <label color="0xBDBDC7FF" text="Idioma: Español · Subtítulos: sistema Roku · Reproducción: nativa." width={1600} height={70}/>
               <label color="0x85858FFF" translation={[0,90]} text={`Proveedores activos: ${registry.list().map(p=>p.name).join(", ")}`} width={1700} height={70}/>
               <label color="0x85858FFF" translation={[0,170]} text={tmdbKey?"Catálogo de películas TMDB activado.":"Películas: añade tu clave API de TMDB en roku/src/config/catalog.json y vuelve a compilar."} width={1700} height={80}/>
+              <button id="settings-content" translation={[0,280]} text="Volver al inicio" onButtonSelected={()=>{setActiveSection("Inicio");void loadHome();}}/>
             </group>
             </Focusable>
           ) : (
