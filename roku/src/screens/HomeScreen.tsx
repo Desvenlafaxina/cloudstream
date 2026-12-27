@@ -69,7 +69,7 @@ export function HomeScreen(props: HomeScreenProps) {
         const total = rows.reduce((sum, row) => sum + row.length, 0);
         setCount(total);
         const failures = catalogProviders.getHomeErrors();
-        setStatus(items.length ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado") : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
+        setStatus(total > 0 ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado") : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
       }
@@ -81,6 +81,7 @@ export function HomeScreen(props: HomeScreenProps) {
       <label text="Descubre" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
       <label translation={[0, 60]} text={count() ? `Catálogos reales · ${count()} títulos · TMDB / TVmaze / Kitsu / Blender / NASA` : status()} color="0x9EA3B5FF" width={1300} height={38} />
       {grid.element}
+      <label translation={[0, 956]} text="Este producto utiliza la API de TMDB y no está avalado ni certificado por TMDB." color="0x7F8799FF" width={1300} height={28} />
     </group>
   );
 }
