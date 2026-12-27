@@ -141,7 +141,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
     } else if (settingsIndex() === 1 && subtitleTracks().length) {
       setSubtitleIndex(index => {
         const count = subtitleTracks().length + 1;
-        return (index + direction + count) % count - 1;
+        return (index + 1 + direction + count) % count - 1;
       });
     } else if (settingsIndex() === 2) {
       setNotice("La calidad HLS se adapta automáticamente a la conexión. Esta fuente no expone un selector manual a Roku.");
@@ -157,7 +157,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
       return;
     }
     try {
-      videoRef.focus?.();
       console.log("StreamBox Video mounted", {
         title: props.title, format: streamformat, url: props.source.url, playControl: "play",
       });
