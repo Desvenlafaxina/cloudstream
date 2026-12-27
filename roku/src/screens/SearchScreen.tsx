@@ -12,6 +12,10 @@ import { FocusActionButton } from "../components/FocusActionButton";
 const searchGridFocusId = {};
 const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
 const SEARCH_COLUMNS = 6;
+let cachedSearchQuery = "";
+let cachedSearchResults: DemoTitle[] = [];
+let cachedSearchStatus = "Busca películas, series y anime en los catálogos conectados.";
+let cachedSearchCount = 0;
 function makeSearchRows(items: DemoTitle[]): DemoTitle[][] {
   const rows: DemoTitle[][] = [];
   for (let i = 0; i < items.length; i += SEARCH_COLUMNS) rows.push(items.slice(i, i + SEARCH_COLUMNS));
@@ -36,9 +40,12 @@ export function SearchScreen(props: {
   const gridRegionIsFocused = () => focusedId() === searchGridFocusId;
   const [showKeyboard, setShowKeyboard] = createSignal(false);
   const [closeKeyboard, setCloseKeyboard] = createSignal(false);
-  const [query, setQuery] = createSignal("");
-  const [status, setStatus] = createSignal("Busca películas, series y anime en los catálogos conectados.");
-  const [count, setCount] = createSignal(0);
+  const [query, setQueryState] = createSignal(cachedSearchQuery);
+  const setQuery = (value: string) => { cachedSearchQuery = value; setQueryState(value); };
+  const [status, setStatusState] = createSignal(cachedSearchStatus);
+  const setStatus = (value: string) => { cachedSearchStatus = value; setStatusState(value); };
+  const [count, setCountState] = createSignal(cachedSearchCount);
+  const setCount = (value: number) => { cachedSearchCount = value; setCountState(value); };
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: SEARCH_COLUMNS,
@@ -63,6 +70,12 @@ export function SearchScreen(props: {
     },
   });
 
+  if (cachedSearchResults.length) {
+    const restoredRows = makeSearchRows(cachedSearchResults);
+    grid.setNumRows(restoredRows.length);
+    grid.updateRows(0, restoredRows);
+  }
+
   const runSearch = async () => {
     const term = query().trim();
     if (!term) {
@@ -71,6 +84,7 @@ export function SearchScreen(props: {
     }
     setStatus("Buscando en " + catalogProviders.list().map(provider => provider.name).join(", ") + "...");
     setCount(0);
+    cachedSearchResults = [];
     grid.setNumRows(1);
     grid.updateRows(0, [[]]);
     try {
@@ -82,6 +96,7 @@ export function SearchScreen(props: {
         if (!unique.has(key)) unique.set(key, item);
       }
       const cards = [...unique.values()].map(toTitle);
+      cachedSearchResults = cards;
       const resultRows = makeSearchRows(cards);
       grid.setNumRows(resultRows.length);
       grid.updateRows(0, resultRows);
