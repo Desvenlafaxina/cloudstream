@@ -265,7 +265,7 @@ async function resolveVoePublic(embedUrl: string, referer: string): Promise<Arra
   if (!encoded) return [];
   const config = decodeVoePublicConfig(encoded);
   const out: Array<{url:string;headers:Record<string,string>}> = [];
-  const headers = { "User-Agent": PLAYER_UA, Referer: pageUrl };
+  const headers = { "User-Agent": PLAYER_UA, Referer: embedUrl };
   const fallback = Array.isArray(config.fallback) ? config.fallback : [];
   for (const item of fallback) {
     if (!item || typeof item !== "object") continue;
@@ -344,16 +344,16 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
   if (!raw) {
     // Some Vimeos embeds publish a plain <video>/<source> URL instead of a
     // playback-grant object. Accept only direct public MP4/HLS URLs.
-    const published = findPublishedMediaUrls(html, pageUrl).filter(isDirectMedia);
+    const published = findPublishedMediaUrls(html, embedUrl).filter(isDirectMedia);
     if (published.length) {
-      return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: pageUrl } }));
+      return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: embedUrl } }));
     }
     return [];
   }
   const url = absoluteFrom(raw.replace(/\\\//g, "/").replace(/&amp;/g, "&"), embedUrl);
   if (!url || !isDirectMedia(url)) {
-    const published = findPublishedMediaUrls(html, pageUrl).filter(isDirectMedia);
-    return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: pageUrl } }));
+    const published = findPublishedMediaUrls(html, embedUrl).filter(isDirectMedia);
+    return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: embedUrl } }));
   }
   const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: origin + "/" };
   if (credential) headers["X-XVS-Playback"] = credential;
