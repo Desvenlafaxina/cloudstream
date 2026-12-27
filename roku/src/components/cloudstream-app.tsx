@@ -284,25 +284,25 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : (
-            <group translation={[430,285]}>
+            <group translation={[430,180]}>
               <Focusable id="home-categories" nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
                 <ButtonGroup buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
               </Focusable>
               <label color="0xBDBDC7FF" translation={[0,58]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
               {visibleRows().slice(0,2).map((row,rowIndex)=>(
-                <group translation={[0,125+rowIndex*420]}>
+                <group translation={[0,110+rowIndex*360]}>
                   <label color="0xFFFFFFFF" text={row.title} width={1450} height={48}/>
                   {row.items.slice(0,4).map((item,itemIndex)=>(
-                    <group translation={[itemIndex*330,58]}>
-                      <rectangle color="0x25252EFF" width={230} height={280}/>
-                      <poster width={230} height={280} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
-                      <label color="0xFFFFFFFF" translation={[0,286]} text={item.title.length>28?item.title.slice(0,25)+"...":item.title} width={245} height={48}/>
+                    <group translation={[itemIndex*290,58]}>
+                      <rectangle color="0x25252EFF" width={190} height={230}/>
+                      <poster width={190} height={230} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
+                      <label color="0xFFFFFFFF" translation={[0,236]} text={item.title.length>25?item.title.slice(0,22)+"...":item.title} width={210} height={48}/>
                       <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
                         nextFocusUp={rowIndex===0?"home-categories":`home-card-0-${itemIndex}`}
                         nextFocusDown={rowIndex===0?`home-card-1-${itemIndex}`:""}
                         nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
                         nextFocusRight={itemIndex<3?`home-card-${rowIndex}-${itemIndex+1}`:""}>
-                        <button translation={[0,340]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
+                        <button translation={[0,280]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
                       </Focusable>
                     </group>
                   ))}
