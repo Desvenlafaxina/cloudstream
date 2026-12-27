@@ -67,7 +67,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
   }));
   const seekBy = (delta: number) => {
     const end = duration();
-    const target = Math.max(0, Math.min(end > 0 ? end : Number.MAX_SAFE_INTEGER, position() + delta));
+    if (!Number.isFinite(end) || end <= 0) return;
+    const target = Math.max(0, Math.min(end, position() + delta));
     videoRef.seekTo(target);
   };
   const progressWidth = () => duration() > 0
