@@ -320,7 +320,10 @@ export class AnimeAVProvider implements CloudStreamProvider {
           label: "AnimeAV · SUB · HLS",
           url: playlistUrl,
           mimeType: "application/vnd.apple.mpegurl",
-          headers: { Referer: target },
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+            Referer: target,
+          },
         });
       }
       if (sources.length) return sources;
@@ -329,7 +332,10 @@ export class AnimeAVProvider implements CloudStreamProvider {
         label: "AnimeAV · " + (/\.m3u8(?:$|[?#])/i.test(url) ? "HLS directo" : "MP4 directo"),
         url,
         mimeType: /\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : "video/mp4",
-        headers: { Referer: target },
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+          Referer: target,
+        },
       }));
     } catch (error) {
       console.warn("AnimeAV source lookup failed", error);
