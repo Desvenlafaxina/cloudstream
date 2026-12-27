@@ -51,6 +51,11 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     if (route.name === "detail") setRouteStack(stack => [...stack, { name: "player", item: route.item }]);
   };
 
+  const canGoBack = () => {
+    const stack = routeStack();
+    return stack.length > 1 || stack[0]?.name !== "Inicio";
+  };
+
   const goBack = () => {
     setRouteStack(stack => {
       if (stack.length > 1) return stack.slice(0, -1);
@@ -66,7 +71,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       setHandledKeys={outputs.handledKeys}
       initialFocus={menuRegionId}
       navigation="horizontal"
-      onUnhandledKey={{ back: onPress(goBack) }}
+      onUnhandledKey={canGoBack() ? { back: onPress(goBack) } : {}}
     >
       <rectangle color="0x10131DFF" width={1920} height={1080} />
       <rectangle translation={[360, 0]} width={2} height={1080} color="0x2B3040FF" />
