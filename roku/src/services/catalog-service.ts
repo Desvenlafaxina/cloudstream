@@ -3,6 +3,8 @@ import { TmdbMovieProvider, TmdbSeriesProvider } from "./tmdb-movie-provider";
 import { TvMazeProvider } from "./tvmaze-provider";
 import { KitsuProvider } from "./kitsu-provider";
 import { AnimeAVProvider } from "./animeav-provider";
+import { GnulaHDProvider } from "./gnulahd-provider";
+import { FlixLatamProvider } from "./flixlatam-provider";
 import { OpenMediaProvider } from "./open-media-provider";
 import { InternetArchiveProvider } from "./internet-archive-provider";
 import { InvidiousProvider } from "./invidious-provider";
@@ -24,6 +26,8 @@ if (apiKey.trim()) {
 registry.register(new TvMazeProvider());
 registry.register(new KitsuProvider());
 registry.register(new AnimeAVProvider());
+registry.register(new GnulaHDProvider());
+registry.register(new FlixLatamProvider());
 
 let importedLoad: Promise<void> | undefined;
 
