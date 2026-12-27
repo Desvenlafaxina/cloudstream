@@ -1,0 +1,213 @@
+import type { CloudStreamProvider, MediaRow } from "../domain/provider";
+import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
+
+const BASE = "https://raw.githubusercontent.com/ticolibre/NuvioFeed/main";
+const CATALOGS: Array<[string, string]> = [
+  ["movie/trending-movies", "Tendencias · Películas"],
+  ["series/trending-series", "Tendencias · Series"],
+  ["series/crunchyroll", "Crunchyroll"],
+  ["movie/a24", "A24"],
+  ["movie/searchlight", "Searchlight Pictures"],
+  ["movie/focus", "Focus Features"],
+  ["movie/neon", "NEON"],
+  ["movie/blumhouse", "Blumhouse"],
+  ["movie/shudder", "Shudder"],
+  ["movie/cannes", "Cannes · Palma de Oro"],
+  ["movie/sundance", "Sundance"],
+  ["movie/best-picture-winners", "Óscar · Mejor película"],
+  ["movie/best-picture-nominees", "Óscar · Nominadas"],
+  ["movie/ghibli", "Studio Ghibli"],
+  ["movie/globes-drama", "Globos de Oro · Drama"],
+  ["movie/bafta-best-film", "BAFTA · Mejor película"],
+  ["movie/spirit-best-feature", "Independent Spirit"],
+  ["series/mappa", "MAPPA"],
+  ["movie/sxsw-narrative", "SXSW"],
+  ["movie/top-2020s", "Top películas 2020"],
+  ["movie/top-2010s", "Top películas 2010"],
+  ["movie/top-2000s", "Top películas 2000"],
+  ["movie/top-1990s", "Top películas 90"],
+  ["movie/top-1980s", "Top películas 80"],
+  ["series/top-2020s-series", "Top series 2020"],
+  ["series/top-2010s-series", "Top series 2010"],
+  ["series/top-2000s-series", "Top series 2000"],
+  ["series/top-1990s-series", "Top series 90"],
+  ["series/top-1980s-series", "Top series 80"],
+  ["series/top-anime-series", "Top anime"],
+  ["movie/top-horror-1990s-now", "Terror · 1990–hoy"],
+  ["movie/top-drama-1990s-now", "Drama · 1990–hoy"],
+  ["movie/top-docs-2000s-now", "Documentales"],
+  ["movie/top-animated-2000s-now", "Animación"],
+];
+
+type Meta = {
+  id?: string; type?: string; name?: string; poster?: string; background?: string;
+  description?: string; releaseInfo?: string; genres?: string[];
+  app_extras?: { ratings?: { tmdb?: { rating?: string } } };
+  videos?: Array<{ id?: string; season?: number; episode?: number; name?: string }>;
+};
+type CrossEpisode = { providerId: string; mediaId: string; episodeId: string };
+const INDEX_TTL = 6 * 60 * 60 * 1000;
+const catalogCache = new Map<string, { at: number; items: Meta[] }>();
+let indexCache: { at: number; items: Meta[] } | undefined;
+
+function normalize(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+function mediaType(meta: Meta): MediaCard["type"] {
+  return meta.type === "series" ? "series" : "movie";
+}
+function toCard(meta: Meta): MediaCard | undefined {
+  if (!meta.id || !meta.name) return undefined;
+  const year = meta.releaseInfo?.slice(0, 4);
+  const rating = meta.app_extras?.ratings?.tmdb?.rating;
+  return {
+    id: "catalogogeneral:" + (meta.type === "series" ? "series" : "movie") + ":" + meta.id,
+    providerId: "catalogogeneral",
+    title: meta.name,
+    posterUrl: meta.poster,
+    backdropUrl: meta.background,
+    overview: meta.description,
+    year: year && /^\d{4}$/.test(year) ? Number(year) : undefined,
+    rating,
+    type: mediaType(meta),
+    language: "es",
+    genres: meta.genres,
+  };
+}
+function parseId(id: string): { type: string; id: string } | undefined {
+  const match = /^catalogogeneral:(movie|series):(.+)$/.exec(id);
+  return match ? { type: match[1], id: match[2] } : undefined;
+}
+async function getJson<T>(url: string, timeoutMs = 12000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
+    if (!response.ok) throw new Error("Catálogo General HTTP " + response.status);
+    return await response.json() as T;
+  } finally { clearTimeout(timer); }
+}
+async function fetchCatalog(path: string): Promise<Meta[]> {
+  const cached = catalogCache.get(path);
+  if (cached && Date.now() - cached.at < 30 * 60 * 1000) return cached.items;
+  try {
+    const data = await getJson<{ metas?: Meta[] }>(BASE + "/catalog/" + path + ".json");
+    const items = data.metas ?? [];
+    if (items.length) catalogCache.set(path, { at: Date.now(), items });
+    return items;
+  } catch (error) {
+    console.warn("Catálogo General category failed", path, error);
+    return cached?.items ?? [];
+  }
+}
+async function fetchMeta(type: string, id: string): Promise<Meta | undefined> {
+  try {
+    const data = await getJson<{ meta?: Meta }>(BASE + "/meta/" + type + "/" + encodeURIComponent(id) + ".json");
+    return data.meta;
+  } catch (error) {
+    console.warn("Catálogo General detail failed", id, error);
+    return undefined;
+  }
+}
+async function buildIndex(): Promise<Meta[]> {
+  if (indexCache && Date.now() - indexCache.at < INDEX_TTL) return indexCache.items;
+  const pages = await Promise.all(CATALOGS.map(([path]) => fetchCatalog(path)));
+  const unique = new Map<string, Meta>();
+  for (const item of pages.flat()) if (item.id) unique.set((item.type ?? "movie") + ":" + item.id, item);
+  const items = [...unique.values()];
+  if (items.length) indexCache = { at: Date.now(), items };
+  return items;
+}
+function encodeCross(value: CrossEpisode): string {
+  return "catalogogeneral-episode:" + encodeURIComponent(JSON.stringify(value));
+}
+function decodeCross(value: string): CrossEpisode | undefined {
+  if (!value.startsWith("catalogogeneral-episode:")) return undefined;
+  try { return JSON.parse(decodeURIComponent(value.slice("catalogogeneral-episode:".length))) as CrossEpisode; }
+  catch { return undefined; }
+}
+
+export class CatalogoGeneralProvider implements CloudStreamProvider {
+  readonly id = "catalogogeneral";
+  readonly name = "Catálogo General";
+  constructor(private readonly getProviders: () => CloudStreamProvider[]) {}
+
+  async getHomeRows(): Promise<MediaRow[]> {
+    const rows = await Promise.all(CATALOGS.map(async ([path, title]) => ({
+      id: "catalogogeneral-" + path.replace("/", "-"),
+      title,
+      items: (await fetchCatalog(path)).map(toCard).filter((item): item is MediaCard => !!item),
+    })));
+    return rows.filter(row => row.items.length > 0);
+  }
+
+  async search(query: string): Promise<MediaCard[]> {
+    const needle = normalize(query);
+    if (!needle) return [];
+    return (await buildIndex())
+      .filter(item => normalize(item.name ?? "").includes(needle))
+      .sort((a, b) => Number(b.app_extras?.ratings?.tmdb?.rating ?? 0) - Number(a.app_extras?.ratings?.tmdb?.rating ?? 0))
+      .slice(0, 60).map(toCard).filter((item): item is MediaCard => !!item);
+  }
+
+  private async findMatches(title: string, year?: number, series = false): Promise<Array<{ provider: CloudStreamProvider; card: MediaCard }>> {
+    const wanted = normalize(title);
+    const providers = this.getProviders().filter(provider => provider.id !== this.id);
+    const results = await Promise.all(providers.map(async provider => {
+      try {
+        const cards = await provider.search(title);
+        const candidates = cards.filter(card => series
+          ? card.type !== "movie"
+          : card.type === "movie");
+        const exact = candidates.find(card => normalize(card.title.replace(/\s*\(?\d{4}\)?$/, "")) === wanted &&
+          (year == null || card.year == null || card.year === year))
+          ?? candidates.find(card => normalize(card.title.replace(/\s*\(?\d{4}\)?$/, "")) === wanted);
+        return exact ? { provider, card: exact } : undefined;
+      } catch { return undefined; }
+    }));
+    return results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard } => !!item).slice(0, 4);
+  }
+
+  async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
+    const parsed = parseId(mediaId);
+    if (!parsed || parsed.type !== "series") return [];
+    const meta = await fetchMeta(parsed.type, parsed.id);
+    const matches = await this.findMatches(meta?.name ?? "", meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, true);
+    const first = matches[0];
+    if (!first) return (meta?.videos ?? []).map((video, index) => ({
+      id: "catalogogeneral-meta-episode:" + encodeURIComponent(video.id ?? String(index + 1)),
+      title: video.name ?? "Episodio " + (index + 1),
+      season: video.season,
+      episode: video.episode,
+    }));
+    const episodes = await first.provider.getEpisodes(first.card.id);
+    return episodes.map(episode => ({
+      ...episode,
+      id: encodeCross({ providerId: first.provider.id, mediaId: first.card.id, episodeId: episode.id }),
+    }));
+  }
+
+  async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    const cross = episodeId ? decodeCross(episodeId) : undefined;
+    if (cross) {
+      const provider = this.getProviders().find(item => item.id === cross.providerId);
+      return provider ? provider.getPlaybackSources(cross.mediaId, cross.episodeId) : [];
+    }
+    const parsed = parseId(mediaId);
+    if (!parsed) return [];
+    const meta = await fetchMeta(parsed.type, parsed.id);
+    const matches = await this.findMatches(meta?.name ?? "", meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, parsed.type === "series");
+    const sources = await Promise.all(matches.map(async ({ provider, card }) => {
+      try {
+        if (parsed.type === "series") {
+          const episodes = await provider.getEpisodes(card.id);
+          const first = episodes[0];
+          return first ? provider.getPlaybackSources(card.id, first.id) : [];
+        }
+        return provider.getPlaybackSources(card.id);
+      } catch { return []; }
+    }));
+    return sources.flat();
+  }
+}
