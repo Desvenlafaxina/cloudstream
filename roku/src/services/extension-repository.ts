@@ -24,6 +24,15 @@ export function normalizeRepositoryUrl(input: string): string {
   if (/[\s<>]/.test(value)) throw new Error("La URL contiene caracteres no válidos.");
   return value.replace(/\/$/, "");
 }
+function resolveHttpsUrl(reference: string, base: string): string {
+  const value = reference.trim();
+  if (/^https:\/\//i.test(value)) return value;
+  const originMatch = base.match(/^(https:\/\/[^/]+)/i);
+  if (!originMatch) throw new Error("URL base inválida.");
+  if (value.startsWith("/")) return originMatch[1] + value;
+  const baseDirectory = base.slice(0, base.lastIndexOf("/") + 1);
+  return baseDirectory + value;
+}
 export function validateRepository(data: unknown, url: string): RokuExtensionRepository {
   const repoUrl = normalizeRepositoryUrl(url);
   if (!data || typeof data !== "object") throw new Error("El repositorio no devolvió JSON válido.");
@@ -36,7 +45,7 @@ export function validateRepository(data: unknown, url: string): RokuExtensionRep
     if (typeof entry.id !== "string" || typeof entry.name !== "string" ||
         entry.providerType !== "json-api" || typeof entry.manifestUrl !== "string")
       throw new Error(`Extensión #${index + 1}: falta id/name o no es provider Roku json-api.`);
-    const manifestUrl = new URL(entry.manifestUrl, repoUrl).toString();
+    const manifestUrl = resolveHttpsUrl(entry.manifestUrl, repoUrl);
     if (!manifestUrl.startsWith("https://")) throw new Error("Los manifests de extensiones deben usar HTTPS.");
     return { id: entry.id, name: entry.name, description: typeof entry.description === "string" ? entry.description : undefined,
       version: typeof entry.version === "string" ? entry.version : undefined, providerType: "json-api" as const, manifestUrl };
