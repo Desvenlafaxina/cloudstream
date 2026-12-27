@@ -4,6 +4,7 @@ import { getRegistry } from "@roku-sdk/runtime/registry";
 import { FocusActionButton } from "../components/FocusActionButton";
 import { fetchRepository, normalizeRepositoryUrl, type RokuExtensionRepository } from "../services/extension-repository";
 import { importAndroidCloudStreamRepository, type RokuConversionReport } from "../services/android-cloudstream-repo";
+import { persistImportedProviders } from "../services/catalog-service";
 
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
@@ -39,8 +40,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     setStatus("Leyendo repo Android CloudStream y sus plugins…");
     try {
       const report = await importAndroidCloudStreamRepository(inputUrl());
+      if (report.convertedAdapters.length) await persistImportedProviders(report.convertedAdapters.map(adapter => adapter.config));
       setImportReport(report);
-      setStatus("Repo Android reconocido: " + report.repository.name + " · " + report.plugins.length + " plugins · " + report.convertedAdapters.length + " configuraciones Roku generadas. Los demás requieren port.");
+      setStatus("Repo Android reconocido: " + report.repository.name + " · " + report.plugins.length + " plugins · " + report.convertedAdapters.length + " proveedores Roku guardados y registrados. Los demás requieren port.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo importar el repo Android.");
     } finally {
@@ -105,7 +107,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       {importReport() && (
         <group translation={[0, 315]}>
           <label text={"Repo Android: " + importReport()!.repository.name} color="0xFFFFFFFF" width={1100} height={40} />
-          <label translation={[0, 42]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados. Los .cs3/DEX no se ejecutan en Roku."} color="0xB8C4DFFF" width={1400} height={48} />
+          <label translation={[0, 42]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " proveedores Roku registrados. Los .cs3/DEX no se ejecutan en Roku."} color="0xB8C4DFFF" width={1400} height={48} />
           {importReport()!.plugins.slice(0, 6).map((plugin, index) => (
             <label translation={[0, 92 + index * 38]} text={plugin.name + " · " + (plugin.conversion === "roku-adapter-generated" ? "configuración Roku generada" : plugin.conversion === "portable-adapter-invalid" ? "contrato portable inválido" : "requiere port Roku") + " · " + (plugin.language ?? "idioma no declarado")} color="0xAEB3C2FF" width={1400} height={36} />
           ))}
