@@ -76,7 +76,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
       enableUI={true}
       enableTrickPlay={true}
       pivotNode={
-        <group width={1920} height={1080}>
+        <group>
           <rectangle width={1920} height={1080} color="0x000000B8" />
           <poster shaderCompatible uri={props.posterUrl ?? ""} translation={[1210, 300]} width={220} height={330} loadDisplayMode="scaleToFit" visible={!!props.posterUrl} />
           <label translation={[1460, 350]} text="EN PAUSA" color="0xD0D0D0FF" width={360} height={42} />
