@@ -70,7 +70,8 @@ export function DetailScreen(props: {
             </group>
           </FocusBoundary>
           {episodePageCount > 1 ? (
-            <FocusBoundary focusId={episodePagerFocusRegionId} navigation="horizontal" initialFocus={episodePagerFocusIds[0]} rememberLastFocus={true}>
+            <>
+              <FocusBoundary focusId={episodePagerFocusRegionId} navigation="horizontal" initialFocus={episodePagerFocusIds[0]} rememberLastFocus={true}>
               <group translation={[820, 496]}>
                 <group>
                   <FocusActionButton label="‹" focusId={episodePagerFocusIds[0]} width={72} compact={true} onSelect={() => setEpisodePage(page => Math.max(0, page - 1))} />
@@ -79,8 +80,9 @@ export function DetailScreen(props: {
                   <FocusActionButton label="›" focusId={episodePagerFocusIds[1]} width={72} compact={true} onSelect={() => setEpisodePage(page => Math.min(episodePageCount - 1, page + 1))} />
                 </group>
               </group>
-            </FocusBoundary>
-            <label translation={[990, 506]} text={(episodePage() + 1) + " / " + episodePageCount} color="0xA4B6B0FF" width={100} height={28} />
+              </FocusBoundary>
+              <label translation={[990, 506]} text={(episodePage() + 1) + " / " + episodePageCount} color="0xA4B6B0FF" width={100} height={28} />
+            </>
           ) : null}
         </>
       ) : (
