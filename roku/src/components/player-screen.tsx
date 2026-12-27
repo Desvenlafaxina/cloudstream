@@ -4,7 +4,7 @@ import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-form
 import type { PlaybackSource } from "../domain/media";
 
 const MAX_VOD_SECONDS = 12 * 60 * 60;
-const REMOTE_KEYS = ["back", "play", "playonly", "pause", "OK", "options", "left", "right", "down", "rewind", "fastforward"] as const;
+const REMOTE_KEYS = ["back", "play", "playonly", "pause", "OK", "options", "left", "right", "up", "down", "rewind", "fastforward"] as const;
 
 export interface PlayerScreenProps {
   source: PlaybackSource;
@@ -43,6 +43,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let audioClockDiagnosticState: "pending" | "missing" | "active" = "pending";
   let availableAudioTracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }> = [];
   let activeAudioTrack = "";
+  let availableSubtitleTracks: Array<{ TrackName: string; Language: string; Description: string; HasAccessibilityCaption: boolean; HasAccessibilityDescription: boolean; HasAccessibilitySign: boolean }> = [];
+  let activeSubtitleTrack = "";
   let lastNativeAudioFormat = "";
   const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(true);
@@ -50,6 +52,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
   const [durationSeconds, setDurationSeconds] = createSignal(0);
   const [audioStatus, setAudioStatus] = createSignal("Comprobando pistas de audio…");
   const [selectedAudioTrack, setSelectedAudioTrack] = createSignal<string | undefined>(undefined);
+  const [selectedSubtitleTrack, setSelectedSubtitleTrack] = createSignal<string>("");
+  const [subtitleStatus, setSubtitleStatus] = createSignal("Subtítulos: sin comprobar");
 
   const seekBy = (delta: number) => {
     if (!videoRef) return;
@@ -119,6 +123,27 @@ export function PlayerScreen(props: PlayerScreenProps) {
           setAudioStatus(availableAudioTracks.length === 1 ? "Solo hay una pista de audio" : "Roku no ha detectado pistas adicionales");
         }
         break;
+      case "up": {
+        setControlsVisible(true);
+        if (availableSubtitleTracks.length === 0) {
+          setSubtitleStatus("Esta fuente no ofrece pistas de subtítulos detectables.");
+          break;
+        }
+        const currentTrack = selectedSubtitleTrack() || activeSubtitleTrack;
+        const current = availableSubtitleTracks.findIndex(track => track.TrackName === currentTrack);
+        const nextIndex = current < 0 ? 0 : (current + 1) % (availableSubtitleTracks.length + 1);
+        if (nextIndex === availableSubtitleTracks.length) {
+          setSelectedSubtitleTrack("");
+          setSubtitleStatus("Subtítulos desactivados");
+          props.onDiagnostic?.("SUBTÍTULOS DESACTIVADOS");
+        } else {
+          const next = availableSubtitleTracks[nextIndex];
+          setSelectedSubtitleTrack(next.TrackName);
+          setSubtitleStatus("Subtítulos: " + [next.Language, next.Description].filter(Boolean).join(" / "));
+          props.onDiagnostic?.("SOLICITUD DE CAMBIO DE SUBTÍTULOS: " + next.TrackName);
+        }
+        break;
+      }
     }
   };
 
@@ -162,7 +187,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
           width={1920}
           height={1080}
           enableUI={false}
-          enableTrickPlay={false}
+          enableTrickPlay={true}
+          subtitleTrack={selectedSubtitleTrack()}
           enableDecoderStats={true}
           notificationInterval={1}
           onState={(state: string) => {
@@ -190,6 +216,17 @@ export function PlayerScreen(props: PlayerScreenProps) {
                 props.onDiagnostic?.("SELECCIÓN AUTOMÁTICA NATIVA DE AUDIO · Roku elige idioma y formato compatible.");
               }
             }
+          }}
+          onAvailableSubtitleTracks={(tracks: Array<{ TrackName: string; Language: string; Description: string; HasAccessibilityCaption: boolean; HasAccessibilityDescription: boolean; HasAccessibilitySign: boolean }>) => {
+            availableSubtitleTracks = tracks ?? [];
+            setSubtitleStatus(availableSubtitleTracks.length ? "Subtítulos disponibles: " + availableSubtitleTracks.map(track => [track.Language, track.Description].filter(Boolean).join(" / ")).join(" · ").slice(0, 120) : "Esta fuente no contiene subtítulos detectables.");
+            props.onDiagnostic?.("PISTAS DE SUBTÍTULOS: " + JSON.stringify(availableSubtitleTracks));
+          }}
+          onCurrentSubtitleTrack={(track: string) => {
+            activeSubtitleTrack = track || "";
+            if (activeSubtitleTrack) setSelectedSubtitleTrack(activeSubtitleTrack);
+            setSubtitleStatus(track ? "Subtítulos activos: " + (availableSubtitleTracks.find(item => item.TrackName === track)?.Description ?? track) : "Subtítulos desactivados");
+            props.onDiagnostic?.("PISTA DE SUBTÍTULOS ACTIVA: " + track);
           }}
           onCurrentAudioTrack={(track: string) => {
             activeAudioTrack = track || "";
@@ -263,8 +300,9 @@ export function PlayerScreen(props: PlayerScreenProps) {
           <group translation={[0, 890]}>
             <rectangle width={1920} height={190} color="0x07131BE8" />
             <label translation={[70, 22]} text={props.title + "  ·  " + currentState().toUpperCase()} color="0xFFFFFFFF" width={1700} height={42} />
-            <label translation={[70, 70]} text="PLAY: pausar/reanudar     ◀ / ▶: 10 s     REWIND / FF: 30 s     OK: ocultar controles     ATRÁS: salir" color="0xD5E8EFFF" width={1780} height={38} />
-            <label translation={[70, 118]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={38} />
+            <label translation={[70, 62]} text="PLAY: pausa   ◀ / ▶: ±10 s   REWIND / FF: ±30 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar" color="0xD5E8EFFF" width={1780} height={32} />
+            <label translation={[70, 100]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
+            <label translation={[70, 136]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
           </group>
         ) : null}
       </group>
