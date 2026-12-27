@@ -151,7 +151,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
    identity=identity??playerIdentity(html);
    if(!identity){const detail="La ficha no contiene data-id/data-t ni parámetros id/t del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
    const response=await fetch(playerApiUrl(identity.id,identity.token),{
-    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:target,"X-Requested-With":"gnrd"}
+    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:target,"X-Requested-With":"XMLHttpRequest"}
    });
    if(!response.ok)throw new Error("GnulaHD player API HTTP "+response.status);
    const payload=await response.json() as {p?:string};
