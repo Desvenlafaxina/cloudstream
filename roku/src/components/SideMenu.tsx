@@ -17,9 +17,9 @@ function SideMenuItem(props: {
   const active = () => props.selected || isFocused();
   return (
     <group ref={ref}>
-      <rectangle width={224} height={76} color={active() ? "0x203A3AFF" : "0x111B25FF"} effect={<effect borderRadius={18} />} />
-      {props.selected ? <rectangle translation={[0, 12]} width={5} height={52} color="0x8FE4C1FF" effect={<effect borderRadius={2} />} /> : null}
-      <label translation={[22, 19]} width={36} height={38} color={active() ? "0x9BE8C8FF" : "0x8FA3A7FF"} text={icons[sections.indexOf(props.label)]} font="font:LargeBoldSystemFont" />
+      <rectangle width={224} height={76} color={active() ? "0x351B22FF" : "0x111B25FF"} effect={<effect borderRadius={18} />} />
+      {props.selected ? <rectangle translation={[0, 12]} width={5} height={52} color="0xFF5364FF" effect={<effect borderRadius={2} />} /> : null}
+      <label translation={[22, 19]} width={36} height={38} color={active() ? "0xFF8792FF" : "0xBCA6AAFF"} text={icons[sections.indexOf(props.label)]} font="font:LargeBoldSystemFont" />
       <label
         translation={[72, 22]}
         width={138}
@@ -40,9 +40,9 @@ export function SideMenu(props: {
 }) {
   return (
     <group>
-      <rectangle width={280} height={1080} color="0x0D171FFF" />
+      <rectangle width={280} height={1080} color="0x160F14FF" />
       <rectangle translation={[278, 0]} width={2} height={1080} color="0x263A3EFF" />
-      <rectangle translation={[34, 46]} width={58} height={58} color="0x8FE4C1FF" effect={<effect borderRadius={18} />} />
+      <rectangle translation={[34, 46]} width={58} height={58} color="0xFF5364FF" effect={<effect borderRadius={18} />} />
       <label translation={[51, 55]} text="S" color="0x10251FFF" width={30} height={40} font="font:LargeBoldSystemFont" />
       <label translation={[34, 126]} text="STREAMBOX" color="0xF5F7F2FF" width={220} height={34} font="font:LargeBoldSystemFont" />
       <label translation={[36, 160]} text="CINE · SERIES · ANIME" color="0x829B9AFF" width={220} height={24} font="font:SmallBoldSystemFont" />
