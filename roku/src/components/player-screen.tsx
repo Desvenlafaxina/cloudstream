@@ -55,7 +55,21 @@ export function PlayerScreen(props: PlayerScreenProps) {
   }));
 
   onMount(() => {
-    if (!videoRef) props.onError?.("Roku no creó la referencia del reproductor de vídeo.");
+    if (!videoRef) {
+      props.onError?.("Roku no creó la referencia del reproductor de vídeo.");
+      return;
+    }
+    // Issue PLAY imperatively only after the Video node and its ContentNode
+    // are mounted. A declarative control="play" can race content assignment
+    // on Roku firmware and leave the player stuck at 0%.
+    props.onDiagnostic?.("VIDEO NODE MONTADO · contenido asignado · formato=" + String(streamformat));
+    try {
+      videoRef.play();
+      props.onDiagnostic?.("COMANDO PLAY ENVIADO AL VIDEO NODE");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      props.onError?.("No se pudo iniciar el Video node: " + message);
+    }
   });
 
   onCleanup(() => {
@@ -118,7 +132,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
             subtitleTracks={subtitleTracks}
           />
         }
-        control="play"
       />
     </group>
   );
