@@ -17,19 +17,19 @@ export function FocusActionButton(props: FocusActionButtonProps) {
     <group ref={ref}>
       <rectangle
         width={props.width ?? 460}
-        height={68}
-        color={isFocused() ? "0x16445AFF" : "0x142033FF"}
-        effect={<effect borderRadius={16} />}
+        height={72}
+        color={isFocused() ? "0x17465CFF" : "0x111D2CFF"}
+        effect={<effect borderRadius={16} borderWidth={isFocused() ? 3 : 1} borderColor={isFocused() ? "0x65D9F2FF" : "0x304257FF"} />}
       />
       <rectangle
-        translation={[0, 62]}
+        translation={[0, 66]}
         width={props.width ?? 460}
         height={6}
         color={isFocused() ? "0x58C7DFFF" : "0x00000000"}
         effect={<effect borderRadius={3} />}
       />
       <label
-        translation={[22, 18]}
+        translation={[22, 20]}
         width={(props.width ?? 460) - 44}
         height={38}
         color={isFocused() ? "0xFFFFFFFF" : "0xDCE7F4FF"}
