@@ -104,18 +104,18 @@ function parseCards(html: string): MediaCard[] {
 
   // AnimeAV cards are rendered as article.group/item inside a two-column grid.
   // Keep a fallback to standalone /media/ anchors for markup variants.
-  const articleBlocks = [...html.matchAll(/<article\\b[^>]*>[\\s\\S]*?<\\/article>/gi)].map(match => match[0]);
-  const blocks = articleBlocks.length ? articleBlocks : [...html.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)].map(match => match[0]);
+  const articleBlocks = [...html.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)].map(match => match[0]);
+  const blocks = articleBlocks.length ? articleBlocks : [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(match => match[0]);
 
   for (const block of blocks) {
-    const anchorMatch = /<a\\b[^>]*href\\s*=\\s*(?:"([^"]*\\/media\\/[^"]*)"|'([^']*\\/media\\/[^']*)'|([^\\s>]*\\/media\\/[^\\s>]*))[^>]*>[\\s\\S]*?<\\/a>/i.exec(block);
+    const anchorMatch = /<a\b[^>]*href\s*=\s*(?:"([^"]*\/media\/[^"]*)"|'([^']*\/media\/[^']*)'|([^\s>]*\/media\/[^\s>]*))[^>]*>[\s\S]*?<\/a>/i.exec(block);
     if (!anchorMatch) continue;
     const url = absoluteUrl(anchorMatch[1] ?? anchorMatch[2] ?? anchorMatch[3]);
     if (!url || seen.has(url)) continue;
 
-    const heading = /<h[1-4]\\b[^>]*>([\\s\\S]*?)<\\/h[1-4]>/i.exec(block)?.[1] ?? "";
-    const srTitle = /<span\\b[^>]*class\\s*=\\s*["'][^"']*sr-only[^"']*["'][^>]*>([\\s\\S]*?)<\\/span>/i.exec(block)?.[1] ?? "";
-    const imageTag = /<img\\b[^>]*>/i.exec(block)?.[0] ?? "";
+    const heading = /<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i.exec(block)?.[1] ?? "";
+    const srTitle = /<span\b[^>]*class\s*=\s*["'][^"']*sr-only[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(block)?.[1] ?? "";
+    const imageTag = /<img\b[^>]*>/i.exec(block)?.[0] ?? "";
     const title = cleanText(heading || srTitle || attribute(imageTag, "alt") || attribute(anchorMatch[0], "title") || "");
     if (!title) continue;
 
