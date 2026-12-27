@@ -356,40 +356,47 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           ) : (
             <group translation={[430,180]}>
               <FocusableGroup rememberLastFocus={true}>
-              <Focusable id="home-categories" nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
-                <ButtonRow buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>{setCategory(categories[index]?.type??"all");setHomeRowPage(0);setHomeColumnPage(0);}} />
-              </Focusable>
+                <Focusable id="home-categories" nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
+                  <ButtonRow buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>{setCategory(categories[index]?.type??"all");setHomeRowPage(0);setHomeColumnPage(0);}} />
+                </Focusable>
+                <label color="0xBDBDC7FF" translation={[0,70]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
+                {homePageRows().map((row,rowIndex)=>(
+                  <>
+                    <label color="0xFFFFFFFF" translation={[0,130+rowIndex*340]} text={row.title} width={1450} height={48}/>
+                    {row.items.map((item,itemIndex)=>(
+                      <>
+                        <group translation={[itemIndex*245,188+rowIndex*340]}>
+                          <rectangle color="0x20202AFF" width={210} height={300}/>
+                          <poster width={210} height={270} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
+                          <label color="0xFFFFFFFF" translation={[4,274]} text={item.title.length>27?item.title.slice(0,24)+"...":item.title} width={204} height={42}/>
+                        </group>
+                        <Focusable id={`home-card-${rowIndex}-${itemIndex}`} translation={[itemIndex*245,188+rowIndex*340]}
+                          nextFocusUp={homeCardUpTarget(rowIndex,itemIndex)}
+                          nextFocusDown={homeCardDownTarget(rowIndex,itemIndex)}
+                          nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
+                          nextFocusRight={itemIndex<4?`home-card-${rowIndex}-${itemIndex+1}`:""}>
+                          <button translation={[0,318]} text="Ver ficha" onButtonSelected={()=>void openMedia(item)}/>
+                        </Focusable>
+                      </>
+                    ))}
+                  </>
+                ))}
+                <Focusable id="home-prev-row" translation={[0,850]} nextFocusRight="home-next-row" nextFocusUp={homeLastCardTarget()}>
+                  <button text="Filas anteriores" onButtonSelected={()=>{setHomeRowPage(Math.max(0,homeRowPage()-1));setHomeColumnPage(0);}}/>
+                </Focusable>
+                <Focusable id="home-next-row" translation={[260,850]} nextFocusLeft="home-prev-row" nextFocusRight="home-prev-col" nextFocusUp={homeLastCardTarget()}>
+                  <button text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/>
+                </Focusable>
+                <Focusable id="home-prev-col" translation={[520,850]} nextFocusLeft="home-next-row" nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}>
+                  <button text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/>
+                </Focusable>
+                <Focusable id="home-next-col" translation={[780,850]} nextFocusLeft="home-prev-col" nextFocusUp={homeLastCardTarget()}>
+                  <button text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/>
+                </Focusable>
               </FocusableGroup>
-              <label color="0xBDBDC7FF" translation={[0,70]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
-              {homePageRows().map((row,rowIndex)=>(
-                <group translation={[0,130+rowIndex*340]}>
-                  <label color="0xFFFFFFFF" text={row.title} width={1450} height={48}/>
-                  {row.items.map((item,itemIndex)=>(
-                    <group translation={[itemIndex*245,58]}>
-                      <rectangle color="0x20202AFF" width={210} height={300}/>
-                      <poster width={210} height={270} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
-                      <label color="0xFFFFFFFF" translation={[4,274]} text={item.title.length>27?item.title.slice(0,24)+"...":item.title} width={204} height={42}/>
-                      <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
-                        nextFocusUp={homeCardUpTarget(rowIndex,itemIndex)}
-                        nextFocusDown={homeCardDownTarget(rowIndex,itemIndex)}
-                        nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
-                        nextFocusRight={itemIndex<4?`home-card-${rowIndex}-${itemIndex+1}`:""}>
-                        <button translation={[0,318]} text="Ver ficha" onButtonSelected={()=>void openMedia(item)}/>
-                      </Focusable>
-                    </group>
-                  ))}
-                </group>
-              ))}
-              <group translation={[0,850]}>
-                <Focusable id="home-prev-row" nextFocusRight="home-next-row" nextFocusUp={homeLastCardTarget()}><button text="Filas anteriores" onButtonSelected={()=>{setHomeRowPage(Math.max(0,homeRowPage()-1));setHomeColumnPage(0);}}/></Focusable>
-                <Focusable id="home-next-row" nextFocusLeft="home-prev-row" nextFocusRight="home-prev-col" nextFocusUp={homeLastCardTarget()}><button translation={[260,0]} text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
-                <Focusable id="home-prev-col" nextFocusLeft="home-next-row" nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button translation={[520,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
-                <Focusable id="home-next-col" nextFocusLeft="home-prev-col" nextFocusUp={homeLastCardTarget()}><button translation={[780,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
-              </group>
               <label color="0x85858FFF" translation={[0,910]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
               {!busy()&&visibleRows().length===0?<label color="0xBDBDC7FF" translation={[0,160]} text="No hay títulos para esta categoría." width={1500} height={70}/>:null}
-            </group>
-          )}
+            </group>}
 
           </group>
           </Focusable>
