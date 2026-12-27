@@ -12,8 +12,8 @@ interface DailymotionPlayerMetadata {
   qualities?: Record<string, Array<{ type?: string; url?: string }>>;
 }
 
-async function json<T>(url: string): Promise<T> {
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
+async function json<T>(url: string, extraHeaders: Record<string, string> = {}): Promise<T> {
+  const response = await fetch(url, { headers: { Accept: "application/json", ...extraHeaders } });
   if (!response.ok) throw new Error(`Dailymotion respondió HTTP ${response.status}`);
   return await response.json() as T;
 }
@@ -50,7 +50,8 @@ export class DailymotionProvider implements CloudStreamProvider {
   }
 
   async getPlaybackSources(mediaId: string): Promise<PlaybackSource[]> {
-    const data = await json<DailymotionPlayerMetadata>(`${this.player}/${encodeURIComponent(mediaId)}?embedder=`);
+    const embedUrl = `https://www.dailymotion.com/embed/video/${encodeURIComponent(mediaId)}`;
+    const data = await json<DailymotionPlayerMetadata>(`${this.player}/${encodeURIComponent(mediaId)}`, { Referer: embedUrl });
     if (data.error) throw new Error(data.error.title || "Dailymotion no pudo entregar el video.");
     const sources: PlaybackSource[] = [];
     for (const [quality, entries] of Object.entries(data.qualities ?? {})) {
@@ -64,6 +65,7 @@ export class DailymotionProvider implements CloudStreamProvider {
             label: "HLS automático",
             url: entry.url,
             mimeType: "application/vnd.apple.mpegurl",
+            headers: { Referer: embedUrl },
           });
         } else if (type === "video/mp4") {
           sources.push({
@@ -71,6 +73,7 @@ export class DailymotionProvider implements CloudStreamProvider {
             label: quality.replace(/@\d+/, "") + " MP4",
             url: entry.url,
             mimeType: "video/mp4",
+            headers: { Referer: embedUrl },
           });
         }
       }
