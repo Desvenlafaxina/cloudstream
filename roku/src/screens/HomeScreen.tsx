@@ -104,7 +104,7 @@ export function HomeScreen(props: HomeScreenProps) {
       {featured() ? (
         <group translation={[0, 96]}>
           <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1370} height={300} color="0x080B14E8" />
+          <rectangle width={1370} height={300} color="0x080B14E8" effect={<effect borderRadius={22} />} />
           <rectangle translation={[0, 270]} width={1370} height={30} color="0x10131DFF" />
           <label translation={[42, 38]} text="DESTACADO" color="0xC5B9FFFF" width={600} height={32} />
           <label translation={[42, 78]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
@@ -116,7 +116,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       ) : null}
       <group translation={[0, 410]}>
-        <rectangle width={1370} height={54} color="0x191D2AFF" />
+        <rectangle width={1370} height={54} color="0x191D2AFF" effect={<effect borderRadius={14} />} />
         <label translation={[22, 12]} text="EXPLORA POR CATEGORÍA" color="0xFFFFFFFF" width={420} height={34} font="font:MediumBoldSystemFont" />
         <label translation={[760, 12]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xAEB5C8FF" width={590} height={34} />
       </group>
