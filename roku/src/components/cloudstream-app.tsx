@@ -147,7 +147,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
           <FocusableGroup>
-          <Focusable id="nav-main" hasPreferredFocus={true} nextFocusDown="home-categories">
+          <Focusable id="nav-main" hasPreferredFocus={true} nextFocusDown={selectedMedia()?"detail-content":activeSection()==="Buscar"?"search-content":activeSection()==="Favoritos"?"favorites-content":activeSection()==="Historial"?"history-content":activeSection()==="Extensiones"?"extensions-content":activeSection()==="Ajustes"?"settings-content":"home-categories"}>
           <group translation={[90,190]}>
             <ButtonRow gainFocus={true} buttons={sections} onButtonSelected={(index:number)=>{
               const section=sections[index];
@@ -163,6 +163,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           </group>
           </Focusable>
           {selectedMedia() ? (
+            <Focusable id="detail-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
               <label color="0xBDBDC7FF" text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
@@ -172,30 +173,38 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               {sources().map((source,index)=><button translation={[(index%4)*390,415+Math.floor(index/4)*75]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>)}
               <label color="0xBDBDC7FF" translation={[0,570]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
               <button translation={[0,670]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
+            </Focusable>
             </group>
           ) : activeSection()==="Buscar" ? (
+            <Focusable id="search-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Buscar contenido" width={1500} height={66}/>
               <VoiceTextEditBox translation={[0,90]} text={searchQuery()} active={true} hintText="Película, serie o anime" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setSearchQuery}/>
               <button translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
               <label translation={[0,170]} color="0xBDBDC7FF" text={busy()?"Buscando...":message()} width={1600} height={70}/>
               <ButtonRow buttons={searchResults().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
+            </Focusable>
             </group>
           ) : activeSection()==="Favoritos" ? (
+            <Focusable id="favorites-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${favoriteItems().length} títulos guardados`:"Cargando almacenamiento..."} width={1500} height={50}/>
               <ButtonRow buttons={favoriteItems().slice(0,15).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=favoriteItems()[index];if(item)void openMedia(item);}} />
               {storageReady()&&favoriteItems().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Aún no tienes favoritos. Abre una ficha y pulsa Añadir a favoritos." width={1500} height={70}/>:null}
+            </Focusable>
             </group>
           ) : activeSection()==="Historial" ? (
+            <Focusable id="history-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Vistos recientemente" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${history().length} títulos en el historial`:"Cargando historial..."} width={1500} height={50}/>
               <ButtonRow buttons={historyItems().slice(0,15).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=historyItems()[index];if(item)void openMedia(item);}} />
               {storageReady()&&history().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Todavía no has abierto ningún título." width={1500} height={70}/>:null}
+            </Focusable>
             </group>
           ) : activeSection()==="Extensiones" ? (
+            <Focusable id="extensions-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
             <group translation={[90,285]}>
               <label color="0xFFFFFFFF" text="Extensiones y proveedores" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,66]} text="Instala proveedores Roku mediante un manifiesto JSON de una API que controles o tengas autorización para usar." width={1700} height={64}/>
@@ -213,13 +222,16 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               }}/>
               <label color="0xBDBDC7FF" translation={[0,390]} text="Nota: esta instalación es temporal hasta cerrar la aplicación. Los paquetes Android .cs3/DEX no son compatibles con Roku." width={1700} height={100}/>
               <ButtonRow translation={[0,510]} buttons={registry.list().map(p=>"Activo · "+p.name)} onButtonSelected={()=>setMessage("Los proveedores integrados no se pueden quitar desde esta pantalla.")}/>
+            </Focusable>
             </group>
           ) : activeSection()==="Ajustes" ? (
+            <Focusable id="settings-content" nextFocusUp="nav-main" nextFocusBack="nav-main">
             <group translation={[90,300]}>
               <label color="0xFFFFFFFF" text="Ajustes" width={1500} height={66}/>
               <label color="0xBDBDC7FF" text="Idioma: Español · Subtítulos: sistema Roku · Reproducción: nativa." width={1600} height={70}/>
               <label color="0x85858FFF" translation={[0,90]} text={`Proveedores activos: ${registry.list().map(p=>p.name).join(", ")}`} width={1700} height={70}/>
               <label color="0x85858FFF" translation={[0,170]} text={tmdbKey?"Catálogo de películas TMDB activado.":"Películas: añade tu clave API de TMDB en roku/src/config/catalog.json y vuelve a compilar."} width={1700} height={80}/>
+            </Focusable>
             </group>
           ) : (
             <group translation={[90,285]}>
