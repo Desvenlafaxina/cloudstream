@@ -10,7 +10,7 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
-const PAGE_SIZE = 3;
+const PAGE_SIZE = 3;\nconst ADAM_KNIGHT_REPO = "https://raw.githubusercontent.com/admknight/CloudstreamExtensions/refs/heads/master/repo.json";
 
 const builtInDemoRepository: RokuExtensionRepository = {
   name: "StreamBox · Contenido abierto",
@@ -65,6 +65,28 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     const registry = await getRegistry();
     registry.create(registrySection).write(registryKey, JSON.stringify(items.filter(item => item.url !== builtInDemoRepository.url).map(item => item.url)));
     await registry.flush();
+  };
+
+  const importAdamKnightRepo = async () => {
+    const url = "https://raw.githubusercontent.com/admknight/CloudstreamExtensions/refs/heads/master/repo.json";
+    setBusyId("adam-knight");
+    setImportReport(null);
+    setPluginAnalysis(null);
+    setStatus("Consultando Adam Knight Mega Repo y su catálogo publicado…");
+    try {
+      const report = await importAndroidCloudStreamRepository(url);
+      if (report.convertedAdapters.length) {
+        await persistImportedProviders(report.convertedAdapters.map(adapter => adapter.config));
+        setInstalledIds(ids => [...new Set([...ids, ...report.convertedAdapters.map(adapter => adapter.config.id)])]);
+      }
+      setImportReport(report);
+      setStatus("Adam Knight: " + report.plugins.length + " extensiones detectadas; " +
+        report.convertedAdapters.length + " adaptadores Roku portables instalados. El resto requiere adaptación individual.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "No se pudo consultar Adam Knight Mega Repo.");
+    } finally {
+      setBusyId("");
+    }
   };
 
   const importAndroidRepo = async () => {
@@ -196,7 +218,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <FocusActionButton label="IMPORTAR ANDROID" width={390} onSelect={() => openInput("android")} />
         </group>
         <group translation={[820, 0]}>
-          <FocusActionButton label="ANALIZAR .CS3" width={390} onSelect={() => openInput("analyze")} />
+          <FocusActionButton label="ADAM KNIGHT MEGAREPO" width={390} onSelect={() => { void importAdamKnightRepo(); }} />
         </group>
       </group>
       <rectangle translation={[0, 190]} width={1320} height={2} color="0x343B4DFF" />
