@@ -225,10 +225,78 @@ function parseEpisodes(html: string, url: string): MediaEpisode[] {
   }));
 }
 
+
+/** Decode the public Dean Edwards P.A.C.K.E.R. wrapper used by some embeds. */
+function unpackPublicPacker(script: string): string {
+  const match = /}\s*\(\s*(['"])([\s\S]*?)\1\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(['"])([\s\S]*?)\5\.split\(['"]\|['"]\)/.exec(script);
+  if (!match) return script;
+  const payload = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
+  const radix = Number(match[3]);
+  const count = Number(match[4]);
+  const symbols = match[6].split("|");
+  if (!Number.isInteger(radix) || radix < 2 || radix > 62 || symbols.length !== count) return script;
+  const alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const decode = (word: string): number => {
+    let value = 0;
+    for (const char of word) {
+      const digit = alphabet.indexOf(char);
+      if (digit < 0 || digit >= radix) return -1;
+      value = value * radix + digit;
+    }
+    return value;
+  };
+  return payload.replace(/\b[0-9a-zA-Z]+\b/g, word => {
+    const index = decode(word);
+    return index >= 0 && index < symbols.length && symbols[index] ? symbols[index] : word;
+  });
+}
+
+async function requestEmbedHtml(url: string, referer: string): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8500);
+  try {
+    const response = await fetch(url, {
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+        Referer: referer,
+      },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("El servidor de video respondió HTTP " + response.status);
+    return await response.text();
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("El servidor de video agotó el límite de 8.5 segundos.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function extractPublicMp4UploadUrl(html: string): string | undefined {
+  const unpacked = (html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [])
+    .map(tag => tag.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))
+    .map(unpackPublicPacker)
+    .join("\n");
+  const patterns = [
+    /player\.src\(\s*["']([^"']+)["']\s*\)/i,
+    /player\.src\(\s*\{[\s\S]*?\bsrc\s*:\s*["']([^"']+)["']/i,
+    /\bsrc\s*:\s*["'](https?:\/\/[^"']+)["']/i,
+  ];
+  for (const pattern of patterns) {
+    const raw = pattern.exec(unpacked)?.[1]?.replace(/\\\//g, "/");
+    if (!raw) continue;
+    try {
+      const url = new URL(raw);
+      if (url.protocol === "https:" && url.hostname && !/\/embed(?:-|\/)/i.test(url.pathname)) return url.toString();
+    } catch { /* Ignore malformed or relative player values. */ }
+  }
+  return undefined;
+}
+
 /**
- * Native Roku catalogue adapter based on AnimeAV's published CloudStream
- * provider selectors. It exposes catalogue, search and episode metadata only.
- * No third-party video embed extraction or protected stream handling is done.
+ * Native Roku catalogue adapter. Resolves public HLS manifests and ordinary
+ * public MP4Upload embeds; it does not bypass DRM, login, tokens or access controls.
  */
 export class AnimeAVProvider implements CloudStreamProvider {
   readonly id = "animeav";
@@ -289,6 +357,35 @@ export class AnimeAVProvider implements CloudStreamProvider {
           const server = match[1];
           const rawUrl = match[2].replace(/\\\//g, "/");
           const host = /^https?:\/\/([^/:?#]+)/i.exec(rawUrl)?.[1]?.toLowerCase() ?? "";
+          if (/mp4upload/i.test(server) || /mp4upload\.com/i.test(host)) {
+            // MP4Upload exposes a public player embed. Follow its documented
+            // player.src URL only; do not execute remote JavaScript or bypass
+            // protected endpoints.
+            try {
+              const embedUrl = new URL(rawUrl);
+              if (embedUrl.protocol !== "https:" || !/mp4upload\.com$/i.test(embedUrl.hostname)) continue;
+              const canonicalEmbed = embedUrl.pathname.includes("embed-")
+                ? embedUrl.toString()
+                : "https://www.mp4upload.com/embed-" + /mp4upload\.com\/(?:file\/)?([A-Za-z0-9]+)/i.exec(rawUrl)?.[1] + ".html";
+              if (canonicalEmbed.includes("undefined")) continue;
+              const embedHtml = await requestEmbedHtml(canonicalEmbed, target);
+              const directUrl = extractPublicMp4UploadUrl(embedHtml);
+              if (!directUrl || sources.has(directUrl)) continue;
+              sources.set(directUrl, {
+                id: "animeav-" + language.toLowerCase() + "-mp4upload-" + sources.size,
+                label: "AnimeAV · " + language + " · MP4",
+                url: directUrl,
+                mimeType: "video/mp4",
+                headers: {
+                  "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+                  Referer: canonicalEmbed,
+                },
+              });
+            } catch (error) {
+              console.warn("Public MP4 embed resolution failed", error);
+            }
+            continue;
+          }
           if (!host.includes("player.zilla") && server.toLowerCase() !== "hls") continue;
           const playlistUrl = rawUrl.replace("/play/", "/m3u8/");
           if (!/^https:\/\//i.test(playlistUrl) || sources.has(playlistUrl)) continue;
