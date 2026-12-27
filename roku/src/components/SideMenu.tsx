@@ -55,7 +55,7 @@ export function SideMenu(props: {
       >
         <group translation={[28, 238]}>
           {sections.map((section, index) => (
-            <group translation={[0, index * 92, 0]}>
+            <group translation={[0, index * 92]}>
               <SideMenuItem
                 label={section}
                 selected={props.active === section}
