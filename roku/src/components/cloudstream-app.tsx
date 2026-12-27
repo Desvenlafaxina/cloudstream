@@ -6,7 +6,6 @@ import { SideMenu, type AppSection } from "./SideMenu";
 import { ContentRouter, type Route } from "../screens/ContentRouter";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import type { DemoTitle } from "../domain/demo-catalog";
-import type { PlaybackSource } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { isRokuPlayableSource } from "../domain/stream-format";
 import { sourceResolver } from "../services/source-resolver";
