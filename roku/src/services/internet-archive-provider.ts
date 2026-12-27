@@ -53,7 +53,7 @@ function card(item: ArchiveSearchItem): MediaCard | undefined {
     title: item.title || item.identifier,
     posterUrl: `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
     overview: "Contenido del catálogo público de Internet Archive. Revisa los derechos y condiciones del elemento.",
-    type: "movie",
+    type: "other",
     year: undefined,
   };
 }
