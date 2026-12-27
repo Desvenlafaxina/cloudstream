@@ -31,7 +31,7 @@ assert.match(player, /setStalled\(true\)/);
 assert.match(player, /Start the watchdog as soon as the player screen mounts/);
 assert.match(player, /must not keep postponing the timeout forever/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version: 193/);
+assert.match(config, /build_version: 194/);
 assert.doesNotMatch(nativePlayer, /videoRef\.focus\?\.\(\)/);
 assert.match(nativePlayer, /const \[control, setControl\] = createSignal/);
 assert.ok(nativePlayer.indexOf("content={") >= 0 && nativePlayer.indexOf("content={") < nativePlayer.indexOf("control={control()}"), "Video content must be assigned before playback control");
