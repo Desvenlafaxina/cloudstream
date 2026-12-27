@@ -1,4 +1,5 @@
 name: Roku RSG 2.0 checks
+# Validates the current player and provider adapters on the isolated work branch.
 
 on:
   push:
