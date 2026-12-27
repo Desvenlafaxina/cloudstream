@@ -1,7 +1,5 @@
 import { ProviderRegistry } from "./provider-registry";
 import { TmdbMovieProvider, TmdbSeriesProvider } from "./tmdb-movie-provider";
-import { TvMazeProvider } from "./tvmaze-provider";
-import { KitsuProvider } from "./kitsu-provider";
 import { AnimeAVProvider } from "./animeav-provider";
 import { GnulaHDProvider } from "./gnulahd-provider";
 import { LaMovieProvider } from "./lamovie-provider";
@@ -13,6 +11,7 @@ const registry = new ProviderRegistry();
 const RETIRED_PROVIDER_TERMS = [
   "youtube", "invidious", "twitch", "dailymotion",
   "internet-archive", "internet archive", "open-media", "flixlatam",
+  "tvmaze", "tv-maze", "kitsu",
 ];
 function isRetiredProvider(config: Pick<JsonProviderConfig, "id" | "name">): boolean {
   const identity = (config.id + " " + config.name).toLowerCase().replace(/[_]+/g, "-");
@@ -23,8 +22,6 @@ if (apiKey.trim()) {
   registry.register(new TmdbMovieProvider(apiKey));
   registry.register(new TmdbSeriesProvider(apiKey));
 }
-registry.register(new TvMazeProvider());
-registry.register(new KitsuProvider());
 registry.register(new AnimeAVProvider());
 registry.register(new GnulaHDProvider());
 registry.register(new LaMovieProvider());
