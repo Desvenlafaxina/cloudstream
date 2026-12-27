@@ -1,6 +1,7 @@
 import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
 import { onCleanup, onMount } from "@roku-sdk/solid";
 import { useFocusable } from "@roku-sdk/navigation";
+import { createSignal } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -40,7 +41,38 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let videoRef: VideoRef | undefined;
   let restoredPosition = false;
   let hasStarted = false;
-  const { ref: focusRef } = useFocusable({ focusId: props.focusId });
+  let currentState = "buffering";
+  const [controlsVisible, setControlsVisible] = createSignal(false);
+  const [positionSeconds, setPositionSeconds] = createSignal(0);
+  const [durationSeconds, setDurationSeconds] = createSignal(0);
+  const { ref: focusRef } = useFocusable({
+    focusId: props.focusId,
+    onKey: {
+      back: press => {
+        if (!press) return;
+        try { videoRef?.stop(); } catch (error) { console.warn("Could not stop video before returning", error); }
+        props.onExit?.();
+      },
+      play: press => {
+        if (!press) return;
+        setControlsVisible(true);
+        if (currentState === "playing") videoRef?.pause();
+        else if (currentState === "paused") videoRef?.resume();
+        else videoRef?.play();
+      },
+      OK: press => { if (press) setControlsVisible(value => !value); },
+      left: press => {
+        if (!press || !videoRef) return;
+        setControlsVisible(true);
+        videoRef.seekTo(Math.max(0, positionSeconds() - 10));
+      },
+      right: press => {
+        if (!press || !videoRef) return;
+        setControlsVisible(true);
+        videoRef.seekTo(Math.min(durationSeconds() || MAX_VOD_SECONDS, positionSeconds() + 10));
+      },
+    },
+  });
   const attachVideoRef = (node: unknown) => {
     if (!node) return;
     focusRef(node);
@@ -89,6 +121,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         notificationInterval={2}
         onState={(state: string) => {
           props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + " · formato=" + String(streamformat) + " · host=" + ((/^https?:\/\/([^/:?#]+)/i.exec(props.source.url)?.[1]) ?? "desconocido"));
+          currentState = state;
           if (state === "playing") hasStarted = true;
           props.onState?.(state);
           if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
@@ -98,7 +131,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
           }
         }}
-        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
+        onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string }>) => {\n          props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));\n          if (tracks.length === 0) props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");\n        }}\n        onCurrentAudioTrack={(track: string) => props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track)}\n        mute={false}\n        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
         onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
         onErrorStr={(message: string) => props.onError?.(message)}
         onErrorInfo={(info: unknown) => {
@@ -116,7 +149,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         }}
         onDuration={(value: number) => {
           if (!Number.isFinite(value) || value <= 0 || value > MAX_VOD_SECONDS) return;
-          props.onDuration?.(value);
+          setDurationSeconds(value);\n          props.onDuration?.(value);
           const resume = props.initialPosition ?? 0;
           if (!restoredPosition && resume > 5 && resume < value - 5 && videoRef) {
             videoRef.seekTo(resume);
