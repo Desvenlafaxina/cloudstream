@@ -254,10 +254,10 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xFFB0B0FF" width={1280} height={52} />
         </group>
       ) : null}
-      <rectangle translation={[0, 410]} width={1380} height={1} color="0x303030FF" />
-      <label translation={[0, 430]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[1000, 430]} text={importReport() ? String(androidCatalogPlugins().length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
-      <group translation={[0, 472]}>
+      <rectangle translation={[0, 460]} width={1380} height={1} color="0x303030FF" />
+      <label translation={[0, 480]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
+      <label translation={[1000, 480]} text={importReport() ? String(androidCatalogPlugins().length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
+      <group translation={[0, 522]}>
         <FocusActionButton label={importReport() ? "‹ ANTERIOR" : "‹ REPO ANTERIOR"} width={250} onSelect={() => {
           if (importReport()) setAndroidPage(Math.max(0, androidPage() - 1));
           else { setRepoIndex(Math.max(0, repoIndex() - 1)); setEntryPage(0); }
@@ -277,7 +277,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         )}
       </group>
       {importReport() ? (
-        <group translation={[0, 540]}>
+        <group translation={[0, 600]}>
           {visibleAndroidPlugins().map((plugin, index) => (
             <group translation={[0, index * 120]}>
               <rectangle width={1380} height={110} color={index % 2 === 0 ? "0x171717FF" : "0x202020FF"} effect={<effect borderRadius={12} />} />

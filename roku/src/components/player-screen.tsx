@@ -133,5 +133,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
       }
       control={control()}
     />
+    </KeyHandler>
   );
 }
