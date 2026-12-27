@@ -27,6 +27,9 @@ assert.match(openMedia, /archive\.org\/download\/BigBuckBunny_124/);
 assert.match(openMedia, /title: "Big Buck Bunny"/);
 assert.match(providers, /registry\.register\(new InvidiousProvider\(\)\)/);
 assert.match(providers, /registry\.register\(new DailymotionProvider\(\)\)/);
+assert.ok(!/InternetArchiveProvider|internet-archive-provider|archive\.org/.test(providers), "Internet Archive must not be bundled as a Roku provider");
+await assert.rejects(read("../src/services/internet-archive-provider.ts"), "Internet Archive provider source must be removed");
+
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
 assert.match(config, /build_version:\s*\d+/);
