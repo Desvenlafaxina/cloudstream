@@ -9,12 +9,14 @@
     "type-check": "rk type-check"
   },
   "dependencies": {
-    "@roku-sdk/rsg-ts": "latest",
-    "@roku-sdk/components": "latest",
-    "@roku-sdk/solid": "latest",
-    "@roku-sdk/tooling": "latest",
-    "@roku-sdk/interfaces": "latest",
-    "@roku-sdk/runtime": "latest"
+    "@roku-sdk/rsg-ts": "^2.20.0",
+    "@roku-sdk/components": "^2.20.0",
+    "@roku-sdk/solid": "^2.20.0",
+    "@roku-sdk/tooling": "^2.20.0",
+    "@roku-sdk/interfaces": "^2.20.0",
+    "@roku-sdk/runtime": "^2.20.0",
+    "@roku-sdk/navigation": "^2.20.0",
+    "@roku-sdk/flex-grid": "^3.5.0"
   },
   "engines": {
     "node": ">=24.0.0"

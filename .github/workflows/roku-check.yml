@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "roku-port/rsg2-foundation"
+      - "fix/roku-v1"
   workflow_dispatch:
 
 jobs:
