@@ -72,7 +72,7 @@ export interface RokuJsonProviderManifest {
 /** Downloads and validates the declarative provider manifest referenced by a Roku repo entry. */
 export async function fetchExtensionProviderConfig(entry: RokuExtensionEntry): Promise<RokuJsonProviderManifest> {
   const response = await fetch(entry.manifestUrl, { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error(`${entry.name}: manifest HTTP ${response.status}`);
+  if (!response.ok) throw new Error(entry.name + ": manifest HTTP " + response.status);
   const raw = await response.json() as Record<string, unknown>;
   const value = raw.providerType === "json-api" && raw.config && typeof raw.config === "object"
     ? raw.config as Record<string, unknown> : raw;
@@ -80,13 +80,13 @@ export async function fetchExtensionProviderConfig(entry: RokuExtensionEntry): P
     ? value.endpoints as Record<string, unknown> : {};
   const id = typeof value.id === "string" ? value.id : entry.id;
   const name = typeof value.name === "string" ? value.name : entry.name;
-  const baseUrl = typeof value.baseUrl === "string" ? value.baseUrl.replace(/\\/+$/, "") : "";
-  if (!/^https:\\/\\/[^/]+/i.test(baseUrl)) throw new Error(`${entry.name}: baseUrl debe usar HTTPS.`);
-  const endpoint = (key: string) => {
+  const baseUrl = typeof value.baseUrl === "string" ? value.baseUrl.replace(/\/+$/, "") : "";
+  if (!/^https:\/\//i.test(baseUrl)) throw new Error(entry.name + ": baseUrl debe usar HTTPS.");
+  const endpoint = (key: string): string => {
     const path = endpoints[key];
-    if (typeof path !== "string" || !path.trim() || /^https?:\\/\\//i.test(path) || path.startsWith("//") || path.includes(".."))
-      throw new Error(`${entry.name}: endpoint ${key} inválido.`);
-    return path.trim().replace(/^\\/+/, "");
+    if (typeof path !== "string" || !path.trim() || /^https?:\/\//i.test(path) || path.startsWith("//") || path.includes(".."))
+      throw new Error(entry.name + ": endpoint " + key + " inválido.");
+    return path.trim().replace(/^\/+/, "");
   };
   const headers: Record<string, string> = {};
   if (value.headers && typeof value.headers === "object") {
@@ -94,11 +94,12 @@ export async function fetchExtensionProviderConfig(entry: RokuExtensionEntry): P
       if (typeof headerValue === "string") headers[key] = headerValue;
     }
   }
+  const timeout = value.timeoutMs;
   return {
     id, name, baseUrl,
     endpoints: { home: endpoint("home"), search: endpoint("search"), episodes: endpoint("episodes"), sources: endpoint("sources") },
     headers: Object.keys(headers).length ? headers : undefined,
-    timeoutMs: typeof value.timeoutMs === "number" && value.timeoutMs >= 1000 && value.timeoutMs <= 30000
-      ? Math.round(value.timeoutMs) : 12000,
+    timeoutMs: typeof timeout === "number" && timeout >= 1000 && timeout <= 30000
+      ? Math.round(timeout) : 12000,
   };
 }
