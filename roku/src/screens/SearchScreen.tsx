@@ -98,11 +98,11 @@ export function SearchScreen(props: {
   return (
     <group>
       <label text="BUSCAR CONTENIDO" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 58]} text="Una búsqueda. Todos tus catálogos conectados." color="0x91A5BDFF" width={1300} height={34} />
+      <label translation={[0, 58]} text="Una búsqueda. Todos tus catálogos conectados." color="0xA4B6B0FF" width={1300} height={34} />
       <group translation={[0, 112]}>
-        <rectangle width={1370} height={112} color="0x101D2DFF" effect={<effect borderRadius={18} />} />
-        <rectangle width={5} height={112} color="0x58C7DFFF" effect={<effect borderRadius={2} />} />
-        <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0x70D8EFFF" width={760} height={26} font="font:SmallBoldSystemFont" />
+        <rectangle width={1370} height={112} color="0x14252BFF" effect={<effect borderRadius={18} />} />
+        <rectangle width={5} height={112} color="0xA7E8C5FF" effect={<effect borderRadius={2} />} />
+        <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0xA7E8C5FF" width={760} height={26} font="font:SmallBoldSystemFont" />
         <label translation={[24, 48]} text={query() || "Pulsa el botón para escribir un título"} color="0xF4F7FCFF" width={760} height={38} font="font:MediumBoldSystemFont" />
         <group translation={[900, 20]}>
           <FocusActionButton label="⌕  BUSCAR TÍTULO" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
