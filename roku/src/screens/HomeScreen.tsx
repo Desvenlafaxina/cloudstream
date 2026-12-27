@@ -15,6 +15,7 @@ export interface HomeScreenProps {
 
 const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
 let cachedCatalogRows: DemoTitle[][] | null = null;
+let cachedProviderKey: string | null = null;
 
 function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
@@ -31,7 +32,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const [count, setCount] = createSignal(0);
   const grid = createFlexGrid<DemoTitle>({
     // FlexGrid virtualizes its viewport. Keep a generous column capacity while
-    // retaining the existing 5-row poster layout and focus strategies.
+    // retaining the existing poster layout and focus strategies.
     numRows: 8,
     numCols: 30,
     cellSize: [220, 330],
@@ -56,29 +57,36 @@ export function HomeScreen(props: HomeScreenProps) {
   });
 
   onMount(() => {
-    if (cachedCatalogRows) {
-      grid.setNumRows(cachedCatalogRows.length);
-      grid.updateRows(0, cachedCatalogRows);
-      setCount(cachedCatalogRows.reduce((sum, row) => sum + row.length, 0));
-      setStatus("Catálogo en caché");
-      return;
-    }
     void (async () => {
       try {
+        // Restore installed adapters before deciding whether the cached catalog
+        // is still valid. Installing an extension must make its titles visible
+        // when the user returns to Home without restarting the channel.
         await ensureImportedProvidersLoaded();
+        const providerKey = catalogProviders.list().map(provider => provider.id).sort().join("|");
+        if (cachedCatalogRows && cachedProviderKey === providerKey) {
+          grid.setNumRows(cachedCatalogRows.length);
+          grid.updateRows(0, cachedCatalogRows);
+          setCount(cachedCatalogRows.reduce((sum, row) => sum + row.length, 0));
+          setStatus("Catálogo en caché");
+          return;
+        }
+
         const providerRows = await catalogProviders.getHomeRows();
-        // Keep every row and every returned card. The previous 5x5 slices
-        // silently discarded all remaining catalog results.
-        const rows = await Promise.all(providerRows.map(async providerRow =>
+        // Keep every row and every returned card; do not truncate provider output.
+        const rows = providerRows.map(providerRow =>
           providerRow.items.map((item, columnIndex) => toTitle(item, columnIndex, providerRow.title))
-        ));
+        );
         grid.setNumRows(rows.length);
         grid.updateRows(0, rows);
         cachedCatalogRows = rows;
+        cachedProviderKey = providerKey;
         const total = rows.reduce((sum, row) => sum + row.length, 0);
         setCount(total);
         const failures = catalogProviders.getHomeErrors();
-        setStatus(total > 0 ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado") : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
+        setStatus(total > 0
+          ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado")
+          : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
       }
