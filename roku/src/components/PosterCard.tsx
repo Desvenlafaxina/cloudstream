@@ -5,6 +5,7 @@ import type { DemoTitle } from "../domain/demo-catalog";
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
   <group>
     <rectangle width={props.width} height={props.height} color="0x202431FF" />
+    <label translation={[8, 8]} width={props.width - 16} height={28} color="0xFFFFFFFF" text={props.item?.rowTitle ?? ""} />
     <rectangle width={props.width - 12} height={props.height - 12} translation={[6, 6]} color={props.item?.accent ?? "0x303548FF"} />
     <poster
       uri={props.item?.posterUrl ?? ""}
