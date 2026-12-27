@@ -229,7 +229,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <label color="0xBDBDC7FF" translation={[0,66]} text="Instala proveedores Roku mediante un manifiesto JSON de una API que controles o tengas autorización para usar." width={1700} height={64}/>
               <label color="0x85858FFF" translation={[0,132]} text={`Activos: ${registry.list().map(p=>p.name).join(" · ")}`} width={1700} height={72}/>
               <VoiceTextEditBox translation={[0,220]} text={providerManifestText()} active={true} hintText='Pega el JSON del proveedor compatible' maxTextLength={3000} voiceEnabled={false} voiceTextBoxWidth={1450} cursorPosition={providerManifestText().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={setProviderManifestText}/>
-              <button translation={[0,310]} text="Instalar proveedor" onButtonSelected={()=>{
+              <button translation={[0,310]} text="Instalar proveedor" onButtonSelected={async ()=>{
                 try {
                   const config = JSON.parse(providerManifestText()) as JsonProviderConfig;
                   if (customProviderIds().includes(config.id)) throw new Error("Ese proveedor ya está instalado.");
