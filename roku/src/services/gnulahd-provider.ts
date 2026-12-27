@@ -1,5 +1,6 @@
 import type { CloudStreamProvider, MediaRow } from "../domain/provider";
 import type { CloudStreamMediaType, MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
+import { findPublishedMediaUrls } from "./published-media-urls";
 
 const BASE = "https://ww3.gnulahd.nu";
 const HEADERS = { Accept: "text/html,application/json,*/*", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36" };
@@ -32,21 +33,8 @@ export class GnulaHDProvider implements CloudStreamProvider {
   if(!target)return[];
   try{
    const html=await get(target);
-   const blocks=html.match(/<video\b[^>]*>[\s\S]*?<\/video>/gi)??[];
-   const candidates:string[]=[];
-   for(const block of blocks){
-    const opening=/^<video\b[^>]*>/i.exec(block)?.[0]??"";
-    const own=/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(opening);
-    const ownSrc=own?.[1]??own?.[2]??own?.[3];if(ownSrc)candidates.push(ownSrc);
-    for(const match of block.matchAll(/<source\b[^>]*>/gi)){
-     const src=/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(match[0]);
-     const value=src?.[1]??src?.[2]??src?.[3];if(value)candidates.push(value);
-    }
-   }
-   const origin=/^(https:\/\/[^/]+)/i.exec(target)?.[1]??BASE;
-   const urls=[...new Set(candidates.map(value=>/^https:\/\//i.test(value)?value:value.startsWith("//")?"https:"+value:value.startsWith("/")?origin+value:undefined).filter((value):value is string=>!!value))]
-    .filter(url=>/^https:\/\//i.test(url)&&/\.(m3u8|mp4)(?:$|[?#])/i.test(url));
-   return urls.map((url,index)=>({id:"gnula-direct-"+index,label:"GnulaHD · "+(/\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}}));
+   const urls=findPublishedMediaUrls(html,target);
+   return urls.map((url,index)=>({id:"gnula-direct-"+index,label:"GnulaHD · "+(/\\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}}));
   }catch(error){console.warn("GnulaHD direct source lookup failed",error);return[];}
  }
 }
