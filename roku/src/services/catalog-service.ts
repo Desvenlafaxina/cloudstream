@@ -5,6 +5,7 @@ import { KitsuProvider } from "./kitsu-provider";
 import { OpenMediaProvider } from "./open-media-provider";
 import { InternetArchiveProvider } from "./internet-archive-provider";
 import { InvidiousProvider } from "./invidious-provider";
+import { DailymotionProvider } from "./dailymotion-provider";
 import { HttpJsonProvider, type JsonProviderConfig } from "./http-json-provider";
 import { getImportedProviderConfigs, saveImportedProviderConfigs } from "./provider-config-store";
 import catalogConfig from "../config/catalog.json";
@@ -13,6 +14,7 @@ const registry = new ProviderRegistry();
 registry.register(new OpenMediaProvider());
 registry.register(new InternetArchiveProvider());
 registry.register(new InvidiousProvider());
+registry.register(new DailymotionProvider());
 const apiKey = typeof catalogConfig.tmdbApiKey === "string" ? catalogConfig.tmdbApiKey : "";
 if (apiKey.trim()) {
   registry.register(new TmdbMovieProvider(apiKey));
