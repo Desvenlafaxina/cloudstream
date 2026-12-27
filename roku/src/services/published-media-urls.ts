@@ -4,7 +4,7 @@
  */
 export function findPublishedMediaUrls(html: string, baseUrl: string): string[] {
   const normalized = html
-    .replace(/\\\\\//g, "/")
+    .replace(/\\\//g, "/")
     .replace(/\\u0026/gi, "&")
     .replace(/&amp;/gi, "&")
     .replace(/&#x2f;/gi, "/")
