@@ -47,7 +47,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const openDetail = (item: DemoTitle, row: number, column: number) => {
     setRestoreRow(row);
     setRestoreColumn(column);
-    const canLookupSource = item.providerId === "open-media" || item.providerId === "internet-archive" || item.type === "movie";
+    const directProvider = item.providerId === "open-media" || item.providerId === "internet-archive" || item.providerId === "invidious-youtube";
+    const canLookupSource = directProvider || item.type === "movie";
     const detailItem: DemoTitle = {
       ...item,
       playbackSources: [],
@@ -61,7 +62,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       try {
         let sources: PlaybackSource[] = [];
         const provider = catalogProviders.get(item.providerId ?? "");
-        if (provider && (item.providerId === "open-media" || item.providerId === "internet-archive")) {
+        if (directProvider && provider) {
           sources = await provider.getPlaybackSources(item.id);
         } else if (item.type === "movie") {
           const archive = catalogProviders.get("internet-archive");
