@@ -93,6 +93,8 @@ function cards(html:string):MediaCard[]{
 }
 export class GnulaHDProvider implements CloudStreamProvider {
  readonly id="gnulahd"; readonly name="GnulaHD";
+ private lastLookupErrors: string[] = [];
+ getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
  async getHomeRows():Promise<MediaRow[]>{const rows=await Promise.all(ROWS.map(async([id,title,path])=>{try{return{id:"gnula-"+id,title,items:cards(await get(BASE+path)).slice(0,18)};}catch(error){console.warn("GnulaHD category failed",id,error);return{id:"gnula-"+id,title,items:[]};}}));return rows.filter(row=>row.items.length);}
  async search(query:string):Promise<MediaCard[]>{const data=await get(`${BASE}/wp-json/gnrd/v1/search?q=${encodeURIComponent(query)}`);const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>};return(json.results??[]).map(item=>({id:"gnula:"+item.url,providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");}
 
@@ -122,6 +124,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
   return episodes;
  }
  async getPlaybackSources(id:string,episodeId?:string):Promise<PlaybackSource[]>{
+  this.lastLookupErrors=[];
   const unwrap=(value:string):string|undefined=>{
    const raw=value.startsWith("gnula:")?value.slice(6):value;
    return /^https:\/\/(?:[^/]+\.)?gnulahd\.nu(?:[/:?#]|$)/i.test(raw)?raw:undefined;
@@ -140,15 +143,16 @@ export class GnulaHDProvider implements CloudStreamProvider {
     sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
    }
    identity=identity??playerIdentity(html);
-   if(!identity){console.warn("GnulaHD page has no public player id/token",target);return [...sources.values()];}
+   if(!identity){const detail="La ficha no contiene data-id/data-t ni parámetros id/t del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
    const response=await fetch(playerApiUrl(identity.id,identity.token),{
-    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:target,"X-Requested-With":"XMLHttpRequest"}
+    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:BASE+"/","X-Requested-With":"XMLHttpRequest"}
    });
    if(!response.ok)throw new Error("GnulaHD player API HTTP "+response.status);
    const payload=await response.json() as {p?:string};
-   if(!payload.p)return[];
+   if(!payload.p){this.lastLookupErrors.push("La API del reproductor respondió sin el campo p.");return [...sources.values()];}
    const player=xorDecodePlayer(payload.p);
-   if(!player?.langs?.length)return[];
+   if(!player){this.lastLookupErrors.push("No se pudo decodificar el payload p del reproductor.");return [...sources.values()];}
+   if(!player.langs?.length){this.lastLookupErrors.push("El reproductor no devolvió servidores por idioma.");return [...sources.values()];}
    for(const lang of player.langs){
     const language=text(lang.label??"Audio");
     for(const server of lang.servers??[]){
@@ -165,6 +169,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
      }
      try{
       const resolved=await resolvePublicMediaEmbed(embed,target);
+      if(!resolved.length)this.lastLookupErrors.push("Servidor "+serverName+": no se pudo resolver el embed público "+embed+".");
       for(const item of resolved){
        if(sources.has(item.url))continue;
        const hls=/\.m3u8(?:$|[?#])/i.test(item.url);
@@ -174,7 +179,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
     }
    }
    return [...sources.values()];
-  }catch(error){console.warn("GnulaHD source lookup failed",error);return[];}
+  }catch(error){const detail=error instanceof Error?error.message:String(error);this.lastLookupErrors.push(detail);console.warn("GnulaHD source lookup failed",error);return[];}
  }
 
 
