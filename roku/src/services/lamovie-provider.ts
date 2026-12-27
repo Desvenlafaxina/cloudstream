@@ -27,7 +27,7 @@ type EpisodesData = {
   posts?: Array<{ _id?: number; title?: string; season_number?: number; episode_number?: number; still_path?: string; overview?: string }>;
   seasons?: string[];
 };
-type PlayerData = { embeds?: Array<{ url?: string; server?: string; lang?: string; quality?: string }> };
+type PlayerData = { error?: boolean; embeds?: Array<{ url?: string; server?: string; lang?: string; quality?: string }> };
 
 const SECTIONS = [
   ["movies-latest", "Películas recientes", "movies", "latest"],
@@ -105,6 +105,176 @@ function parseMediaId(id: string): { postType: string; slug: string; postId: str
   return match ? { postType: match[1], slug: match[2], postId: match[3] } : undefined;
 }
 
+
+const PLAYER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
+function absoluteFrom(value: string, base: string): string | undefined {
+  try { return new URL(value, base).href; } catch { return undefined; }
+}
+function isDirectMedia(url: string): boolean {
+  return /^https:\/\//i.test(url) && /\.(?:mp4|m3u8)(?:$|[?#])/i.test(url);
+}
+function unpackPacker(script: string): string {
+  const match = /}\s*\(\s*'([\s\S]*?)'\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*'([\s\S]*?)'\.split\('\|'\)/.exec(script);
+  if (!match) return script;
+  const payload = match[1].replace(/\\'/g, "'");
+  const radix = Number(match[2]), count = Number(match[3]), symbols = match[4].split("|");
+  if (!Number.isInteger(radix) || radix < 2 || radix > 62 || symbols.length !== count) return script;
+  const alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const decode = (word: string): number => {
+    let value = 0;
+    for (const char of word) {
+      const digit = alphabet.indexOf(char);
+      if (digit < 0 || digit >= radix) return -1;
+      value = value * radix + digit;
+    }
+    return value;
+  };
+  return payload.replace(/\b[0-9a-zA-Z]+\b/g, word => {
+    const index = decode(word);
+    return index >= 0 && index < symbols.length && symbols[index] ? symbols[index] : word;
+  });
+}
+function readJsonObjectAfter(html: string, marker: RegExp): Record<string, unknown> | undefined {
+  const match = marker.exec(html);
+  if (!match) return undefined;
+  const start = html.indexOf("{", match.index + match[0].length - 1);
+  if (start < 0) return undefined;
+  let depth = 0, quoted = false, escaped = false;
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') quoted = false;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      try { return JSON.parse(html.slice(start, i + 1)) as Record<string, unknown>; } catch { return undefined; }
+    }
+  }
+  return undefined;
+}
+function voeBase64(input: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const value = input.replace(/[^A-Za-z0-9+/=]/g, "");
+  let output = "";
+  for (let i = 0; i < value.length; i += 4) {
+    const a = alphabet.indexOf(value[i] ?? ""), b = alphabet.indexOf(value[i + 1] ?? "");
+    const cc = value[i + 2] === "=" ? 0 : alphabet.indexOf(value[i + 2] ?? "");
+    const d = value[i + 3] === "=" ? 0 : alphabet.indexOf(value[i + 3] ?? "");
+    if (a < 0 || b < 0 || cc < 0 || d < 0) throw new Error("VOE devolvió datos públicos inválidos.");
+    const bits = (a << 18) | (b << 12) | (cc << 6) | d;
+    output += String.fromCharCode((bits >> 16) & 255);
+    if (value[i + 2] !== "=" && value[i + 2] !== undefined) output += String.fromCharCode((bits >> 8) & 255);
+    if (value[i + 3] !== "=" && value[i + 3] !== undefined) output += String.fromCharCode(bits & 255);
+  }
+  return output;
+}
+function decodeVoePublicConfig(encoded: string): Record<string, unknown> {
+  const rotated = encoded.replace(/[a-zA-Z]/g, char => {
+    const code = char.charCodeAt(0), base = code >= 97 ? 97 : 65;
+    return String.fromCharCode(((code - base + 13) % 26) + base);
+  });
+  const cleaned = rotated.replace(/@\$|\^\^|~@|%\?|\*~|!!|#&/g, "").replace(/_/g, "");
+  const first = voeBase64(cleaned);
+  const shifted = Array.from(first, char => String.fromCharCode(char.charCodeAt(0) - 3)).join("");
+  return JSON.parse(voeBase64(shifted.split("").reverse().join(""))) as Record<string, unknown>;
+}
+async function resolveVoePublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
+  const html = await requestHtml(embedUrl, referer);
+  const redirect = /window\.location\.href\s*=\s*['"]([^'"]+)['"]/i.exec(html)?.[1];
+  let pageHtml = html, pageUrl = embedUrl;
+  if (redirect && /^https:\/\//i.test(redirect)) {
+    pageUrl = redirect;
+    pageHtml = await requestHtml(redirect, embedUrl);
+  }
+  const json = /<script\b[^>]*type\s*=\s*["']application\/json["'][^>]*>([\s\S]*?)<\/script>/i.exec(pageHtml)?.[1]?.trim();
+  if (!json) return [];
+  let encoded: string | undefined;
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (Array.isArray(parsed) && typeof parsed[0] === "string") encoded = parsed[0];
+    else if (typeof parsed === "string") encoded = parsed;
+  } catch { encoded = /^\[\s*"([^"]+)"\s*\]$/.exec(json)?.[1]; }
+  if (!encoded) return [];
+  const config = decodeVoePublicConfig(encoded);
+  const out: Array<{url:string;headers:Record<string,string>}> = [];
+  const headers = { "User-Agent": PLAYER_UA, Referer: pageUrl };
+  const fallback = Array.isArray(config.fallback) ? config.fallback : [];
+  for (const item of fallback) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as Record<string, unknown>;
+    if (String(entry.type ?? "").toLowerCase() !== "mp4" || typeof entry.file !== "string") continue;
+    if (isDirectMedia(entry.file)) out.push({ url: entry.file, headers });
+  }
+  if (!out.length && typeof config.direct_access_url === "string" && isDirectMedia(config.direct_access_url))
+    out.push({ url: config.direct_access_url, headers });
+  if (typeof config.source === "string" && isDirectMedia(config.source))
+    out.push({ url: config.source, headers: { ...headers, Accept: "application/vnd.apple.mpegurl,*/*" } });
+  return out;
+}
+async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
+  const html = await requestHtml(embedUrl, referer);
+  let candidate = /\bfile\s*:\s*["']([^"']+)["']/i.exec(html)?.[1]?.replace(/\\\//g, "/");
+  if (!candidate) {
+    const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+    const unpacked = scripts.map(s => unpackPacker(s.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))).join("\n");
+    candidate = /["']([^"']{12,}\.m3u8(?:\?[^"']*)?)["']/i.exec(unpacked)?.[1];
+  }
+  if (!candidate) candidate = /https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i.exec(html)?.[0];
+  const url = candidate ? absoluteFrom(candidate, embedUrl) : undefined;
+  if (!url || !isDirectMedia(url)) return [];
+  return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: new URL(embedUrl).origin + "/" } }];
+}
+async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
+  const html = await requestHtml(embedUrl, referer);
+  let playback = readJsonObjectAfter(html, /window\.xvsPlayback\s*=\s*[A-Za-z0-9_]+\.create\s*\(/)
+    ?? readJsonObjectAfter(html, /const\s+CONFIG\s*=/)
+    ?? readJsonObjectAfter(html, /window\.VIDAPI_CF_STREAM_RESPONSE\s*=/);
+  let raw: string | undefined, credential: string | undefined;
+  if (playback) {
+    const grant = playback.pgRuntimeGrant && typeof playback.pgRuntimeGrant === "object"
+      ? playback.pgRuntimeGrant as Record<string, unknown> : playback;
+    raw = typeof grant.url === "string" ? grant.url : undefined;
+    credential = typeof grant.credential === "string" ? grant.credential : undefined;
+    if (!raw && playback.data && typeof playback.data === "object") {
+      const streams = (playback.data as Record<string, unknown>).stream_urls;
+      if (Array.isArray(streams) && typeof streams[0] === "string") raw = streams[0];
+    }
+  }
+  if (!raw) raw = /https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i.exec(html)?.[0];
+  if (!raw) return [];
+  const url = absoluteFrom(raw, embedUrl);
+  if (!url || !isDirectMedia(url)) return [];
+  const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: new URL(embedUrl).origin + "/" };
+  if (credential) headers["X-XVS-Playback"] = credential;
+  return [{ url, headers }];
+}
+async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0): Promise<Array<{url:string;headers:Record<string,string>}>> {
+  if (depth > 2 || !/^https:\/\//i.test(embedUrl)) return [];
+  const host = new URL(embedUrl).hostname.toLowerCase().replace(/^www\./, "");
+  if (/^(?:vimeos\.net)$/.test(host)) return resolveVimeosPublic(embedUrl, referer);
+  if (/^(?:hlswish\.com|streamwish\.com|streamwish\.to|strwish\.com|wishfast\.top|hanerix\.com|vibuxer\.com)$/.test(host))
+    return resolveHlsWish(embedUrl, referer);
+  if (host === "voe.sx") return resolveVoePublic(embedUrl, referer);
+  if (host === "mp4upload.com") {
+    const direct = await resolvePublicMp4Upload(embedUrl, referer);
+    return direct && isDirectMedia(direct) ? [{ url: direct, headers: { "User-Agent": PLAYER_UA, Referer: embedUrl } }] : [];
+  }
+  const html = await requestHtml(embedUrl, referer);
+  const direct = findPublishedMediaUrls(html, embedUrl).filter(isDirectMedia)
+    .map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: embedUrl } }));
+  if (direct.length) return direct;
+  if (host === "videoapp.zip" || host === "videoapi.la" || host === "videoapp.mov") {
+    const iframe = /<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(html)?.[1];
+    const next = iframe ? absoluteFrom(iframe.replace(/&amp;/g, "&"), embedUrl) : undefined;
+    return next ? resolveLaMovieEmbed(next, embedUrl, depth + 1) : [];
+  }
+  return [];
+}
+
 export class LaMovieProvider implements CloudStreamProvider {
   readonly id = "lamovie";
   readonly name = "LaMovie";
@@ -127,9 +297,24 @@ export class LaMovieProvider implements CloudStreamProvider {
   async search(query: string): Promise<MediaCard[]> {
     const term = query.trim();
     if (term.length < 2) return [];
-    const url = API + "/search?q=" + encodeURIComponent(term) + "&postType=any&postsPerPage=26";
-    const response = await request<ApiResponse<ListingData>>(url);
-    return (response.data?.posts ?? []).map(toCard).filter((item): item is MediaCard => !!item);
+    // LaMovie exige postType: "any" devuelve resultados vacíos en algunas versiones de su API.
+    const types = ["movies", "tvshows", "animes"];
+    const responses = await Promise.all(types.map(async postType => {
+      try {
+        const url = API + "/search?q=" + encodeURIComponent(term) + "&postType=" + postType + "&postsPerPage=26";
+        const response = await request<ApiResponse<ListingData>>(url);
+        return (response.data?.posts ?? []).map(post => ({ ...post, type: post.type ?? postType }));
+      } catch (error) {
+        console.warn("LaMovie search failed", postType, error);
+        return [];
+      }
+    }));
+    const unique = new Map<string, MediaCard>();
+    for (const post of responses.flat()) {
+      const card = toCard(post);
+      if (card && !unique.has(card.id)) unique.set(card.id, card);
+    }
+    return [...unique.values()];
   }
 
   async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
@@ -170,58 +355,41 @@ export class LaMovieProvider implements CloudStreamProvider {
     const playerUrl = API + "/player?postId=" + encodeURIComponent(postId) + "&demo=0";
     try {
       const response = await request<ApiResponse<PlayerData>>(playerUrl, BASE + "/");
-      const embeds = response.data?.embeds ?? [];
-      const sources = new Map<string, PlaybackSource>();
-      await Promise.all(embeds.map(async embed => {
+      const data = response.data;
+      if (response.error || data?.error || !Array.isArray(data?.embeds)) return [];
+      const validEmbeds = data.embeds.filter(embed => {
+        const url = embed?.url?.trim();
+        if (!url || !/^https:\/\//i.test(url)) return false;
+        // La API devuelve este embed de prueba cuando postId no existe.
+        if (/lamovie\.org\/embed\.html/i.test(url)) return false;
+        return true;
+      });
+      const resolved = await Promise.all(validEmbeds.map(async (embed, index) => {
         const embedUrl = absolute(embed.url);
-        if (!embedUrl || !/^https:\/\//i.test(embedUrl)) return;
-        const label = ["LaMovie", embed.lang, embed.server, embed.quality].filter(Boolean).join(" · ");
-        if (/\.(?:mp4|m3u8)(?:$|[?#])/i.test(embedUrl)) {
-          const hls = /\.m3u8(?:$|[?#])/i.test(embedUrl);
-          sources.set(embedUrl, {
-            id: "lamovie-" + sources.size,
-            label: label + (hls ? " · HLS" : " · MP4"),
-            url: embedUrl,
-            mimeType: hls ? "application/vnd.apple.mpegurl" : "video/mp4",
-            headers: { Referer: BASE + "/", "User-Agent": HEADERS["User-Agent"] },
-          });
-          return;
-        }
-        if (/mp4upload\.com\//i.test(embedUrl)) {
-          try {
-            const direct = await resolvePublicMp4Upload(embedUrl, BASE + "/");
-            if (direct && !sources.has(direct)) sources.set(direct, {
-              id: "lamovie-mp4upload-" + sources.size,
-              label: label + " · MP4",
-              url: direct,
-              mimeType: "video/mp4",
-              headers: { Referer: embedUrl, "User-Agent": HEADERS["User-Agent"] },
-            });
-          } catch (error) {
-            console.warn("LaMovie public MP4 embed resolution failed", error);
-          }
-          return;
-        }
-        // Only accept direct MP4/HLS URLs explicitly published in public page markup.
-        // Protected players, login walls and DRM flows are deliberately not bypassed.
+        if (!embedUrl) return [] as PlaybackSource[];
         try {
-          const html = await requestHtml(embedUrl, BASE + "/");
-          for (const direct of findPublishedMediaUrls(html, embedUrl)) {
-            if (sources.has(direct)) continue;
-            const hls = /\.m3u8(?:$|[?#])/i.test(direct);
-            sources.set(direct, {
-              id: "lamovie-public-" + sources.size,
-              label: label + (hls ? " · HLS público" : " · MP4 público"),
-              url: direct,
+          const found = await resolveLaMovieEmbed(embedUrl, playerUrl);
+          return found.map((item, sourceIndex): PlaybackSource => {
+            const hls = /\.m3u8(?:$|[?#])/i.test(item.url);
+            const quality = embed.quality ? " · " + embed.quality : "";
+            const language = embed.lang ? " · " + embed.lang : "";
+            const server = embed.server ? " · " + embed.server : "";
+            return {
+              id: "lamovie-" + index + "-" + sourceIndex,
+              label: "LaMovie" + language + server + quality + (hls ? " · HLS" : " · MP4"),
+              url: item.url,
               mimeType: hls ? "application/vnd.apple.mpegurl" : "video/mp4",
-              headers: { Referer: embedUrl, "User-Agent": HEADERS["User-Agent"] },
-            });
-          }
+              headers: item.headers,
+            };
+          });
         } catch (error) {
-          console.warn("LaMovie public embed lookup failed", error);
+          console.warn("LaMovie host resolver failed", embed.server, embedUrl, error);
+          return [] as PlaybackSource[];
         }
       }));
-      return [...sources.values()];
+      const unique = new Map<string, PlaybackSource>();
+      for (const source of resolved.flat()) if (!unique.has(source.url)) unique.set(source.url, source);
+      return [...unique.values()];
     } catch (error) {
       console.warn("LaMovie source lookup failed", error);
       return [];
