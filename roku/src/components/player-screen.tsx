@@ -40,7 +40,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let videoRef: VideoRef | undefined;
   let restoredPosition = false;
   let hasStarted = false;
-  let audioClockDiagnosticSent = false;
+  let audioClockDiagnosticState: "pending" | "missing" | "active" = "pending";
   let availableAudioTracks: Array<{ Track: string; Language: string; Name: string; Format: string; HasAccessibilityDescription: boolean; HasAccessibilityEAI: boolean }> = [];
   let activeAudioTrack = "";
   const [currentState, setCurrentState] = createSignal("buffering");
@@ -105,7 +105,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
       case "down":
         setControlsVisible(true);
         if (availableAudioTracks.length > 1) {
-          const current = availableAudioTracks.findIndex(track => track.Track === activeAudioTrack);
+          const currentTrack = selectedAudioTrack() || activeAudioTrack;
+          const current = availableAudioTracks.findIndex(track => track.Track === currentTrack);
           // If Roku has not emitted the active track yet, start with the first
           // available track instead of skipping directly to the second one.
           const nextIndex = current < 0 ? 0 : (current + 1) % availableAudioTracks.length;
@@ -192,6 +193,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track);
           }}
           mute={false}
+          seamlessAudioTrackSelection={true}
           onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
           onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
           onErrorStr={(message: string) => props.onError?.(message)}
@@ -205,13 +207,18 @@ export function PlayerScreen(props: PlayerScreenProps) {
           onDownloadedSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
           onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
           onPositionInfo={(info: { audio: number; video: number; clip_id: number; epoch: number }) => {
-            if (audioClockDiagnosticSent) return;
-            if (Number.isFinite(info.audio) && info.audio > 0) {
-              audioClockDiagnosticSent = true;
+            // Roku may report the first video frame before the audio pipeline
+            // starts. Wait three seconds before diagnosing a missing audio clock.
+            if (Number.isFinite(info.audio) && info.audio > 0 && audioClockDiagnosticState !== "active") {
+              audioClockDiagnosticState = "active";
               props.onDiagnostic?.("RELOJ DE AUDIO ACTIVO · audio=" + info.audio.toFixed(2) + " s · video=" + info.video.toFixed(2) + " s");
-            } else if (Number.isFinite(info.video) && info.video > 0) {
-              audioClockDiagnosticSent = true;
-              props.onDiagnostic?.("EL VIDEO AVANZA PERO EL RELOJ DE AUDIO SIGUE EN CERO · video=" + info.video.toFixed(2) + " s");
+            } else if (
+              audioClockDiagnosticState === "pending" &&
+              Number.isFinite(info.video) && info.video >= 3 &&
+              (!Number.isFinite(info.audio) || info.audio <= 0)
+            ) {
+              audioClockDiagnosticState = "missing";
+              props.onDiagnostic?.("EL VIDEO AVANZA PERO ROKU NO REPORTA RELOJ DE AUDIO · video=" + info.video.toFixed(2) + " s");
             }
           }}
           onPosition={(value: number) => {
