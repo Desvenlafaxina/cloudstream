@@ -99,14 +99,43 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     const provider = item.providerId ? registry.get(item.providerId) : undefined;
     if (!provider) { setMessage("No se encontró el proveedor de este título."); setBusy(false); return; }
     try {
-      const [episodeList, sourceList] = await Promise.all([
+      const [episodeList, ownSources] = await Promise.all([
         provider.getEpisodes(item.id).catch(() => []),
         provider.getPlaybackSources(item.id).catch(() => []),
       ]);
+
+      // TMDB/TVmaze/Kitsu are metadata catalogs, not video hosts. For a movie
+      // discovered there, look for an exact-title public item in Internet Archive.
+      // Never guess a stream URL or silently substitute a similarly named title.
+      let archiveSources: PlaybackSource[] = [];
+      if (item.providerId !== "internet-archive") {
+        const archive = registry.get("internet-archive");
+        if (archive) {
+          try {
+            const normalizeTitle = (value: string) => value.toLowerCase()
+              .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+              .replace(/[^a-z0-9]+/g, " ").trim();
+            const target = normalizeTitle(item.title);
+            const candidates = await archive.search(item.title);
+            const exact = candidates.find(candidate => normalizeTitle(candidate.title) === target);
+            if (exact) {
+              archiveSources = await archive.getPlaybackSources(exact.id);
+              archiveSources = archiveSources.map(source => ({
+                ...source,
+                id: `archive-match:${source.id}`,
+                label: `Internet Archive · ${source.label}`,
+              }));
+            }
+          } catch (error) {
+            console.warn("Internet Archive title match failed", error);
+          }
+        }
+      }
+      const sourceList = [...ownSources, ...archiveSources];
       setEpisodes(episodeList); setSources(sourceList);
-      if (sourceList.length) setMessage("Fuente disponible. Selecciona para reproducir.");
-      else if (episodeList.length) setMessage("Ficha y episodios disponibles. No hay fuente de reproducción configurada.");
-      else setMessage("Ficha informativa. Este catálogo no proporciona reproducción.");
+      if (sourceList.length) setMessage("Fuente compatible encontrada. Selecciona una fuente para reproducir.");
+      else if (episodeList.length) setMessage("Ficha y episodios disponibles, pero este catálogo no ofrece vídeo. No se encontró una coincidencia exacta reproducible en Internet Archive.");
+      else setMessage("Solo hay información del título. No se encontró una fuente de vídeo autorizada y compatible.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo abrir el título."); }
     finally { setBusy(false); }
   };
