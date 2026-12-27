@@ -52,7 +52,21 @@ let indexCache: { at: number; items: Meta[] } | undefined;
 
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ").trim();
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/\s+/g, " ");
+}
+function titleScore(left: string, right: string): number {
+  const a = normalize(left), b = normalize(right);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.includes(b) || b.includes(a)) return Math.min(a.length, b.length) / Math.max(a.length, b.length) * 0.96;
+  const aa = new Set(a.split(" ").filter(token => token.length > 1));
+  const bb = new Set(b.split(" ").filter(token => token.length > 1));
+  if (!aa.size || !bb.size) return 0;
+  let common = 0;
+  for (const token of aa) if (bb.has(token)) common++;
+  const recall = common / aa.size, precision = common / bb.size;
+  return precision + recall === 0 ? 0 : 2 * precision * recall / (precision + recall);
 }
 function mediaType(meta: Meta): MediaCard["type"] {
   return meta.type === "series" ? "series" : "movie";
@@ -136,6 +150,9 @@ function decodeCross(value: string): CrossEpisode | undefined {
 export class CatalogoGeneralProvider implements CloudStreamProvider {
   readonly id = "catalogogeneral";
   readonly name = "Catálogo General";
+  private lastLookupErrors: string[] = [];
+  getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
+
   constructor(private readonly getProviders: () => CloudStreamProvider[]) {}
 
   async getHomeRows(): Promise<MediaRow[]> {
@@ -157,7 +174,9 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
   }
 
   private async findMatches(title: string, year?: number, series = false): Promise<Array<{ provider: CloudStreamProvider; card: MediaCard }>> {
+    this.lastLookupErrors = [];
     const wanted = normalize(title);
+    if (!wanted) return [];
     const providers = this.getProviders().filter(provider => provider.id !== this.id);
     const results = await Promise.all(providers.map(async provider => {
       try {
@@ -165,15 +184,25 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
         const candidates = cards.filter(card => series
           ? card.type !== "movie"
           : card.type === "movie");
-        const exact = candidates.find(card => normalize(card.title.replace(/\s*\(?\d{4}\)?$/, "")) === wanted &&
-          (year == null || card.year == null || card.year === year))
-          ?? candidates.find(card => normalize(card.title.replace(/\s*\(?\d{4}\)?$/, "")) === wanted);
-        return exact ? { provider, card: exact } : undefined;
-      } catch { return undefined; }
+        const ranked = candidates.map(card => {
+          const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
+          const score = titleScore(title, candidateTitle);
+          const yearMatches = year == null || card.year == null || card.year === year;
+          return { card, score: yearMatches ? score : 0 };
+        }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
+          .sort((a, b) => b.score - a.score);
+        const best = ranked[0];
+        return best ? { provider, card: best.card, score: best.score } : undefined;
+      } catch (error) {
+        this.lastLookupErrors.push(provider.name + ": " + (error instanceof Error ? error.message : String(error)));
+        return undefined;
+      }
     }));
-    return results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard } => !!item).slice(0, 4);
+    return results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard; score: number } => !!item)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map(({ provider, card }) => ({ provider, card }));
   }
-
   async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
     const parsed = parseId(mediaId);
     if (!parsed || parsed.type !== "series") return [];
