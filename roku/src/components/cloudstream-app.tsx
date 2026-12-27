@@ -8,7 +8,7 @@ import { PlayerScreen } from "../screens/PlayerScreen";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { PlaybackSource } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
-import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
+import { isRokuPlayableSource, validatePlaybackSource } from "../domain/stream-format";
 
 const menuRegionId = {};
 const contentRegionId = {};
@@ -95,10 +95,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           }
         }
         const rejectedSources = sources.filter(source => validatePlaybackSource(source).length > 0);
-        const playableSources = sources.filter(source =>
-          validatePlaybackSource(source).length === 0 &&
-          ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
-        );
+        const playableSources = sources.filter(isRokuPlayableSource);
         const diagnostic = playableSources.length ? undefined
           : lookupErrors.length
             ? lookupErrors.slice(0, 3).join(" | ").slice(0, 240)
@@ -123,10 +120,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   };
   const openPlayer = (sourceIndex: number) => {
     const route = currentRoute();
-    if (route.name === "detail" && route.item.playbackSources?.some(source =>
-      validatePlaybackSource(source).length === 0 &&
-      ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
-    )) {
+    if (route.name === "detail" && route.item.playbackSources?.some(isRokuPlayableSource)) {
       const sources = route.item.playbackSources ?? [];
       const selected = sources[sourceIndex];
       if (selected) {
