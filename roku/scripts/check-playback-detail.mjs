@@ -25,8 +25,9 @@ assert.match(router, /<DetailScreen[\s\S]*item=\{\(props\.route as Extract<Route
 assert.ok(!/OpenMediaProvider|InvidiousProvider|DailymotionProvider/.test(providers), "Retired providers must not be registered");
 assert.match(providers, /"youtube", "invidious", "twitch", "dailymotion"/);
 assert.match(providers, /"internet-archive", "internet archive", "open-media"/);
-assert.match(providers, /"tvmaze", "tv-maze", "kitsu"/);
+assert.match(providers, /"tvmaze", "tv-maze", "kitsu", "tmdb"/);
 assert.ok(!/TvMazeProvider|KitsuProvider/.test(providers), "TVMaze and Kitsu must not be registered");
+assert.ok(!/TmdbMovieProvider|TmdbSeriesProvider/.test(providers), "TMDB must remain temporarily disabled as a non-playable catalogue source");
 for (const retiredCatalog of ["tvmaze-provider.ts", "kitsu-provider.ts"]) {
   await assert.rejects(read("../src/services/" + retiredCatalog), retiredCatalog + " must be removed");
 }
@@ -112,10 +113,13 @@ assert.match(search, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocuse
 assert.match(library, /VOLVER AL INICIO/);
 assert.match(settings, /VOLVER AL INICIO/);
 const detail = await read("../src/screens/DetailScreen.tsx");
-assert.match(detail, /FocusBoundary focusId=\{episodeFocusRegionId\} navigation="horizontal"/);
-assert.match(detail, /FocusBoundary focusId=\{sourceFocusRegionId\} navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\\s\\S]*focusId=\\{episodeFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\\s\\S]*focusId=\\{sourceFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
 assert.match(detail, /compact=\{true\}/);
-assert.match(detail, /episodePageCount/);
+assert.match(detail, /episodeWindowStart/);
+assert.match(detail, /onUnhandledKey/);
+assert.match(detail, /Episodios /);
+assert.ok(!/episodePageCount|episodePagerFocusIds/.test(detail), "Episode navigation must scroll continuously instead of using numbered pages");
 assert.match(side, /CINE · SERIES · ANIME/);
 assert.match(app, /navigation="horizontal"/);
 assert.match(side, /navigation="vertical"/);
