@@ -5,6 +5,7 @@
  * this reader intentionally does not download or run them.
  */
 import { normalizeRepositoryUrl } from "./extension-repository";
+import { convertPortableProviderMetadata, type ConvertedRokuAdapter } from "./android-cloudstream-converter";
 
 export interface AndroidCloudStreamPlugin {
   name: string;
@@ -21,6 +22,7 @@ export interface AndroidCloudStreamPlugin {
   iconUrl?: string;
   fileSize?: number;
   fileHash?: string;
+  portableAdapter?: unknown;
 }
 export interface AndroidCloudStreamRepository {
   name: string;
@@ -33,9 +35,10 @@ export interface AndroidCloudStreamRepository {
 export interface RokuConversionReport {
   repository: AndroidCloudStreamRepository;
   plugins: Array<AndroidCloudStreamPlugin & {
-    conversion: "metadata-imported-needs-provider-port";
+    conversion: "roku-adapter-generated" | "metadata-imported-needs-provider-port" | "portable-adapter-invalid";
     reason: string;
   }>;
+  convertedAdapters: ConvertedRokuAdapter[];
 }
 function resolveRepoAsset(reference: string, base: string): string {
   if (/^https:\/\//i.test(reference)) return reference;
@@ -80,9 +83,26 @@ export async function importAndroidCloudStreamRepository(url: string): Promise<R
       iconUrl: typeof p.iconUrl === "string" ? p.iconUrl : undefined,
       fileSize: typeof p.fileSize === "number" ? p.fileSize : undefined,
       fileHash: typeof p.fileHash === "string" ? p.fileHash : undefined,
+      portableAdapter: p.portableAdapter,
     }];
   });
   if (!plugins.length) throw new Error("Se leyó repo.json, pero no se encontraron metadatos de plugins válidos.");
+  const convertedAdapters: ConvertedRokuAdapter[] = [];
+  const conversionResults = plugins.map(plugin => {
+    try {
+      const adapter = convertPortableProviderMetadata(plugin);
+      if (adapter) {
+        convertedAdapters.push(adapter);
+        return { ...plugin, conversion: "roku-adapter-generated" as const,
+          reason: "Se generó un adaptador Roku JSON/API desde el contrato portable declarado por el proveedor." };
+      }
+      return { ...plugin, conversion: "metadata-imported-needs-provider-port" as const,
+        reason: "Solo hay metadatos Android. La lógica Kotlin/DEX requiere un port manual o un contrato portable JSON/API." };
+    } catch (error) {
+      return { ...plugin, conversion: "portable-adapter-invalid" as const,
+        reason: error instanceof Error ? error.message : String(error) };
+    }
+  });
   return {
     repository: {
       name: raw.name,
@@ -92,10 +112,7 @@ export async function importAndroidCloudStreamRepository(url: string): Promise<R
       url: normalized,
       plugins,
     },
-    plugins: plugins.map(plugin => ({
-      ...plugin,
-      conversion: "metadata-imported-needs-provider-port",
-      reason: "Plugin Android .cs3/Kotlin: su lógica debe portarse a un adaptador Roku JSON/API; no puede ejecutarse directamente.",
-    })),
+    plugins: conversionResults,
+    convertedAdapters,
   };
 }
