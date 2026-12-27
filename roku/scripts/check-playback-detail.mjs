@@ -25,7 +25,7 @@ assert.match(providers, /registry\.register\(new InvidiousProvider\(\)\)/);
 assert.match(providers, /registry\.register\(new DailymotionProvider\(\)\)/);
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version: 196/);
+assert.match(config, /build_version: 199/);
 assert.match(nativePlayer, /useFocusable/);
 assert.match(nativePlayer, /focusRef\(node\)/);
 assert.match(nativePlayer, /focusable=\{true\}/);
