@@ -298,6 +298,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
             headers: {
               Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
               "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+              "Sec-Fetch-Site": "same-origin",
               Referer: target,
             },
             signal: controller.signal,
@@ -323,6 +324,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
           headers: {
             "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
             Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
+            "Sec-Fetch-Site": "same-origin",
             Referer: target,
           },
         });
