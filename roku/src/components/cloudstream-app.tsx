@@ -227,20 +227,19 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         </group>
       ) : (
         <group>
-          <rectangle color="0x17171FFF" width={380} height={1080}/>
-          <rectangle color="0x343440FF" translation={[380,0]} width={2} height={1080}/>
-          <rectangle color="0x17171FFF" translation={[410,150]} width={1480} height={850}/>
-          <label color="0xFFFFFFFF" translation={[90,48]} text="CLOUDSTREAM" width={600} height={76} />
-          <label color="0x9D9DA8FF" translation={[92,124]} text="TU CENTRO DE ENTRETENIMIENTO" width={350} height={32} />
+          <rectangle color="0x17171FFF" width={340} height={1080}/>
+          <rectangle color="0x343440FF" translation={[340,0]} width={2} height={1080}/>
+          <rectangle color="0x17171FFF" translation={[370,150]} width={1520} height={850}/>
+          <label color="0xFFFFFFFF" translation={[42,42]} text="CLOUDSTREAM" width={300} height={60} />
+          <label color="0x9D9DA8FF" translation={[44,100]} text="ROKU EDITION" width={260} height={28} />
           <FocusableGroup rememberLastFocus={true}>
           {sections.map((section,index)=>(
-            <group>
-            <rectangle color={activeSection()===section?"0x353544FF":"0x17171FFF"} translation={[54,190+index*82]} width={300} height={60}/>
-            <Focusable id={`nav-item-${index}`} hasPreferredFocus={index===0}
+            <Focusable id={`nav-item-${index}`} translation={[42,166+index*68]} hasPreferredFocus={index===0}
               nextFocusUp={index>0?`nav-item-${index-1}`:""}
               nextFocusDown={index<sections.length-1?`nav-item-${index+1}`:""}
-              nextFocusRight={selectedMedia()?"detail-content":section==="Buscar"?"search-content":section==="Favoritos"?"favorites-content":section==="Historial"?"history-content":section==="Extensiones"?"extensions-content":section==="Ajustes"?"settings-content":"home-categories"}>
-              <button translation={[70,190+index*82]} text={section} onButtonSelected={()=>{
+              nextFocusRight="content-region">
+              <rectangle color={activeSection()===section?"0x353544FF":"0x17171FFF"} width={292} height={54}/>
+              <button translation={[18,10]} text={section} onButtonSelected={()=>{
                 setActiveSection(section); setSelectedMedia(undefined);
                 if(section==="Inicio")void loadHome();
                 else if(section==="Buscar"){setSearchResults([]);setMessage("Busca películas, series o anime.");}
@@ -250,8 +249,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
               }}/>
             </Focusable>
-            </group>
           ))}
+          <Focusable id="content-region" nextFocusLeft={`nav-item-${sections.indexOf(activeSection())}`}>
+          <group>
           {selectedMedia() ? (
             <group translation={[430,190]}>
               <rectangle color="0x20202AFF" width={300} height={450}/>
@@ -382,6 +382,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
           )}
 
+          </group>
+          </Focusable>
           </FocusableGroup>
         </group>
       )}
