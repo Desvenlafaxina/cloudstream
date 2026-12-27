@@ -2,7 +2,7 @@ import type { CloudStreamProvider, MediaRow } from "../domain/provider";
 import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 
 type Json = Record<string, unknown>;
-interface ArchiveSearchItem { identifier?: string; title?: string; mediatype?: string }
+interface ArchiveSearchItem { identifier?: string; title?: string; mediatype?: string; date?: string }
 interface ArchiveFile {
   name?: string; format?: string; title?: string; original?: string;
   size?: string | number; length?: string | number; height?: number;
@@ -56,7 +56,7 @@ function card(item: ArchiveSearchItem): MediaCard | undefined {
     posterUrl: `https://archive.org/services/img/${encodeURIComponent(item.identifier)}`,
     overview: "Contenido del catálogo público de Internet Archive. Revisa los derechos y condiciones del elemento.",
     type: "movie",
-    year: undefined,
+    year: item.date && /^\\d{4}/.test(item.date) ? Number(item.date.slice(0, 4)) : undefined,
   };
 }
 
@@ -72,7 +72,7 @@ export class InternetArchiveProvider implements CloudStreamProvider {
   private async searchPage(query: string, page: number): Promise<MediaCard[]> {
     const params = [
       `q=${encodeURIComponent(query)}`,
-      "fl%5B%5D=identifier", "fl%5B%5D=title", "fl%5B%5D=mediatype",
+      "fl%5B%5D=identifier", "fl%5B%5D=title", "fl%5B%5D=mediatype", "fl%5B%5D=date",
       "rows=24", `page=${page}`, "output=json",
     ].join("&");
     const result = await getJson<{ response?: { docs?: ArchiveSearchItem[] } }>(`${this.base}/advancedsearch.php?${params}`);
