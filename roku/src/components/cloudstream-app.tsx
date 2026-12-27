@@ -287,8 +287,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <Focusable id="detail-back" nextFocusUp={sources().length?"detail-source-0":episodes().length?"detail-episode-0":"detail-content"}>
                 <button translation={[340,(episodes().length?700:530)+Math.ceil(Math.min(sources().length,8)/3)*70]} text="Atrás al catálogo" onButtonSelected={()=>{setSelectedMedia(undefined);setEpisodes([]);setSources([]);setMessage("");}}/>
               </Focusable>
-            </group>
-          </FocusableGroup>
+              </FocusableGroup>
             </group>
           ) : activeSection()==="Buscar" ? (
             <group translation={[430,250]}>
