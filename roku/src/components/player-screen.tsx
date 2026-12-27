@@ -6,6 +6,16 @@ import type { PlaybackSource } from "../domain/media";
 const MAX_VOD_SECONDS = 12 * 60 * 60;
 const REMOTE_KEYS = ["back", "play", "playonly", "pause", "OK", "options", "left", "right", "up", "down", "rewind", "fastforward"] as const;
 
+function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = total % 60;
+  return hours > 0
+    ? hours + ":" + String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0")
+    : minutes + ":" + String(remainder).padStart(2, "0");
+}
+
 export interface PlayerScreenProps {
   source: PlaybackSource;
   title: string;
@@ -298,10 +308,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
         {controlsVisible() ? (
           <group translation={[0, 890]}>
             <rectangle width={1920} height={190} color="0x07131BE8" />
-            <label translation={[70, 22]} text={props.title + "  ·  " + currentState().toUpperCase()} color="0xFFFFFFFF" width={1700} height={42} />
+            <label translation={[70, 22]} text={props.title + "  ·  " + currentState().toUpperCase() + "  ·  " + formatClock(positionSeconds()) + " / " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={1700} height={42} />
             <label translation={[70, 62]} text="PLAY: pausa   ◀ / ▶: ±10 s   REWIND / FF: ±30 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar" color="0xD5E8EFFF" width={1780} height={32} />
             <label translation={[70, 100]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
             <label translation={[70, 136]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
+            <rectangle translation={[70, 174]} width={1780} height={5} color="0x40505AFF" effect={<effect borderRadius={2} />} />
+            <rectangle translation={[70, 174]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={5} color="0xA7E8C5FF" effect={<effect borderRadius={2} />} />
           </group>
         ) : null}
       </group>
