@@ -8,7 +8,6 @@ import { PlayerScreen } from "./PlayerScreen";
 import { LibraryScreen } from "./LibraryScreen";
 import { ExtensionsScreen } from "./ExtensionsScreen";
 import { SettingsScreen } from "./SettingsScreen";
-import { FocusActionButton } from "../components/FocusActionButton";
 
 export type Route =
   | { name: AppSection }
@@ -18,6 +17,7 @@ export type Route =
 export function ContentRouter(props: {
   regionId: object;
   gridFocusId: object;
+  screenFocusId: object;
   route: Route;
   restoreRow: number;
   restoreColumn: number;
@@ -27,7 +27,7 @@ export function ContentRouter(props: {
 }) {
   return (
     <group translation={[390, 92]}>
-      <FocusBoundary focusId={props.regionId} navigation="vertical" rememberLastFocus={true}>
+      <FocusBoundary focusId={props.regionId} initialFocus={props.route.name === "Inicio" ? props.gridFocusId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
         {props.route.name === "Inicio" ? (
           <HomeScreen
             gridFocusId={props.gridFocusId}
@@ -36,21 +36,22 @@ export function ContentRouter(props: {
             onOpen={props.onOpen}
           />
         ) : props.route.name === "Buscar" ? (
-          <SearchScreen />
+          <SearchScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "Mi biblioteca" ? (
-          <LibraryScreen />
+          <LibraryScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "Extensiones" ? (
-          <ExtensionsScreen />
+          <ExtensionsScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "Ajustes" ? (
-          <SettingsScreen />
+          <SettingsScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "detail" ? (
           <DetailScreen
             item={props.route.item}
+            initialFocusId={props.screenFocusId}
             onPlayRoute={props.onPlayer}
             onReturn={props.onBack}
           />
         ) : (
-          <PlayerScreen onReturn={props.onBack} />
+          <PlayerScreen onReturn={props.onBack} initialFocusId={props.screenFocusId} />
         )}
       </FocusBoundary>
     </group>
