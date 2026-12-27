@@ -43,7 +43,11 @@ export function ensureImportedProvidersLoaded(): Promise<void> {
 }
 
 export async function persistImportedProviders(configs: JsonProviderConfig[]): Promise<void> {
-  await saveImportedProviderConfigs(configs);
+  const existing = await getImportedProviderConfigs();
+  const merged = new Map<string, JsonProviderConfig>();
+  for (const config of existing) merged.set(config.id, config);
+  for (const config of configs) merged.set(config.id, config);
+  await saveImportedProviderConfigs([...merged.values()]);
   for (const config of configs) {
     if (registry.get(config.id)) registry.unregister(config.id);
     registry.register(new HttpJsonProvider(config));
