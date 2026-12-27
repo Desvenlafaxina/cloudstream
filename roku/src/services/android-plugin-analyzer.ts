@@ -56,6 +56,30 @@ function readUleb128(bytes: Uint8Array, offset: number): { value: number; next: 
   }
   throw new Error("ULEB128 inválido en DEX.");
 }
+function decodeUtf8(bytes: Uint8Array): string {
+  let result = "";
+  for (let i = 0; i < bytes.length;) {
+    const a = bytes[i++];
+    let code = a;
+    if (a < 0x80) code = a;
+    else if ((a & 0xe0) === 0xc0 && i < bytes.length) {
+      const b = bytes[i++];
+      code = ((a & 0x1f) << 6) | (b & 0x3f);
+    } else if ((a & 0xf0) === 0xe0 && i + 1 < bytes.length) {
+      const b = bytes[i++], d = bytes[i++];
+      code = ((a & 0x0f) << 12) | ((b & 0x3f) << 6) | (d & 0x3f);
+    } else if ((a & 0xf8) === 0xf0 && i + 2 < bytes.length) {
+      const b = bytes[i++], d = bytes[i++], e = bytes[i++];
+      code = ((a & 7) << 18) | ((b & 0x3f) << 12) | ((d & 0x3f) << 6) | (e & 0x3f);
+    } else code = 0xfffd;
+    if (code <= 0xffff) result += String.fromCharCode(code);
+    else {
+      const point = code - 0x10000;
+      result += String.fromCharCode(0xd800 + (point >> 10), 0xdc00 + (point & 0x3ff));
+    }
+  }
+  return result;
+}
 function extractDexStrings(bytes: Uint8Array): string[] {
   if (bytes.length < 0x70 || bytes[0] !== 0x64 || bytes[1] !== 0x65 || bytes[2] !== 0x78 || bytes[3] !== 0x0a)
     return [];
@@ -66,7 +90,6 @@ function extractDexStrings(bytes: Uint8Array): string[] {
   if (fileSize > bytes.length || fileSize < 0x70 || stringCount > 250000 ||
       stringOffset > fileSize || stringCount * 4 > fileSize - stringOffset)
     throw new Error("Tabla de cadenas DEX fuera de rango.");
-  const decoder = new TextDecoder("utf-8", { fatal: false });
   const output: string[] = [];
   for (let i = 0; i < stringCount; i++) {
     const dataOffset = view.getUint32(stringOffset + i * 4, true);
@@ -75,7 +98,7 @@ function extractDexStrings(bytes: Uint8Array): string[] {
     const start = cursor;
     while (cursor < fileSize && bytes[cursor] !== 0) cursor++;
     if (cursor >= fileSize) continue;
-    output.push(decoder.decode(bytes.subarray(start, cursor)));
+    output.push(decodeUtf8(bytes.subarray(start, cursor)));
   }
   return output;
 }
