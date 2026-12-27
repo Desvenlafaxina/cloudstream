@@ -264,6 +264,7 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
   if (credential) headers["X-XVS-Playback"] = credential;
   return [{ url, headers }];
 }
+// Only resolve direct MP4/HLS URLs publicly exposed by the host page; never bypass DRM, login walls or protected access controls.
 async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0): Promise<Array<{url:string;headers:Record<string,string>}>> {
   if (depth > 2 || !/^https:\/\//i.test(embedUrl)) return [];
   const host = hostFrom(embedUrl);
