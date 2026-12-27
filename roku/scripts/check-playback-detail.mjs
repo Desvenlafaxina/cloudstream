@@ -61,6 +61,7 @@ assert.match(animeav, /Public MP4 embed resolution failed/);
 
 const gnula = await read("../src/services/gnulahd-provider.ts");
 assert.match(gnula, /function decodeBase64Ascii/);
+assert.match(gnula, /buffer&=\(1<<bits\)-1/);
 assert.match(gnula, /resolvePublicMp4Upload\(decoded, embedUrl\)/);
 assert.match(gnula, /videosOriginal/);
 assert.match(gnula, /GnulaHD public MP4 embed failed/);
