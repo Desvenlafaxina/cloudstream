@@ -41,9 +41,9 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: 30,
-    cellSize: [224, 336],
-    cellSpacing: [26, 26],
-    translation: [0, 530],
+    cellSize: [236, 354],
+    cellSpacing: [28, 28],
+    translation: [0, 540],
     width: 1370,
     height: 430,
     focusId: props.gridFocusId,
@@ -131,8 +131,9 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="DESCUBRE" color="0xF4F7FCFF" width={900} height={48} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 44]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0x91A5BDFF" width={1300} height={30} />
+      <label text="STREAMBOX  /  DESCUBRE" color="0x70D8EFFF" width={900} height={30} font="font:SmallBoldSystemFont" />
+      <label translation={[0, 28]} text="Tu próximo mundo empieza aquí" color="0xF4F7FCFF" width={1100} height={52} font="font:LargeBoldSystemFont" />
+      <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0x91A5BDFF" width={1300} height={30} />
 
       {featured() ? (
         <group translation={[0, 88]}>
@@ -159,6 +160,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
+      <rectangle translation={[-12, 398]} width={1394} height={112} color="0x0E1928FF" effect={<effect borderRadius={18} />} />
       <label translation={[0, 408]} text="EXPLORAR CATÁLOGOS" color="0xF4F7FCFF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={categoryFocusRegionId}
