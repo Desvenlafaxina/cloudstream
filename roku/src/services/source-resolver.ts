@@ -48,7 +48,7 @@ function normalizeSource(source: PlaybackSource, providerName: string, index: nu
  * arbitrary pages, decode protected embeds, or bypass access controls.
  */
 export class SourceResolver {
-  async resolve(item: Pick<MediaCard, "id" | "title" | "year" | "providerId">, providers: CloudStreamProvider[]): Promise<SourceResolution> {
+  async resolve(item: Pick<MediaCard, "id" | "title" | "year" | "providerId">, providers: CloudStreamProvider[], episodeId?: string): Promise<SourceResolution> {
     const errors: string[] = [];
     const rejected: SourceResolution["rejected"] = [];
     const candidates: Array<{ provider: CloudStreamProvider; lookup: () => Promise<PlaybackSource[]> }> = [];
@@ -57,7 +57,7 @@ export class SourceResolver {
     if (direct) {
       candidates.push({
         provider: direct,
-        lookup: () => direct.getPlaybackSources(item.id),
+        lookup: () => direct.getPlaybackSources(item.id, episodeId),
       });
     } else if (item.providerId) {
       errors.push("No está instalado el proveedor " + item.providerId + ".");
