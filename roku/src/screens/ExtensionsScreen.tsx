@@ -11,6 +11,7 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
 const PAGE_SIZE = 3;
+const ANDROID_PAGE_SIZE = 4;
 
 const builtInDemoRepository: RokuExtensionRepository = {
   name: "StreamBox · Contenido abierto",
@@ -37,10 +38,13 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   const [pluginAnalysis, setPluginAnalysis] = createSignal<AndroidPluginAnalysis | null>(null);
   const [repoIndex, setRepoIndex] = createSignal(0);
   const [entryPage, setEntryPage] = createSignal(0);
+  const [androidPage, setAndroidPage] = createSignal(0);
 
   const selectedRepository = () => repositories()[Math.min(repoIndex(), Math.max(0, repositories().length - 1))];
   const pageCount = () => Math.max(1, Math.ceil((selectedRepository()?.extensions.length ?? 0) / PAGE_SIZE));
   const visibleEntries = () => selectedRepository()?.extensions.slice(entryPage() * PAGE_SIZE, entryPage() * PAGE_SIZE + PAGE_SIZE) ?? [];
+  const visibleAndroidPlugins = () => importReport()?.plugins.slice(androidPage() * ANDROID_PAGE_SIZE, androidPage() * ANDROID_PAGE_SIZE + ANDROID_PAGE_SIZE) ?? [];
+  const androidPageCount = () => Math.max(1, Math.ceil((importReport()?.plugins.length ?? 0) / ANDROID_PAGE_SIZE));
 
   onMount(() => {
     void (async () => {
@@ -72,6 +76,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     setBusyId("adam-knight");
     setImportReport(null);
     setPluginAnalysis(null);
+    setAndroidPage(0);
     setStatus("Consultando Adam Knight Mega Repo y su catálogo publicado…");
     try {
       const report = await importAndroidCloudStreamRepository(url);
@@ -80,6 +85,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         setInstalledIds(ids => [...new Set([...ids, ...report.convertedAdapters.map(adapter => adapter.config.id)])]);
       }
       setImportReport(report);
+      setAndroidPage(0);
       setStatus("Adam Knight: " + report.plugins.length + " extensiones detectadas; " +
         report.convertedAdapters.length + " adaptadores Roku portables instalados. El resto requiere adaptación individual.");
     } catch (error) {
@@ -104,6 +110,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         setInstalledIds(ids => [...new Set([...ids, ...report.convertedAdapters.map(adapter => adapter.config.id)])]);
       }
       setImportReport(report);
+      setAndroidPage(0);
       const count = report.convertedAdapters.length;
       setStatus(count
         ? "Repo leído: " + report.plugins.length + " plugins; " + count + " adaptadores Roku instalados."
@@ -115,14 +122,10 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     }
   };
 
-  const analyzePlugin = async () => {
-    let url: string;
-    try { url = normalizeRepositoryUrl(inputUrl()); }
-    catch (error) { setStatus(error instanceof Error ? error.message : "URL inválida."); return; }
+  const analyzePluginUrl = async (url: string) => {
     setBusyId("analyze");
-    setImportReport(null);
     setPluginAnalysis(null);
-    setStatus("Analizando el archivo .cs3…");
+    setStatus("Analizando el archivo .cs3 sin ejecutarlo…");
     try {
       const report = await analyzeAndroidCloudStreamPlugin(url);
       setPluginAnalysis(report);
@@ -132,6 +135,13 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     } finally {
       setBusyId("");
     }
+  };
+
+  const analyzePlugin = async () => {
+    let url: string;
+    try { url = normalizeRepositoryUrl(inputUrl()); }
+    catch (error) { setStatus(error instanceof Error ? error.message : "URL inválida."); return; }
+    await analyzePluginUrl(url);
   };
 
   const addRepository = async () => {
@@ -229,10 +239,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xAEB8CBFF" width={1280} height={32} />
           <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xE7C58FFF" width={1280} height={44} />
           <label translation={[0, 116]} text={"CINE / SERIES COMPATIBLES: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length + " · ENTRADAS ACTIVAS DEL REPO"} color="0xA8D9C7FF" width={1280} height={30} />
-          {importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).slice(0, 5).map((plugin, index) => (
-            <label translation={[0, 152 + index * 34]} text={plugin.name + " · " + (plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ")} color="0xD4DCEEFF" width={1280} height={30} />
-          ))}
-          <label translation={[0, 330]} text="Listado informativo: cada extensión Android requiere adaptación Roku antes de poder buscar o reproducir." color="0xE7C58FFF" width={1280} height={34} />
+          <label translation={[0, 78]} text="Explora el listado completo abajo. Los adaptadores portables se instalan; los demás muestran su estado y permiten analizar el .cs3." color="0xE7C58FFF" width={1280} height={46} />
         </group>
       ) : pluginAnalysis() ? (
         <group translation={[0, 270]}>
@@ -242,16 +249,26 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         </group>
       ) : null}
       <rectangle translation={[0, 390]} width={1320} height={1} color="0x343B4DFF" />
-      <label translation={[0, 410]} text="REPOSITORIOS" color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
+      <label translation={[0, 410]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
       <label translation={[900, 410]} text={(repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xAEB8CBFF" width={300} height={34} />
       <group translation={[0, 452]}>
-        <FocusActionButton label="‹ ANTERIOR" width={230} onSelect={() => { setRepoIndex(Math.max(0, repoIndex() - 1)); setEntryPage(0); }} />
-        <group translation={[250, 0]}>
-          <FocusActionButton label="SIGUIENTE ›" width={230} onSelect={() => { setRepoIndex(Math.min(repositories().length - 1, repoIndex() + 1)); setEntryPage(0); }} />
+        <FocusActionButton label={importReport() ? "‹ ANTERIOR" : "‹ REPO ANTERIOR"} width={250} onSelect={() => {
+          if (importReport()) setAndroidPage(Math.max(0, androidPage() - 1));
+          else { setRepoIndex(Math.max(0, repoIndex() - 1)); setEntryPage(0); }
+        }} />
+        <group translation={[270, 0]}>
+          <FocusActionButton label={importReport() ? "SIGUIENTE ›" : "SIGUIENTE REPO ›"} width={270} onSelect={() => {
+            if (importReport()) setAndroidPage(Math.min(androidPageCount() - 1, androidPage() + 1));
+            else { setRepoIndex(Math.min(repositories().length - 1, repoIndex() + 1)); setEntryPage(0); }
+          }} />
         </group>
-        <group translation={[1010, 0]}>
-          <FocusActionButton label="QUITAR REPO" width={260} onSelect={() => { void removeRepository(); }} />
-        </group>
+        {importReport() ? (
+          <label translation={[620, 18]} text={"Página " + String(androidPage() + 1) + " de " + String(androidPageCount()) + " · " + String(importReport()!.plugins.length) + " extensiones"} color="0xAEB8CBFF" width={370} height={32} />
+        ) : (
+          <group translation={[1010, 0]}>
+            <FocusActionButton label="QUITAR REPO" width={260} onSelect={() => { void removeRepository(); }} />
+          </group>
+        )}
       </group>
       {selectedRepository() ? (
         <group translation={[0, 530]}>
