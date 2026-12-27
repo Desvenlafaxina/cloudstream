@@ -1,6 +1,7 @@
-import type { MediaCard } from "./media";
+import type { MediaCard, PlaybackSource } from "./media";
 
 export interface DemoTitle extends MediaCard {
   subtitle: string;
   accent: string;
+  playbackSources?: PlaybackSource[];
 }
