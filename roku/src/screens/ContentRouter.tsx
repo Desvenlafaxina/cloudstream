@@ -1,4 +1,5 @@
 import { FocusBoundary } from "@roku-sdk/navigation";
+import { Show } from "@roku-sdk/solid";
 import type { AppSection } from "../components/SideMenu";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { HomeScreen } from "./HomeScreen";
@@ -45,12 +46,16 @@ export function ContentRouter(props: {
         ) : props.route.name === "Ajustes" ? (
           <SettingsScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "detail" ? (
-          <DetailScreen
-            item={props.route.item}
-            initialFocusId={props.screenFocusId}
-            onPlayRoute={props.onPlayer}
-            onReturn={props.onBack}
-          />
+          <Show when={props.route.item.playbackStatus ?? "none"} keyed>
+            {(_status) => (
+              <DetailScreen
+                item={(props.route as Extract<Route, { name: "detail" }>).item}
+                initialFocusId={props.screenFocusId}
+                onPlayRoute={props.onPlayer}
+                onReturn={props.onBack}
+              />
+            )}
+          </Show>
         ) : (
           <PlayerScreen item={routedItem!} onReturn={props.onBack} initialFocusId={props.screenFocusId} />
         )}
