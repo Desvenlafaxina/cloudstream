@@ -192,6 +192,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
         }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
           .sort((a, b) => b.score - a.score);
         const best = ranked[0];
+        if (!best) this.lastLookupErrors.push(provider.name + ": no se encontró una coincidencia fiable para «" + title + "» entre " + candidates.length + " resultados.");
         return best ? { provider, card: best.card, score: best.score } : undefined;
       } catch (error) {
         this.lastLookupErrors.push(provider.name + ": " + (error instanceof Error ? error.message : String(error)));
