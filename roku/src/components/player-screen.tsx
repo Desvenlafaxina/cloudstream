@@ -254,6 +254,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             <VideoContentNode
               title={props.title}
               url={props.source.url}
+              streamformat={streamformat}
               httpHeaders={httpHeaders}
               subtitleTracks={subtitleTracks}
             />
