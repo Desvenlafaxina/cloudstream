@@ -28,6 +28,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   };
 }
 
+// Build 198: provider-level catalogue diagnostics and recovery from empty cache.
 // Build 192: stronger StreamBox identity and a clipped, warm-accented catalogue.
 export function HomeScreen(props: HomeScreenProps) {
   const [status, setStatus] = createSignal("Conectando con los catálogos...");
