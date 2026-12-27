@@ -36,15 +36,15 @@ function decodeBase64Ascii(value: string): string | undefined {
 
 
 function attribute(tag: string, name: string): string | undefined {
- const escaped=name.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&");
- const match=new RegExp("\\\\b"+escaped+"\\\\s*=\\\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\\\s>]+))","i").exec(tag);
+ const escaped=name.replace(/[.*+?^$()|[\]\\]/g,"\\$&");
+ const match=new RegExp("\\b"+escaped+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))","i").exec(tag);
  return match?.[1]??match?.[2]??match?.[3];
 }
 function playerIdentity(html: string): {id:string;token:string}|undefined {
  const tags=html.match(/<[a-z][^>]*>/gi)??[];
- const candidates=tags.filter(tag=>/\\bdata-id\\s*=|\\bdata-t\\s*=/i.test(tag));
+ const candidates=tags.filter(tag=>/\bdata-id\s*=|\bdata-t\s*=/i.test(tag));
  candidates.sort((a,b)=>{
-  const score=(tag:string)=>/gnrd-player/i.test(tag)?4:/\\bid=[\"']player[\"']/i.test(tag)?3:/<button/i.test(tag)?2:/<a/i.test(tag)?1:0;
+  const score=(tag:string)=>/gnrd-player/i.test(tag)?4:/\bid=["']player["']/i.test(tag)?3:/<button/i.test(tag)?2:/<a/i.test(tag)?1:0;
   return score(b)-score(a);
  });
  for(const tag of candidates){
@@ -98,7 +98,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
   if(!mediaId.startsWith("gnula:"))return[];
   const target=mediaId.slice(6);
   const html=await get(target);
-  const anchors=html.match(/<a\\b[^>]*>[^]*?<\\/a>/gi)??[];
+  const anchors=html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi)??[];
   const episodes:MediaEpisode[]=[];
   for(const a of anchors){
    const opening=a.slice(0,a.indexOf(">")+1);
@@ -113,8 +113,8 @@ export class GnulaHDProvider implements CloudStreamProvider {
    const dataUrl=epId&&epToken
     ? episodeUrl+(episodeUrl.includes("?")?"&":"?")+"id="+encodeURIComponent(epId)+"&t="+encodeURIComponent(epToken)
     : episodeUrl;
-   const title=text(/<[^>]*class=["'][^"']*(?:gnrd-epc-title|epl-title)[^"']*["'][^>]*>([\\s\\S]*?)<\\//i.exec(a)?.[1]??"Episodio "+(episodes.length+1));
-   const num=/([0-9]+)x([0-9]+)/i.exec(text(/<[^>]*class=["'][^"']*(?:gnrd-epc-n|epl-num)[^"']*["'][^>]*>([\\s\\S]*?)<\\//i.exec(a)?.[1]??""));
+   const title=text(/<[^>]*class=["'][^"']*(?:gnrd-epc-title|epl-title)[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1]??"Episodio "+(episodes.length+1));
+   const num=/([0-9]+)x([0-9]+)/i.exec(text(/<[^>]*class=["'][^"']*(?:gnrd-epc-n|epl-num)[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1]??""));
    episodes.push({id:dataUrl,title,season:num?Number(num[1]):1,episode:num?Number(num[2]):episodes.length+1});
   }
   return episodes;
@@ -122,7 +122,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
  async getPlaybackSources(id:string,episodeId?:string):Promise<PlaybackSource[]>{
   const unwrap=(value:string):string|undefined=>{
    const raw=value.startsWith("gnula:")?value.slice(6):value;
-   return /^https:\\/\\/(?:[^/]+\\.)?gnulahd\\.nu(?:[/:?#]|$)/i.test(raw)?raw:undefined;
+   return /^https:\/\/(?:[^/]+\.)?gnulahd\.nu(?:[/:?#]|$)/i.test(raw)?raw:undefined;
   };
   const target=unwrap(episodeId??"")??unwrap(id);
   if(!target)return[];
@@ -146,13 +146,13 @@ export class GnulaHDProvider implements CloudStreamProvider {
    for(const lang of player.langs){
     const language=text(lang.label??"Audio");
     for(const server of lang.servers??[]){
-     let embed=(server.src??"").replace(/\\\\\\//g,"/").trim();
+     let embed=(server.src??"").replace(/\\\//g,"/").trim();
      if(embed.startsWith("//"))embed="https:"+embed;
-     if(!/^https:\\/\\//i.test(embed)||/aviso\\.mp4(?:$|[?#])/i.test(embed))continue;
+     if(!/^https:\/\//i.test(embed)||/aviso\.mp4(?:$|[?#])/i.test(embed))continue;
      const serverName=text(server.title??"Servidor");
-     if(/\\.(?:mp4|m3u8)(?:$|[?#])/i.test(embed)){
+     if(/\.(?:mp4|m3u8)(?:$|[?#])/i.test(embed)){
       if(!sources.has(embed)){
-       const hls=/\\.m3u8(?:$|[?#])/i.test(embed);
+       const hls=/\.m3u8(?:$|[?#])/i.test(embed);
        sources.set(embed,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:embed,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
       }
       continue;
@@ -161,7 +161,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
       const resolved=await resolvePublicMediaEmbed(embed,target);
       for(const item of resolved){
        if(sources.has(item.url))continue;
-       const hls=/\\.m3u8(?:$|[?#])/i.test(item.url);
+       const hls=/\.m3u8(?:$|[?#])/i.test(item.url);
        sources.set(item.url,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:item.url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:item.headers});
       }
      }catch(error){console.warn("GnulaHD public server resolution failed",serverName,embed,error);}
@@ -170,5 +170,6 @@ export class GnulaHDProvider implements CloudStreamProvider {
    return [...sources.values()];
   }catch(error){console.warn("GnulaHD source lookup failed",error);return[];}
  }
+
 
 }
