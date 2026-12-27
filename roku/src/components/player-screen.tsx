@@ -130,7 +130,14 @@ export function PlayerScreen(props: PlayerScreenProps) {
             props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
           }
         }}
-        onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string }>) => {\n          props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));\n          if (tracks.length === 0) props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");\n        }}\n        onCurrentAudioTrack={(track: string) => props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track)}\n        audioSelectionPreferences={{ overrideSystem: false, values: [{ language: ["spa", "es", "eng"] }] }}\n        mute={false}\n        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
+        onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string }>) => {
+          props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));
+          if (tracks.length === 0) props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");
+        }}
+        onCurrentAudioTrack={(track: string) => props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track)}
+        audioSelectionPreferences={{ overrideSystem: false, values: [{ language: ["spa", "es", "eng"] }] }}
+        mute={false}
+        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
         onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
         onErrorStr={(message: string) => props.onError?.(message)}
         onErrorInfo={(info: unknown) => {
@@ -144,11 +151,13 @@ export function PlayerScreen(props: PlayerScreenProps) {
         onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
         onPosition={(value: number) => {
           if (!Number.isFinite(value) || value < 0 || value > MAX_VOD_SECONDS) return;
+          setPositionSeconds(value);
           props.onPosition?.(value);
         }}
         onDuration={(value: number) => {
           if (!Number.isFinite(value) || value <= 0 || value > MAX_VOD_SECONDS) return;
-          setDurationSeconds(value);\n          props.onDuration?.(value);
+          setDurationSeconds(value);
+          props.onDuration?.(value);
           const resume = props.initialPosition ?? 0;
           if (!restoredPosition && resume > 5 && resume < value - 5 && videoRef) {
             videoRef.seekTo(resume);
