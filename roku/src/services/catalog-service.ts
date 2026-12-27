@@ -5,7 +5,6 @@ import { KitsuProvider } from "./kitsu-provider";
 import { AnimeAVProvider } from "./animeav-provider";
 import { GnulaHDProvider } from "./gnulahd-provider";
 import { LaMovieProvider } from "./lamovie-provider";
-import { FlixLatamProvider } from "./flixlatam-provider";
 import { HttpJsonProvider, type JsonProviderConfig } from "./http-json-provider";
 import { getImportedProviderConfigs, saveImportedProviderConfigs } from "./provider-config-store";
 import catalogConfig from "../config/catalog.json";
@@ -13,7 +12,7 @@ import catalogConfig from "../config/catalog.json";
 const registry = new ProviderRegistry();
 const RETIRED_PROVIDER_TERMS = [
   "youtube", "invidious", "twitch", "dailymotion",
-  "internet-archive", "internet archive", "open-media",
+  "internet-archive", "internet archive", "open-media", "flixlatam",
 ];
 function isRetiredProvider(config: Pick<JsonProviderConfig, "id" | "name">): boolean {
   const identity = (config.id + " " + config.name).toLowerCase().replace(/[_]+/g, "-");
@@ -29,7 +28,6 @@ registry.register(new KitsuProvider());
 registry.register(new AnimeAVProvider());
 registry.register(new GnulaHDProvider());
 registry.register(new LaMovieProvider());
-registry.register(new FlixLatamProvider());
 
 let importedLoad: Promise<void> | undefined;
 
