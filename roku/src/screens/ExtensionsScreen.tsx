@@ -10,6 +10,7 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
+const CATALOGO_GENERAL_CS3_URL = "https://raw.githubusercontent.com/redblacker8/storm-ext/6d7623cf12c4b2946946c234ab2db1b071b7db2a/CatalogoGeneral.cs3";
 const PAGE_SIZE = 3;
 const ANDROID_PAGE_SIZE = 3;
 
@@ -238,6 +239,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <FocusActionButton label="ADAM KNIGHT MEGAREPO" width={390} onSelect={() => { void importAdamKnightRepo(); }} />
         </group>
         <group translation={[1215, 0]}><FocusActionButton label="PORTS NATIVOS" width={250} onSelect={() => { setShowNativePorts(true); setImportReport(null); setPluginAnalysis(null); }} /></group>
+        <group translation={[1480, 0]}><FocusActionButton label="CATALOGOGENERAL · CS3" width={330} onSelect={() => { setInputUrl(CATALOGO_GENERAL_CS3_URL); void analyzePluginUrl(CATALOGO_GENERAL_CS3_URL); }} /></group>
       </group>
       <rectangle translation={[0, 190]} width={1320} height={2} color="0x303030FF" />
       <label translation={[0, 210]} text={status()} color="0xD4DCEEFF" width={1300} height={54} />
@@ -247,13 +249,17 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xA0A0A0FF" width={1280} height={32} />
           <label translation={[0, 68]} text={"CINE / SERIES EN EL REPO: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length} color="0xA8D8A8FF" width={1280} height={30} />
           <label translation={[0, 104]} text={"ADAPTADORES NATIVOS LISTOS: " + importReport()!.convertedAdapters.length + " · TOTAL DE PLUGINS: " + importReport()!.plugins.length} color="0xA8D8A8FF" width={1280} height={30} />
-          <label translation={[0, 140]} text="Los .cs3 Android no se ejecutan en Roku: cada proveedor requiere un port nativo real o una API portable publicada por su autor." color="0xFFB0B0FF" width={1380} height={42} />
+          <label translation={[0, 140]} text="CatalogoGeneral.cs3 se analiza aquí para extraer clases, operaciones y endpoints; después se porta a TypeScript/Roku. El DEX Android no se instala directamente." color="0xFFB0B0FF" width={1380} height={42} />
         </group>
       ) : pluginAnalysis() ? (
         <group translation={[0, 270]}>
           <label text={"ARCHIVO · " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB"} color="0xFFFFFFFF" width={1280} height={32} />
           <label translation={[0, 34]} text={"Complejidad " + pluginAnalysis()!.complexity + " · " + pluginAnalysis()!.classFiles + " clases · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xA0A0A0FF" width={1280} height={32} />
           <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xFFB0B0FF" width={1280} height={52} />
+          <label translation={[0, 124]} text={"OPERACIONES · Catálogo " + (pluginAnalysis()!.operationCoverage.catalog ? "✓" : "—") + " · Búsqueda " + (pluginAnalysis()!.operationCoverage.search ? "✓" : "—") + " · Fichas " + (pluginAnalysis()!.operationCoverage.details ? "✓" : "—") + " · Episodios " + (pluginAnalysis()!.operationCoverage.episodes ? "✓" : "—") + " · Fuentes " + (pluginAnalysis()!.operationCoverage.sources ? "✓" : "—")} color="0xD6D6DFFF" width={1380} height={30} />
+          <label translation={[0, 158]} text={"CLASES PROVIDER · " + pluginAnalysis()!.providerClasses.slice(0, 3).map(item => item.name.split(".").pop()).join(" · ")} color="0xB9B9C2FF" width={1380} height={30} />
+          <label translation={[0, 192]} text={"MÉTODOS · " + pluginAnalysis()!.detectedMethods.slice(0, 6).join(" · ")} color="0xB9B9C2FF" width={1380} height={30} />
+          <label translation={[0, 226]} text={"ENDPOINTS · " + pluginAnalysis()!.networkEndpoints.slice(0, 3).join(" · ").slice(0, 180)} color="0xFFB0B0FF" width={1380} height={30} />
         </group>
       ) : null}
       <rectangle translation={[0, 460]} width={1380} height={1} color="0x303030FF" />
