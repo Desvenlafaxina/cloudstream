@@ -307,6 +307,8 @@ export async function resolvePublicMediaEmbed(embedUrl: string, referer: string)
 export class LaMovieProvider implements CloudStreamProvider {
   readonly id = "lamovie";
   readonly name = "LaMovie";
+  private lastLookupErrors: string[] = [];
+  getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
 
   async getHomeRows(): Promise<MediaRow[]> {
     const rows = await Promise.all(SECTIONS.map(async ([id, title, postType, orderBy]) => {
@@ -377,6 +379,7 @@ export class LaMovieProvider implements CloudStreamProvider {
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    this.lastLookupErrors = [];
     const parsed = parseMediaId(mediaId);
     if (!parsed) return [];
     const episode = episodeId ? /^lamovie-episode:(\d+):(\d+)$/.exec(episodeId) : undefined;
@@ -385,7 +388,7 @@ export class LaMovieProvider implements CloudStreamProvider {
     try {
       const response = await request<ApiResponse<PlayerData>>(playerUrl, BASE + "/");
       const data = response.data;
-      if (response.error || data?.error || !Array.isArray(data?.embeds)) return [];
+      if (response.error || data?.error || !Array.isArray(data?.embeds)) { this.lastLookupErrors.push("La API /player no devolvió una lista de embeds válida."); return []; }
       const validEmbeds = data.embeds.filter(embed => {
         const url = embed?.url?.trim();
         if (!url || !/^(?:https?:\/\/|\/\/|\/)/i.test(url)) return false;
@@ -393,11 +396,13 @@ export class LaMovieProvider implements CloudStreamProvider {
         if (/lamovie\.org\/embed\.html/i.test(url)) return false;
         return true;
       });
+      if (!validEmbeds.length) this.lastLookupErrors.push("La API /player devolvió cero servidores para postId=" + postId + ".");
       const resolved = await Promise.all(validEmbeds.map(async (embed, index) => {
         const embedUrl = absolute(embed.url);
         if (!embedUrl) return [] as PlaybackSource[];
         try {
           const found = await resolveLaMovieEmbed(embedUrl, playerUrl);
+          if (!found.length) this.lastLookupErrors.push("Servidor " + (embed.server ?? index + 1) + ": embed público no compatible o sin enlace directo (" + embedUrl + ").");
           return found.map((item, sourceIndex): PlaybackSource => {
             const hls = /\.m3u8(?:$|[?#])/i.test(item.url);
             const quality = embed.quality ? " · " + embed.quality : "";
@@ -412,6 +417,7 @@ export class LaMovieProvider implements CloudStreamProvider {
             };
           });
         } catch (error) {
+          this.lastLookupErrors.push("Servidor " + (embed.server ?? index + 1) + ": " + (error instanceof Error ? error.message : String(error)));
           console.warn("LaMovie host resolver failed", embed.server, embedUrl, error);
           return [] as PlaybackSource[];
         }
@@ -420,6 +426,7 @@ export class LaMovieProvider implements CloudStreamProvider {
       for (const source of resolved.flat()) if (!unique.has(source.url)) unique.set(source.url, source);
       return [...unique.values()];
     } catch (error) {
+      this.lastLookupErrors.push(error instanceof Error ? error.message : String(error));
       console.warn("LaMovie source lookup failed", error);
       return [];
     }
