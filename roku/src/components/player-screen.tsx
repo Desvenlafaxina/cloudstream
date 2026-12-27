@@ -1,10 +1,10 @@
-import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
+import { KeyHandler, VideoContentNode, type VideoRef } from "@roku-sdk/components";
 import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
-import { useFocusable } from "@roku-sdk/navigation";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
 const MAX_VOD_SECONDS = 12 * 60 * 60;
+const REMOTE_KEYS = ["back", "play", "playonly", "pause", "OK", "options", "left", "right", "rewind", "fastforward"] as const;
 
 export interface PlayerScreenProps {
   source: PlaybackSource;
@@ -21,9 +21,9 @@ export interface PlayerScreenProps {
 }
 
 /**
- * Keep the playback surface deliberately small: a native Roku Video node
- * with its ContentNode child. Avoid custom pivot/overlay nodes in the video
- * subtree because they can interfere with SceneGraph's native player UI.
+ * Roku's KeyHandler owns SceneGraph key focus while the native Video node
+ * renders. This avoids relying on the virtual navigation focus while a video
+ * node is active. The overlay is a real sibling of Video, not just a signal.
  */
 export function PlayerScreen(props: PlayerScreenProps) {
   const errors = validatePlaybackSource(props.source);
@@ -41,41 +41,64 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let restoredPosition = false;
   let hasStarted = false;
   const [currentState, setCurrentState] = createSignal("buffering");
-  const [controlsVisible, setControlsVisible] = createSignal(false);
+  const [controlsVisible, setControlsVisible] = createSignal(true);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
   const [durationSeconds, setDurationSeconds] = createSignal(0);
-  const { ref: focusRef } = useFocusable({
-    focusId: props.focusId,
-    onKey: {
-      back: press => {
-        if (!press) return;
+  const [audioStatus, setAudioStatus] = createSignal("Comprobando pista de audio…");
+
+  const seekBy = (delta: number) => {
+    if (!videoRef) return;
+    const limit = durationSeconds() || MAX_VOD_SECONDS;
+    const target = Math.max(0, Math.min(limit, positionSeconds() + delta));
+    try {
+      videoRef.seekTo(target);
+      setPositionSeconds(target);
+    } catch (error) {
+      props.onDiagnostic?.("FALLO AL BUSCAR: " + String(error));
+    }
+  };
+
+  const onRemoteKey = ({ key, press }: { key: string; press: boolean }) => {
+    if (!press) return;
+    props.onDiagnostic?.("MANDO RECIBIDO: " + key);
+    switch (key) {
+      case "back":
         try { videoRef?.stop(); } catch (error) { console.warn("Could not stop video before returning", error); }
         props.onExit?.();
-      },
-      play: press => {
-        if (!press) return;
+        break;
+      case "play":
         setControlsVisible(true);
         if (currentState() === "playing") videoRef?.pause();
         else if (currentState() === "paused") videoRef?.resume();
         else videoRef?.play();
-      },
-      OK: press => { if (press) setControlsVisible(value => !value); },
-      left: press => {
-        if (!press || !videoRef) return;
+        break;
+      case "playonly":
         setControlsVisible(true);
-        videoRef.seekTo(Math.max(0, positionSeconds() - 10));
-      },
-      right: press => {
-        if (!press || !videoRef) return;
+        videoRef?.resume();
+        break;
+      case "pause":
         setControlsVisible(true);
-        videoRef.seekTo(Math.min(durationSeconds() || MAX_VOD_SECONDS, positionSeconds() + 10));
-      },
-    },
-  });
+        videoRef?.pause();
+        break;
+      case "OK":
+      case "options":
+        setControlsVisible(value => !value);
+        break;
+      case "left":
+      case "rewind":
+        setControlsVisible(true);
+        seekBy(key === "rewind" ? -30 : -10);
+        break;
+      case "right":
+      case "fastforward":
+        setControlsVisible(true);
+        seekBy(key === "fastforward" ? 30 : 10);
+        break;
+    }
+  };
+
   const attachVideoRef = (node: unknown) => {
-    if (!node) return;
-    focusRef(node);
-    videoRef = node as VideoRef;
+    if (node) videoRef = node as VideoRef;
   };
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(([name, value]) => `${name}:${value}`);
@@ -90,10 +113,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
       props.onError?.("Roku no creó la referencia del reproductor de vídeo.");
       return;
     }
-    // Issue PLAY imperatively only after the Video node and its ContentNode
-    // are mounted. A declarative control="play" can race content assignment
-    // on Roku firmware and leave the player stuck at 0%.
-    props.onDiagnostic?.("VIDEO NODE MONTADO · contenido asignado · formato=" + String(streamformat));
+    props.onDiagnostic?.("VIDEO NODE MONTADO · formato=" + String(streamformat));
     try {
       videoRef.play();
       props.onDiagnostic?.("COMANDO PLAY ENVIADO AL VIDEO NODE");
@@ -108,72 +128,89 @@ export function PlayerScreen(props: PlayerScreenProps) {
   });
 
   return (
-    <group>
-      <video
-        ref={attachVideoRef}
-        focusable={true}
-        width={1920}
-        height={1080}
-        enableUI={true}
-        enableTrickPlay={true}
-        enableDecoderStats={true}
-        notificationInterval={2}
-        onState={(state: string) => {
-          props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + " · formato=" + String(streamformat) + " · host=" + ((/^https?:\/\/([^/:?#]+)/i.exec(props.source.url)?.[1]) ?? "desconocido"));
-          setCurrentState(state);
-          if (state === "playing") hasStarted = true;
-          props.onState?.(state);
-          if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
-          // Do not navigate away on a "finished" notification unless playback
-          // actually started. Some failed/empty streams report finished at startup.
-          if (state === "finished" && !hasStarted) {
-            props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
+    <KeyHandler keys={[...REMOTE_KEYS]} onKeyEvent={onRemoteKey} gainFocus>
+      <group>
+        <video
+          ref={attachVideoRef}
+          width={1920}
+          height={1080}
+          enableUI={true}
+          enableTrickPlay={true}
+          enableDecoderStats={true}
+          notificationInterval={1}
+          onState={(state: string) => {
+            setCurrentState(state);
+            if (state === "playing") hasStarted = true;
+            const format = (videoRef as (VideoRef & { audioFormat?: string }) | undefined)?.audioFormat;
+            if (format) setAudioStatus("Formato de audio: " + format);
+            props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + (format ? " · audio=" + format : ""));
+            props.onState?.(state);
+            if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
+            if (state === "finished" && !hasStarted) {
+              props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
+            }
+          }}
+          onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format?: string }>) => {
+            if (!tracks.length) {
+              setAudioStatus("ROKU NO DETECTA PISTAS DE AUDIO");
+              props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");
+            } else {
+              const summary = tracks.map(track => [track.Language, track.Name, track.Format].filter(Boolean).join(" / ")).join(" · ");
+              setAudioStatus("Pistas detectadas: " + summary.slice(0, 130));
+              props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));
+            }
+          }}
+          onCurrentAudioTrack={(track: string) => {
+            setAudioStatus(track ? "Pista activa: " + track : "No hay pista de audio activa");
+            props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track);
+          }}
+          mute={false}
+          onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
+          onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
+          onErrorStr={(message: string) => props.onError?.(message)}
+          onErrorInfo={(info: unknown) => {
+            const detail = JSON.stringify(info);
+            props.onDiagnostic?.("ERROR ESTRUCTURADO ROKU: " + detail);
+            props.onError?.("Error del reproductor: " + detail.slice(0, 260));
+          }}
+          onPlayStartInfo={(info: unknown) => props.onDiagnostic?.("INICIO DE REPRODUCCIÓN: " + JSON.stringify(info))}
+          onDecoderStats={(info: unknown) => props.onDiagnostic?.("DECODIFICADOR: " + JSON.stringify(info))}
+          onDownloadedSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
+          onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
+          onPosition={(value: number) => {
+            if (!Number.isFinite(value) || value < 0 || value > MAX_VOD_SECONDS) return;
+            setPositionSeconds(value);
+            props.onPosition?.(value);
+          }}
+          onDuration={(value: number) => {
+            if (!Number.isFinite(value) || value <= 0 || value > MAX_VOD_SECONDS) return;
+            setDurationSeconds(value);
+            props.onDuration?.(value);
+            const resume = props.initialPosition ?? 0;
+            if (!restoredPosition && resume > 5 && resume < value - 5 && videoRef) {
+              videoRef.seekTo(resume);
+              restoredPosition = true;
+            }
+          }}
+          content={
+            <VideoContentNode
+              title={props.title}
+              url={props.source.url}
+              streamformat={streamformat}
+              httpHeaders={httpHeaders}
+              subtitleTracks={subtitleTracks}
+            />
           }
-        }}
-        onAvailableAudioTracks={(tracks: Array<{ Track: string; Language: string; Name: string; Format: string }>) => {
-          props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(tracks));
-          if (tracks.length === 0) props.onDiagnostic?.("ROKU NO DETECTÓ NINGUNA PISTA DE AUDIO EN ESTA FUENTE.");
-        }}
-        onCurrentAudioTrack={(track: string) => props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track)}
-        audioSelectionPreferences={{ overrideSystem: false, values: [{ language: ["spa", "es", "eng"] }] }}
-        mute={false}
-        onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
-        onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
-        onErrorStr={(message: string) => props.onError?.(message)}
-        onErrorInfo={(info: unknown) => {
-          const detail = JSON.stringify(info);
-          props.onDiagnostic?.("ERROR ESTRUCTURADO ROKU: " + detail);
-          props.onError?.("Error del reproductor: " + detail.slice(0, 260));
-        }}
-        onPlayStartInfo={(info: unknown) => props.onDiagnostic?.("INICIO DE REPRODUCCIÓN: " + JSON.stringify(info))}
-        onDecoderStats={(info: unknown) => props.onDiagnostic?.("DECODIFICADOR: " + JSON.stringify(info))}
-        onDownloadedSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
-        onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
-        onPosition={(value: number) => {
-          if (!Number.isFinite(value) || value < 0 || value > MAX_VOD_SECONDS) return;
-          setPositionSeconds(value);
-          props.onPosition?.(value);
-        }}
-        onDuration={(value: number) => {
-          if (!Number.isFinite(value) || value <= 0 || value > MAX_VOD_SECONDS) return;
-          setDurationSeconds(value);
-          props.onDuration?.(value);
-          const resume = props.initialPosition ?? 0;
-          if (!restoredPosition && resume > 5 && resume < value - 5 && videoRef) {
-            videoRef.seekTo(resume);
-            restoredPosition = true;
-          }
-        }}
-        content={
-          <VideoContentNode
-            title={props.title}
-            url={props.source.url}
-            streamformat={streamformat}
-            httpHeaders={httpHeaders}
-            subtitleTracks={subtitleTracks}
-          />
-        }
-      />
-    </group>
+        />
+        {controlsVisible() ? (
+          <group translation={[0, 890]}>
+            <rectangle width={1920} height={190} color="0x07131BE8" />
+            <label translation={[70, 22]} text={props.title + "  ·  " + currentState().toUpperCase()} color="0xFFFFFFFF" width={1700} height={42} />
+            <label translation={[70, 70]} text="PLAY: pausar/reanudar     ◀ / ▶: 10 s     REWIND / FF: 30 s     OK: ocultar controles     ATRÁS: salir" color="0xD5E8EFFF" width={1780} height={38} />
+            <label translation={[70, 118]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={38} />
+          </group>
+        ) : null}
+      </group>
+    </KeyHandler>
   );
 }
