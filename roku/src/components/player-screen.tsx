@@ -1,5 +1,5 @@
 import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
-import { onCleanup, onMount } from "@roku-sdk/solid";
+import { onCleanup } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -59,9 +59,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
     props.onError?.(details || "Roku informó un error de reproducción sin detalles.");
   };
 
-  onMount(() => {
-    if (videoRef) videoRef.gainFocus = true;
-  });
   onCleanup(() => {
     if (videoRef) {
       try { videoRef.stop(); } catch (error) { console.warn("Could not stop Roku video node", error); }
