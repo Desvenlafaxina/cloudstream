@@ -9,6 +9,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   const source = props.item.playbackSources?.[0];
   const [resumePosition, setResumePosition] = createSignal(0);
   const [progressReady, setProgressReady] = createSignal(false);
+  const [playbackStatus, setPlaybackStatus] = createSignal("Conectando con la fuente…");
+  const [playbackError, setPlaybackError] = createSignal("");
   let lastPositionSeconds = 0;
   const saveProgress = () => {
     const position = Math.max(lastPositionSeconds, resumePosition());
@@ -42,13 +44,27 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       }
     >
       {source ? (
-        <NativePlayerScreen
-          source={source}
-          title={props.item.title}
-          initialPosition={resumePosition()}
-          onPosition={(seconds: number) => { lastPositionSeconds = seconds; }}
-          onExit={() => { saveProgress(); props.onReturn(); }}
-        />
+        <group>
+          <NativePlayerScreen
+            source={source}
+            title={props.item.title}
+            initialPosition={resumePosition()}
+            onState={(state: string) => {
+              setPlaybackStatus(state === "playing" ? "Reproduciendo" : state === "buffering" ? "Cargando…" : state);
+              if (state === "playing") setPlaybackError("");
+            }}
+            onError={(message: string) => {
+              setPlaybackStatus("No se pudo reproducir");
+              setPlaybackError(message || "Roku devolvió un error sin descripción.");
+            }}
+            onPosition={(seconds: number) => { lastPositionSeconds = seconds; }}
+            onExit={() => { saveProgress(); props.onReturn(); }}
+          />
+          <group translation={[70, 940]}>
+            <label text={playbackStatus()} color="0xFFFFFFFF" width={1100} height={42} />
+            {playbackError() ? <label translation={[0, 42]} text={playbackError()} color="0xFFB0A8FF" width={1600} height={54} /> : null}
+          </group>
+        </group>
       ) : (
         <group>
           <rectangle width={1920} height={1080} color="0x101014FF" />
