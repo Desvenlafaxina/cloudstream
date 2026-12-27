@@ -19,6 +19,8 @@ export function inferStreamFormat(source: PlaybackSource): RokuStreamFormat | un
   if (explicit?.includes("matroska")) return "mkv";
 
   const pathname = source.url.split("#")[0].split("?")[0];
+  // Smooth Streaming manifests commonly end in .ism/manifest rather than .ism.
+  if (/\\.ism\\/manifest$/i.test(pathname)) return "ism";
   const extension = pathname.split("/").pop()?.split(".").pop()?.toLowerCase();
   return extension ? EXTENSION_FORMATS[extension] : undefined;
 }
