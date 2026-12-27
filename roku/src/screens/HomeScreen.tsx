@@ -57,20 +57,17 @@ export function HomeScreen(props: HomeScreenProps) {
     void (async () => {
       try {
         const providerRows = await catalogProviders.getHomeRows();
-        const unique = new Map<string, MediaCard>();
-        for (const row of providerRows) for (const item of row.items) {
-          if (!unique.has(item.id)) unique.set(item.id, item);
-        }
-        const sourceItems = [...unique.values()].slice(0, 25);
-        const items = await Promise.all(sourceItems.map(async (item, index) => {
-          const title = toTitle(item, index);
-          if (item.providerId === "open-media") title.playbackSources = await catalogProviders.getPlaybackSources(item.id);
-          return title;
+        const rows = await Promise.all(providerRows.slice(0, 5).map(async (providerRow, rowIndex) => {
+          const rowItems = providerRow.items.slice(0, 5);
+          return Promise.all(rowItems.map(async (item, columnIndex) => {
+            const title = toTitle(item, rowIndex * 5 + columnIndex);
+            if (item.providerId === "open-media") title.playbackSources = await catalogProviders.getPlaybackSources(item.id);
+            return title;
+          }));
         }));
-        const rows: DemoTitle[][] = [];
-        for (let i = 0; i < 5; i += 1) rows.push(items.slice(i * 5, i * 5 + 5));
         grid.updateRows(0, rows);
-        setCount(items.length);
+        const total = rows.reduce((sum, row) => sum + row.length, 0);
+        setCount(total);
         const failures = catalogProviders.getHomeErrors();
         setStatus(items.length ? (failures.length ? "Algunos catálogos no respondieron" : "Catálogo actualizado") : "No se recibieron títulos. Revisa la conexión o la clave TMDB.");
       } catch (error) {
@@ -82,7 +79,7 @@ export function HomeScreen(props: HomeScreenProps) {
   return (
     <group>
       <label text="Descubre" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 60]} text={count() ? `Catálogo real · ${count()} títulos · TMDB / TVmaze / Kitsu` : status()} color="0x9EA3B5FF" width={1300} height={38} />
+      <label translation={[0, 60]} text={count() ? `Catálogos reales · ${count()} títulos · TMDB / TVmaze / Kitsu / Blender / NASA` : status()} color="0x9EA3B5FF" width={1300} height={38} />
       {grid.element}
     </group>
   );
