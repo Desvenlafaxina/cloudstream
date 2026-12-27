@@ -13,8 +13,8 @@ const [router, providers, player, openMedia, config] = await Promise.all([
 assert.match(router, /import \{ Show \} from "@roku-sdk\/solid"/);
 assert.match(router, /<Show when=\{props\.route\.item\.playbackStatus \?\? "none"\} keyed>/);
 assert.match(router, /<DetailScreen[\s\S]*item=\{\(props\.route as Extract<Route, \{ name: "detail" \}>\)\.item\}/);
-assert.match(openMedia, /id: "prueba-bbb-10s"/);
-assert.match(openMedia, /storage\.googleapis\.com\/gtv-videos-bucket\/sample\/BigBuckBunny\.mp4/);
+assert.match(openMedia, /id: "prueba-google-mp4"/);
+assert.match(openMedia, /storage\.googleapis\.com\/gtv-videos-bucket\/sample\/ForBiggerEscapes\.mp4/);
 assert.match(providers, /registry\.register\(new InvidiousProvider\(\)\)/);
 assert.match(providers, /registry\.register\(new DailymotionProvider\(\)\)/);
 assert.match(player, /state === "playing"/);
