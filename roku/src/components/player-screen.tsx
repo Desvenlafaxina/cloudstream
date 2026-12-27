@@ -107,7 +107,10 @@ export function PlayerScreen(props: PlayerScreenProps) {
         setControlsVisible(true);
         if (availableAudioTracks.length > 1) {
           const current = availableAudioTracks.findIndex(track => track.Track === activeAudioTrack);
-          const next = availableAudioTracks[(current + 1) % availableAudioTracks.length];
+          // If Roku has not emitted the active track yet, start with the first
+          // available track instead of skipping directly to the second one.
+          const nextIndex = current < 0 ? 0 : (current + 1) % availableAudioTracks.length;
+          const next = availableAudioTracks[nextIndex];
           setSelectedAudioTrack(next.Track);
           setAudioStatus("Cambiando a: " + [next.Language, next.Name, next.Format].filter(Boolean).join(" / "));
           props.onDiagnostic?.("SOLICITUD DE CAMBIO DE AUDIO: " + next.Track);
@@ -184,6 +187,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
           }}
           onCurrentAudioTrack={(track: string) => {
             activeAudioTrack = track || "";
+            if (activeAudioTrack) setSelectedAudioTrack(activeAudioTrack);
             const detail = availableAudioTracks.find(item => item.Track === activeAudioTrack);
             setAudioStatus(track ? "Pista activa: " + (detail ? [detail.Language, detail.Name, detail.Format].filter(Boolean).join(" / ") : track) : "No hay pista de audio activa");
             props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track);
