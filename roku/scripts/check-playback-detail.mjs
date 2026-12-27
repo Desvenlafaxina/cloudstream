@@ -38,6 +38,7 @@ assert.match(nativePlayer, /content=\{/);
 assert.match(nativePlayer, /<VideoContentNode/);
 assert.match(nativePlayer, /streamformat=\{streamformat\}/);
 assert.match(nativePlayer, /httpHeaders=\{httpHeaders\}/);
+assert.match(providers, /"User-Agent": "Mozilla\\/5\\.0 \\(compatible; StreamBox Roku\\)"/);
 assert.match(nativePlayer, /control="play"/);
 assert.ok(nativePlayer.indexOf("content={") < nativePlayer.indexOf('control="play"'), "Video content must be assigned before playback control");
 assert.match(extensions, /const ANDROID_PAGE_SIZE = 3/);
@@ -47,6 +48,9 @@ assert.match(extensions, /ANALIZAR \.CS3/);
 assert.match(extensions, /importAndroidCloudStreamRepository/);
 assert.match(cards, /props\.focused\(\)/);
 assert.match(home, /VER DETALLES/);
+const detail = await read("../src/screens/DetailScreen.tsx");
+assert.match(detail, /FocusBoundary focusId=\{episodeFocusRegionId\} navigation="horizontal"/);
+assert.match(detail, /FocusBoundary focusId=\{sourceFocusRegionId\} navigation="horizontal"/);
 assert.match(side, /CINE A TU MANERA/);
 assert.match(app, /0x08090DFF/);
 
