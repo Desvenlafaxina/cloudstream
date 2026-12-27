@@ -144,6 +144,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         <group translation={[590, 0]}>
           <FocusActionButton label="Importar repo Android CloudStream" width={600} onSelect={() => { setInputMode("android"); setInputUrl(""); setShowKeyboard(true); }} />
         </group>
+        <group translation={[0, 72]}>
+          <FocusActionButton label="Analizar archivo .cs3 Android" width={560} onSelect={() => { setInputMode("analyze"); setInputUrl(""); setShowKeyboard(true); }} />
+        </group>
       </group>
       <label translation={[0, 235]} text={status()} color="0xB8C4DFFF" width={1300} height={60} />
       {importReport() && (
@@ -155,7 +158,16 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           ))}
         </group>
       )}
-      {pluginAnalysis() && (\n        <group translation={[0, 315]}>\n          <label text={"Análisis: " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xFFFFFFFF" width={1300} height={40} />\n          <label translation={[0, 42]} text={"Complejidad estimada: " + pluginAnalysis()!.complexity + " · clases: " + pluginAnalysis()!.classFiles} color="0xB8C4DFFF" width={1300} height={36} />\n          <label translation={[0, 80]} text={"Capacidades: " + (pluginAnalysis()!.capabilities.join(", ") || "sin patrones reconocidos")} color="0xAEB3C2FF" width={1400} height={48} />\n          <label translation={[0, 132]} text={"API Android: " + (pluginAnalysis()!.androidApis.join(", ") || "sin referencias reconocidas")} color="0xAEB3C2FF" width={1400} height={48} />\n          <label translation={[0, 184]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />\n        </group>\n      )}\n      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 600 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
+      {pluginAnalysis() && (
+        <group translation={[0, 315]}>
+          <label text={"Análisis: " + pluginAnalysis()!.fileName + " · " + Math.round(pluginAnalysis()!.archiveBytes / 1024) + " KB · " + pluginAnalysis()!.dexFiles.length + " DEX"} color="0xFFFFFFFF" width={1300} height={40} />
+          <label translation={[0, 42]} text={"Complejidad estimada: " + pluginAnalysis()!.complexity + " · clases: " + pluginAnalysis()!.classFiles} color="0xB8C4DFFF" width={1300} height={36} />
+          <label translation={[0, 80]} text={"Capacidades: " + (pluginAnalysis()!.capabilities.join(", ") || "sin patrones reconocidos")} color="0xAEB3C2FF" width={1400} height={48} />
+          <label translation={[0, 132]} text={"API Android: " + (pluginAnalysis()!.androidApis.join(", ") || "sin referencias reconocidas")} color="0xAEB3C2FF" width={1400} height={48} />
+          <label translation={[0, 184]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
+        </group>
+      )}
+      <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 600 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
       {repositories().map((repository, index) => (
         <group translation={[0, (importReport() ? 745 : pluginAnalysis() ? 655 : 370) + index * 95]}>
           <label text={repository.name + " · " + repository.extensions.length + " extensiones"} color="0xFFFFFFFF" width={800} height={38} />
@@ -167,8 +179,8 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       ))}
       {showKeyboard() && (
         <StandardKeyboardDialog
-          title={inputMode() === "android" ? "Importar repo Android CloudStream" : "Añadir repositorio Roku"}
-          message={[inputMode() === "android" ? "Pega la URL HTTPS del repo.json de CloudStream Android." : "Pega la URL HTTPS de un índice Roku o el manifiesto JSON de una extensión."]}
+          title={inputMode() === "android" ? "Importar repo Android CloudStream" : inputMode() === "analyze" ? "Analizar plugin Android .cs3" : "Añadir repositorio Roku"}
+          message={[inputMode() === "android" ? "Pega la URL HTTPS del repo.json de CloudStream Android." : inputMode() === "analyze" ? "Pega la URL HTTPS directa del archivo .cs3." : "Pega la URL HTTPS de un índice Roku o el manifiesto JSON de una extensión."]}
           keyboardDomain="generic"
           text={inputUrl()}
           buttons={["Añadir", "Cancelar"]}
