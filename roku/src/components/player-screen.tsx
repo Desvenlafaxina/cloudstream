@@ -49,7 +49,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   }));
 
   onMount(() => {
-    videoRef?.gainFocus();
+    if (videoRef) videoRef.gainFocus = true;
   });
   onCleanup(() => {
     if (videoRef) {
@@ -59,7 +59,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
 
   return (
     <video
-      ref={(node: VideoRef) => { videoRef = node; }}
+      ref={videoRef}
       width={1920}
       height={1080}
       enableUI={true}
@@ -67,7 +67,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
       notificationInterval={2}
       onState={(state: string) => props.onState?.(state)}
       onErrorMsg={(message: string) => props.onError?.(message)}
-      onPosition={(seconds: number) => { lastPosition = seconds; props.onPosition?.(seconds); }}
+      onPosition={(seconds: number) => { props.onPosition?.(seconds); }}
       onDuration={(seconds: number) => {
         props.onDuration?.(seconds);
         if (!restoredPosition && (props.initialPosition ?? 0) > 5 && seconds > 0) {
