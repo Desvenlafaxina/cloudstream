@@ -219,12 +219,13 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       {playing() ? (
         <group>
           {PlayerScreen({ source: playing()!, title: selectedMedia()?.title ?? "CloudStream",
+            onExit: () => { setPlaying(undefined); playback.reset(); setPlaybackState("idle"); },
             onState: state => { playback.onNativeState(state); setPlaybackState(state); },
             onPosition: seconds => playback.onPosition(seconds, playback.state.durationSeconds),
             onDuration: seconds => playback.onPosition(playback.state.positionSeconds, seconds),
             onError: error => { playback.onNativeError(error); setPlaybackState("error"); setMessage(error); },
           })}
-          <button text="Volver" translation={[80,60]} onButtonSelected={() => { setPlaying(undefined); playback.reset(); setPlaybackState("idle"); }} />
+
         </group>
       ) : (
         <group>
@@ -265,7 +266,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             <group translation={[430,250]}>
               <label color="0xFFFFFFFF" text="Buscar películas, series y anime" width={1500} height={66}/>
               <Focusable id="search-content" nextFocusRight="search-button" nextFocusDown="search-results" nextFocusUp="nav-item-1">
-                <VoiceTextEditBox id="search-content" translation={[0,90]} text={searchQuery()} active={true} hintText="Escribe el título con el control remoto" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={value=>{setSearchQuery(value);}}/>
+                <VoiceTextEditBox translation={[0,90]} text={searchQuery()} active={true} hintText="Escribe el título con el control remoto" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={value=>{setSearchQuery(value);}}/>
               </Focusable>
               <Focusable id="search-button" nextFocusLeft="search-content" nextFocusDown="search-results" nextFocusUp="search-content">
                 <button translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
@@ -345,7 +346,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                       <label color="0xFFFFFFFF" translation={[0,236]} text={item.title.length>25?item.title.slice(0,22)+"...":item.title} width={210} height={48}/>
                       <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
                         nextFocusUp={rowIndex===0?"home-categories":`home-card-0-${itemIndex}`}
-                        nextFocusDown={rowIndex===0?`home-card-1-${itemIndex}`:"home-prev-row"}
+                        nextFocusDown={rowIndex===0 && homeRowPage()*2+1<visibleRows().length?`home-card-1-${itemIndex}`:"home-prev-row"}
                         nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
                         nextFocusRight={itemIndex<3?`home-card-${rowIndex}-${itemIndex+1}`:""}>
                         <button translation={[0,292]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
@@ -355,8 +356,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 </group>
               ))}
               <group translation={[0,900]}>
-                <Focusable id="home-prev-row" nextFocusRight="home-next-row" nextFocusUp="home-card-1-0"><button text="Filas anteriores" onButtonSelected={()=>setHomeRowPage(Math.max(0,homeRowPage()-1))}/></Focusable>
-                <Focusable id="home-next-row" nextFocusLeft="home-prev-row" nextFocusUp="home-card-1-3"><button text="Filas siguientes" onButtonSelected={()=>setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1))}/></Focusable>
+                <Focusable id="home-prev-row" nextFocusRight="home-next-row" nextFocusUp="home-card-1-0"><button text="Filas anteriores" onButtonSelected={()=>{setHomeRowPage(Math.max(0,homeRowPage()-1));setHomeColumnPage(0);}}/></Focusable>
+                <Focusable id="home-next-row" nextFocusLeft="home-prev-row" nextFocusUp="home-card-1-3"><button text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
                 <Focusable id="home-prev-col" nextFocusRight="home-next-col" nextFocusUp="home-card-1-0"><button translation={[440,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
                 <Focusable id="home-next-col" nextFocusLeft="home-prev-col" nextFocusUp="home-card-1-3"><button translation={[440,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
               </group>
