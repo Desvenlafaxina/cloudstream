@@ -2,6 +2,7 @@ import { ProviderRegistry } from "./provider-registry";
 import { TmdbMovieProvider, TmdbSeriesProvider } from "./tmdb-movie-provider";
 import { TvMazeProvider } from "./tvmaze-provider";
 import { KitsuProvider } from "./kitsu-provider";
+import { OpenMediaProvider } from "./open-media-provider";
 import catalogConfig from "../config/catalog.json";
 
 const registry = new ProviderRegistry();
@@ -12,5 +13,6 @@ if (apiKey.trim()) {
 }
 registry.register(new TvMazeProvider());
 registry.register(new KitsuProvider());
+registry.register(new OpenMediaProvider());
 
 export { registry as catalogProviders };
