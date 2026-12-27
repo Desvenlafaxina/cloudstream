@@ -50,7 +50,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
             title={props.item.title}
             initialPosition={resumePosition()}
             onState={(state: string) => {
-              setPlaybackStatus(state === "playing" ? "Reproduciendo" : state === "buffering" ? "Cargando…" : state);
+              setPlaybackStatus(state === "playing" ? "" : state === "buffering" ? "Cargando…" : state);
               if (state === "playing") setPlaybackError("");
             }}
             onError={(message: string) => {
@@ -61,7 +61,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
             onExit={() => { saveProgress(); props.onReturn(); }}
           />
           <group translation={[70, 940]}>
-            <label text={playbackStatus()} color="0xFFFFFFFF" width={1100} height={42} />
+            {playbackStatus() ? <label text={playbackStatus()} color="0xFFFFFFFF" width={1100} height={42} /> : null}
             {playbackError() ? <label translation={[0, 42]} text={playbackError()} color="0xFFB0A8FF" width={1600} height={54} /> : null}
           </group>
         </group>
