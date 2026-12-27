@@ -71,8 +71,10 @@ export function PlayerScreen(props: PlayerScreenProps) {
         height={1080}
         enableUI={true}
         enableTrickPlay={true}
+        enableDecoderStats={true}
         notificationInterval={2}
         onState={(state: string) => {
+          props.onDiagnostic?.("ESTADO DEL VIDEO: " + state + " · formato=" + String(streamformat) + " · host=" + (new URL(props.source.url).hostname));
           if (state === "playing") hasStarted = true;
           props.onState?.(state);
           if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
@@ -85,6 +87,13 @@ export function PlayerScreen(props: PlayerScreenProps) {
         onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
         onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
         onErrorStr={(message: string) => props.onError?.(message)}
+        onErrorInfo={(info: unknown) => {
+          const detail = JSON.stringify(info);
+          props.onDiagnostic?.("ERROR ESTRUCTURADO ROKU: " + detail);
+          props.onError?.("Error del reproductor: " + detail.slice(0, 260));
+        }}
+        onPlayStartInfo={(info: unknown) => props.onDiagnostic?.("INICIO DE REPRODUCCIÓN: " + JSON.stringify(info))}
+        onDecoderStats={(info: unknown) => props.onDiagnostic?.("DECODIFICADOR: " + JSON.stringify(info))}
         onDownloadedSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO DESCARGADO: " + JSON.stringify(info))}
         onStreamingSegment={(info: unknown) => props.onDiagnostic?.("SEGMENTO EN REPRODUCCIÓN: " + JSON.stringify(info))}
         onPosition={(value: number) => {
