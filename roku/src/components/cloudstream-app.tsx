@@ -138,7 +138,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       const sourceList = [...ownSources, ...archiveSources];
       setEpisodes(episodeList); setSources(sourceList);
       if (sourceList.length) setMessage("Fuente compatible encontrada. Selecciona una fuente para reproducir.");
-      else if (episodeList.length) setMessage("Ficha y episodios disponibles, pero este catálogo no ofrece vídeo. No se encontró una coincidencia exacta reproducible en Internet Archive.");
+      else if (episodeList.length) setMessage("Ficha y episodios disponibles, pero ningún proveedor entregó una fuente reproducible para este episodio.");
       else setMessage(sourceDiagnostics.length ? "No hay una fuente reproducible. Detalles: " + sourceDiagnostics.slice(0, 2).join(" · ") : "No hay una fuente de vídeo pública con licencia verificable y formato compatible para este título.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo abrir el título."); }
     finally { setBusy(false); }
