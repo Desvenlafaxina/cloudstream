@@ -25,6 +25,11 @@ assert.match(router, /<DetailScreen[\s\S]*item=\{\(props\.route as Extract<Route
 assert.ok(!/OpenMediaProvider|InvidiousProvider|DailymotionProvider/.test(providers), "Retired providers must not be registered");
 assert.match(providers, /"youtube", "invidious", "twitch", "dailymotion"/);
 assert.match(providers, /"internet-archive", "internet archive", "open-media"/);
+assert.match(providers, /"tvmaze", "tv-maze", "kitsu"/);
+assert.ok(!/TvMazeProvider|KitsuProvider/.test(providers), "TVMaze and Kitsu must not be registered");
+for (const retiredCatalog of ["tvmaze-provider.ts", "kitsu-provider.ts"]) {
+  await assert.rejects(read("../src/services/" + retiredCatalog), retiredCatalog + " must be removed");
+}
 assert.match(providers, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
 for (const retiredFile of ["open-media-provider.ts", "invidious-provider.ts", "dailymotion-provider.ts"]) {
   await assert.rejects(read("../src/services/" + retiredFile), retiredFile + " must be removed");
