@@ -40,7 +40,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
     try {
       const report = await importAndroidCloudStreamRepository(inputUrl());
       setImportReport(report);
-      setStatus("Repo Android reconocido: " + report.repository.name + " · " + report.plugins.length + " plugins listados. Los metadatos se importaron; la lógica Android requiere portabilidad Roku.");
+      setStatus("Repo Android reconocido: " + report.repository.name + " · " + report.plugins.length + " plugins · " + report.convertedAdapters.length + " adaptadores Roku generados. Los demás requieren port.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo importar el repo Android.");
     } finally {
@@ -105,9 +105,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       {importReport() && (
         <group translation={[0, 315]}>
           <label text={"Repo Android: " + importReport()!.repository.name} color="0xFFFFFFFF" width={1100} height={40} />
-          <label translation={[0, 42]} text={importReport()!.plugins.length + " plugins detectados. Los archivos .cs3/DEX no se ejecutan en Roku; hay que portar su proveedor."} color="0xB8C4DFFF" width={1400} height={48} />
+          <label translation={[0, 42]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados. Los .cs3/DEX no se ejecutan en Roku."} color="0xB8C4DFFF" width={1400} height={48} />
           {importReport()!.plugins.slice(0, 6).map((plugin, index) => (
-            <label translation={[0, 92 + index * 38]} text={plugin.name + " · requiere port Roku · " + (plugin.language ?? "idioma no declarado")} color="0xAEB3C2FF" width={1400} height={36} />
+            <label translation={[0, 92 + index * 38]} text={plugin.name + " · " + (plugin.conversion === "roku-adapter-generated" ? "adaptador Roku generado" : plugin.conversion === "portable-adapter-invalid" ? "contrato portable inválido" : "requiere port Roku") + " · " + (plugin.language ?? "idioma no declarado")} color="0xAEB3C2FF" width={1400} height={36} />
           ))}
         </group>
       )}
