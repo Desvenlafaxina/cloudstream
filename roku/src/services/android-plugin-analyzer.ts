@@ -420,7 +420,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const portabilityFindings: string[] = [];
   const callCorpus = detectedCalls.join(" ");
   if (/okhttp3?\.|retrofit2\.|ktor\.client/i.test(callCorpus + " " + text)) portabilityFindings.push("Red HTTP: requiere sustituir el cliente Android por el transporte HTTP de Roku.");
-  if (/org\.jsoup|Jsoup|Document\.select|\.select\\(/i.test(callCorpus + " " + text)) portabilityFindings.push("Parseo HTML: requiere portar selectores y extracción de datos a un parser compatible.");
+  if (/org\.jsoup|Jsoup|Document\.select|\.select\(/i.test(callCorpus + " " + text)) portabilityFindings.push("Parseo HTML: requiere portar selectores y extracción de datos a un parser compatible.");
   if (/android\.webkit|WebView|evaluateJavascript/i.test(callCorpus + " " + text)) portabilityFindings.push("WebView detectado: no se puede ejecutar directamente en Roku; necesita una implementación alternativa.");
   if (/Cookie|CookieJar|CookieManager/i.test(callCorpus + " " + text)) portabilityFindings.push("Gestión de cookies/sesión: requiere una capa de sesión compatible.");
   if (/Gson|Moshi|org\.json|serialization/i.test(callCorpus + " " + text)) portabilityFindings.push("Parseo JSON detectado: mapear modelos y respuestas a los tipos de datos Roku.");
