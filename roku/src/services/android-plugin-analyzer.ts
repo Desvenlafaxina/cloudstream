@@ -247,6 +247,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       if (count > 10000 || interfacesOffset + 4 + count * 2 > fileSize) throw new Error("Lista de interfaces DEX inválida.");
       for (let j = 0; j < count; j++) interfaces.push(types[view.getUint16(interfacesOffset + 4 + j * 2, true)] ?? "");
     }
+    const providerBase = /MainAPI/i.test(superclass) || interfaces.some(name => /MainAPI/i.test(name));
     const methods: string[] = [];
     const calls = new Set<string>(), literals = new Set<string>();
     let analyzedMethodBodies = 0;
@@ -271,7 +272,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
           const code = readUleb128(bytes, cursor); cursor = code.next;
           const method = methodNames[methodIndex];
           if (method && method.name) methods.push(method.name);
-          if (code.value) {
+          if (code.value && (providerBase || /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(method?.name ?? ""))) {
             analyzedMethodBodies++;
             const signals = inspectDexCode(bytes, code.value, methodNames, strings);
             signals.calls.forEach(value => calls.add(value));
@@ -282,7 +283,6 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       readEncodedMethods(directMethods.value);
       readEncodedMethods(virtualMethods.value);
     }
-    const providerBase = /MainAPI/i.test(superclass) || interfaces.some(name => /MainAPI/i.test(name));
     const providerMethods = [...new Set(methods)].filter(name => /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(name));
     const relevant = providerBase || providerMethods.length > 0;
     if (relevant) output.push({
