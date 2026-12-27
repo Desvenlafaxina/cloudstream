@@ -38,9 +38,9 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: 30,
     cellSize: [224, 336],
     cellSpacing: [30, 30],
-    translation: [0, 490],
+    translation: [0, 548],
     width: 1370,
-    height: 520,
+    height: 430,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, Math.min(7, props.restoreRow)), Math.max(0, Math.min(29, props.restoreColumn))],
@@ -98,14 +98,14 @@ export function HomeScreen(props: HomeScreenProps) {
       <label translation={[9, 7]} text="S" color="0xFFFFFFFF" width={30} height={34} font="font:LargeBoldSystemFont" />
       <label translation={[60, 0]} text="STREAMBOX" color="0xFFFFFFFF" width={1300} height={48} font="font:LargeBoldSystemFont" />
       <label translation={[60, 48]} text={count() ? `${count()} títulos en tus catálogos` : status()} color="0xA8A8A8FF" width={1300} height={34} />
-      <group translation={[0, 54]}>
+      <group translation={[0, 86]}>
         <rectangle width={1370} height={30} color="0x171717FF" effect={<effect borderRadius={8} />} />
         <rectangle width={5} height={30} color="0xE50914FF" effect={<effect borderRadius={2} />} />
         <label translation={[18, 3]} text="PELÍCULAS  ·  SERIES  ·  ANIME  ·  CORTOMETRAJES" color="0xE8DFEEFF" width={900} height={26} />
         <label translation={[1030, 3]} text="CATÁLOGOS" color="0xE50914FF" width={280} height={26} />
       </group>
       {featured() ? (
-        <group translation={[0, 96]}>
+        <group translation={[0, 128]}>
           <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={330} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1370} height={300} color="0x080808E8" effect={<effect borderRadius={22} />} />
           <rectangle translation={[0, 300]} width={1370} height={30} color="0x202020FF" />
@@ -118,14 +118,13 @@ export function HomeScreen(props: HomeScreenProps) {
           <poster uri={featured()!.posterUrl ?? ""} translation={[1060, 24]} width={220} height={282} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : null}
-      <group translation={[0, 440]}>
+      <group translation={[0, 472]}>
         <rectangle width={1370} height={62} color="0x171717FF" effect={<effect borderRadius={14} />} />
         <rectangle width={5} height={62} color="0xE50914FF" effect={<effect borderRadius={2} />} />
         <label translation={[26, 15]} text="EXPLORA POR CATEGORÍA" color="0xFFFFFFFF" width={420} height={34} font="font:MediumBoldSystemFont" />
         <label translation={[760, 15]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xA0A0A0FF" width={590} height={34} />
       </group>
       {grid.element}
-      <label translation={[0, 970]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0xA0A0A0FF" width={1300} height={28} />
     </group>
   );
 }
