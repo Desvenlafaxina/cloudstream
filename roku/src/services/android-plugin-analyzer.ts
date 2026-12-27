@@ -40,6 +40,45 @@ const apiPatterns: Array<[string, RegExp]> = [
   ["jsoup", /org\/jsoup\//],
   ["kotlinx.coroutines", /kotlinx\/coroutines/],
 ];
+/**
+ * Read the DEX string_ids table instead of relying only on raw byte scans.
+ * DEX strings are length-prefixed modified UTF-8 entries referenced by offsets.
+ */
+function readUleb128(bytes: Uint8Array, offset: number): { value: number; next: number } {
+  let value = 0;
+  let shift = 0;
+  let cursor = offset;
+  for (let i = 0; i < 5 && cursor < bytes.length; i++) {
+    const byte = bytes[cursor++];
+    value |= (byte & 0x7f) << shift;
+    if ((byte & 0x80) === 0) return { value: value >>> 0, next: cursor };
+    shift += 7;
+  }
+  throw new Error("ULEB128 inválido en DEX.");
+}
+function extractDexStrings(bytes: Uint8Array): string[] {
+  if (bytes.length < 0x70 || bytes[0] !== 0x64 || bytes[1] !== 0x65 || bytes[2] !== 0x78 || bytes[3] !== 0x0a)
+    return [];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fileSize = view.getUint32(32, true);
+  const stringCount = view.getUint32(56, true);
+  const stringOffset = view.getUint32(60, true);
+  if (fileSize > bytes.length || fileSize < 0x70 || stringCount > 250000 ||
+      stringOffset > fileSize || stringCount * 4 > fileSize - stringOffset)
+    throw new Error("Tabla de cadenas DEX fuera de rango.");
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  const output: string[] = [];
+  for (let i = 0; i < stringCount; i++) {
+    const dataOffset = view.getUint32(stringOffset + i * 4, true);
+    if (dataOffset >= fileSize) continue;
+    let cursor = readUleb128(bytes, dataOffset).next;
+    const start = cursor;
+    while (cursor < fileSize && bytes[cursor] !== 0) cursor++;
+    if (cursor >= fileSize) continue;
+    output.push(decoder.decode(bytes.subarray(start, cursor)));
+  }
+  return output;
+}
 function validateZipExpansion(bytes: Uint8Array): void {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const min = Math.max(0, bytes.length - 65557);
@@ -97,8 +136,11 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   if (total > MAX_UNPACKED_BYTES) throw new Error("El contenido expandido supera el límite de seguridad de 48 MB.");
   if (!dexFiles.length && !classFiles)
     throw new Error("El ZIP no contiene classes.dex ni archivos .class reconocibles.");
-  const text = names.filter(name => /\.(dex|class|xml|json|properties)$/i.test(name))
-    .map(name => bytesToText(entries[name])).join("\n");
+  const textParts = names.filter(name => /\.(dex|class|xml|json|properties)$/i.test(name))
+    .map(name => bytesToText(entries[name]));
+  const dexStrings = dexFiles.flatMap(name => extractDexStrings(entries[name]));
+  // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
+  const text = [...textParts, ...dexStrings].join("\n");
   const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
   const androidApis = apiPatterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
   const packages = [...new Set([...text.matchAll(/L([a-zA-Z0-9_/$]+);/g)]
