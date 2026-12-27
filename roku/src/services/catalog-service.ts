@@ -14,6 +14,6 @@ if (apiKey.trim()) {
 }
 registry.register(new TvMazeProvider());
 registry.register(new KitsuProvider());
-registry.register(new OpenMediaProvider());
+
 
 export { registry as catalogProviders };
