@@ -11,6 +11,7 @@ export interface PlayerScreenProps {
   onError?: (message: string) => void;
   onPosition?: (seconds: number) => void;
   onDuration?: (seconds: number) => void;
+  initialPosition?: number;
 }
 
 function languageCode(language?: string): string {
@@ -56,6 +57,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   const [position, setPosition] = createSignal(0);
   const [duration, setDuration] = createSignal(0);
   const [status, setStatus] = createSignal("loading");
+  let restoredPosition = false;
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(
     ([name, value]) => `${name}:${value}`,
@@ -87,7 +89,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         onState={(state: string) => { setStatus(state); props.onState?.(state); }}
         onErrorMsg={(message: string) => { setStatus("error"); props.onError?.(message); }}
         onPosition={(seconds: number) => { setPosition(seconds); props.onPosition?.(seconds); }}
-        onDuration={(seconds: number) => { setDuration(seconds); props.onDuration?.(seconds); }}
+        onDuration={(seconds: number) => { setDuration(seconds); props.onDuration?.(seconds); if (!restoredPosition && (props.initialPosition ?? 0) > 5 && seconds > 0) { videoRef.seekTo(Math.min(props.initialPosition!, Math.max(0, seconds - 5))); restoredPosition = true; } }}
         content={
           <VideoContentNode
             title={props.title}
