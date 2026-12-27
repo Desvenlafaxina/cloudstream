@@ -88,6 +88,13 @@ function imageUrl(value: unknown, size: "w500" | "w1280"): string | undefined {
   if (/^http:\/\//i.test(raw)) return raw.replace(/^http:/i, "https:");
   if (raw.startsWith("//")) return "https:" + raw;
   if (/^\/(?:wp-content|uploads|media)\//i.test(raw)) return BASE + raw;
+  // LaMovie stores its own artwork as 32-character MD5 WebP filenames, not TMDB paths.
+  // Posters live in /thumbs/ and wide artwork in /backdrops/.
+  if (/^(?:[a-f0-9]{32})(?:\.webp)?$/i.test(raw)) {
+    const filename = raw.toLowerCase().endsWith(".webp") ? raw : raw + ".webp";
+    const directory = size === "w500" ? "thumbs" : "backdrops";
+    return BASE + "/wp-content/uploads/" + directory + "/" + filename;
+  }
   if (/^\/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(raw)) return "https://image.tmdb.org/t/p/" + size + raw;
   if (raw.startsWith("/")) return BASE + raw;
   return undefined;
