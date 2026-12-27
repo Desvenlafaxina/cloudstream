@@ -20,6 +20,6 @@ assert.match(providers, /registry\.register\(new DailymotionProvider\(\)\)/);
 assert.match(player, /state === "playing"/);
 assert.match(player, /setStalled\(true\)/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version: 185/);
+assert.match(config, /build_version: 186/);
 
 console.log("Playback detail regression guard: OK");
