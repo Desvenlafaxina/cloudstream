@@ -236,13 +236,14 @@ export class AnimeAVProvider implements CloudStreamProvider {
   async getHomeRows(): Promise<MediaRow[]> {
     const selected = CATEGORIES.slice(0, 4);
     const rows = await Promise.all(selected.map(async category => {
-      const url = category.path === "/" ? MAIN : `${MAIN}/catalogo${category.path.startsWith("/") ? category.path : category.path}`;
-      const html = await requestHtml(url);
-      return {
-        id: `animeav-${category.id}`,
-        title: category.title,
-        items: parseCards(html).slice(0, 20),
-      };
+      const url = category.path === "/" ? MAIN : `${MAIN}/catalogo${category.path}`;
+      try {
+        const html = await requestHtml(url);
+        return { id: `animeav-${category.id}`, title: category.title, items: parseCards(html).slice(0, 20) };
+      } catch (error) {
+        console.warn(`AnimeAV category ${category.id} failed`, error);
+        return { id: `animeav-${category.id}`, title: category.title, items: [] };
+      }
     }));
     return rows.filter(row => row.items.length > 0);
   }
