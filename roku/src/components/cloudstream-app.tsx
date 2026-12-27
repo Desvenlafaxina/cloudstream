@@ -50,6 +50,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const [activeSection, setActiveSection] = createSignal("Inicio");
   const [category, setCategory] = createSignal<CloudStreamMediaType | "all">("all");
   const [rows, setRows] = createSignal<MediaRow[]>([]);
+  const [homeRowPage, setHomeRowPage] = createSignal(0);
+  const [homeColumnPage, setHomeColumnPage] = createSignal(0);
   const [selectedMedia, setSelectedMedia] = createSignal<MediaCard | undefined>();
   const [episodes, setEpisodes] = createSignal<MediaEpisode[]>([]);
   const [sources, setSources] = createSignal<PlaybackSource[]>([]);
@@ -85,6 +87,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     try {
       const result = await registry.getHomeRows();
       setRows(result);
+      setHomeRowPage(0);
+      setHomeColumnPage(0);
       setMessage(result.length ? "" : "No se pudo obtener contenido. Revisa la conexión de red.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo cargar el catálogo."); }
     finally { setBusy(false); }
@@ -92,6 +96,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const visibleRows = () => rows().map(row => ({
     ...row, items: category() === "all" ? row.items : row.items.filter(item => item.type === category()),
   })).filter(row => row.items.length > 0);
+  const homeRowPageCount = () => Math.max(1, Math.ceil(visibleRows().length / 2));
+  const homeColumnPageCount = () => Math.max(1, Math.ceil(Math.max(0, ...visibleRows().map(row => row.items.length)) / 4));
   const openMedia = async (item: MediaCard) => {
     setSelectedMedia(item); setEpisodes([]); setSources([]); setPlaying(undefined);
     try { await repository.addHistory(item); setHistory(await repository.getHistory()); } catch (error) { console.warn("Could not save watch history", error); }
@@ -226,11 +232,11 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
           <FocusableGroup>
           {sections.map((section,index)=>(
-            <Focusable hasPreferredFocus={index===0}
+            <Focusable id={`nav-item-${index}`} hasPreferredFocus={index===0}
               nextFocusUp={index>0?`nav-item-${index-1}`:""}
               nextFocusDown={index<sections.length-1?`nav-item-${index+1}`:""}
               nextFocusRight={selectedMedia()?"detail-content":section==="Buscar"?"search-content":section==="Favoritos"?"favorites-content":section==="Historial"?"history-content":section==="Extensiones"?"extensions-content":section==="Ajustes"?"settings-content":"home-categories"}>
-              <button id={`nav-item-${index}`} translation={[70,190+index*82]} text={section} onButtonSelected={()=>{
+              <button translation={[70,190+index*82]} text={section} onButtonSelected={()=>{
                 setActiveSection(section); setSelectedMedia(undefined);
                 if(section==="Inicio")void loadHome();
                 else if(section==="Buscar"){setSearchResults([]);setMessage("Busca películas, series o anime.");}
@@ -242,12 +248,12 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </Focusable>
           ))}
           {selectedMedia() ? (
-            <Focusable nextFocusUp="nav-item-0">
+            <Focusable id="detail-content" nextFocusUp="nav-item-0">
             <group translation={[430,190]}>
               <label color="0xFFFFFFFF" text={selectedMedia()!.title} width={1600} height={70}/>
               <label color="0xBDBDC7FF" translation={[0,76]} text={`${selectedMedia()!.year??"Año desconocido"} · ${selectedMedia()!.type.toUpperCase()} · ${selectedMedia()!.rating? "★ "+selectedMedia()!.rating:"Sin puntuación"} · ${selectedMedia()!.language??"Idioma no indicado"}`} width={1600} height={44}/>
               <label color="0xBDBDC7FF" translation={[0,126]} text={selectedMedia()!.overview??"Sin descripción disponible."} width={1600} height={100}/>
-              <button id="detail-content" translation={[0,246]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
+              <button translation={[0,246]} text={favorites().some(saved => saved.id === selectedMedia()!.id)?"★ Quitar de favoritos":"☆ Añadir a favoritos"} onButtonSelected={()=>void toggleFavorite(selectedMedia()!)}/>
               {episodes().slice(0,8).map((episode,index)=><button translation={[(index%4)*390,330+Math.floor(index/4)*82]} text={episode.title} onButtonSelected={()=>void loadEpisodeSources(episode)}/>)}
               {sources().map((source,index)=><button translation={[(index%4)*390,520+Math.floor(index/4)*75]} text={source.label} onButtonSelected={()=>startPlayback(source)}/>)}
               <label color="0xBDBDC7FF" translation={[0,710]} text={busy()?"Cargando...":message()} width={1600} height={70}/>
@@ -255,42 +261,42 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
             </Focusable>
           ) : activeSection()==="Buscar" ? (
-            <Focusable nextFocusUp="nav-item-1" nextFocusDown="search-content">
+            <Focusable id="search-panel" nextFocusUp="nav-item-1" nextFocusDown="search-content">
             <group translation={[430,250]}>
               <label color="0xFFFFFFFF" text="Buscar películas, series y anime" width={1500} height={66}/>
-              <Focusable nextFocusRight="search-button" nextFocusDown="search-results" nextFocusUp="nav-item-1">
+              <Focusable id="search-content" nextFocusRight="search-button" nextFocusDown="search-results" nextFocusUp="nav-item-1">
                 <VoiceTextEditBox id="search-content" translation={[0,90]} text={searchQuery()} active={true} hintText="Escribe el título con el control remoto" maxTextLength={100} voiceEnabled={false} voiceTextBoxWidth={1050} cursorPosition={searchQuery().length} clearOnDownKey={false} secureMode={false} textColor="0xFFFFFFFF" hintTextColor="0x888888FF" backgroundUri="" leadingEllipsis={false} onText={value=>{setSearchQuery(value);}}/>
               </Focusable>
-              <Focusable nextFocusLeft="search-content" nextFocusDown="search-results" nextFocusUp="search-content">
-                <button id="search-button" translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
+              <Focusable id="search-button" nextFocusLeft="search-content" nextFocusDown="search-results" nextFocusUp="search-content">
+                <button translation={[1100,90]} text="Buscar" onButtonSelected={()=>void runSearch()}/>
               </Focusable>
               <label translation={[0,170]} color="0xBDBDC7FF" text={busy()?"Buscando...":message()} width={1600} height={70}/>
-              <Focusable nextFocusUp="search-button">
-                <ButtonGroup id="search-results" translation={[0,260]} buttons={searchResults().slice(0,18).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
+              <Focusable id="search-results" nextFocusUp="search-button">
+                <ButtonGroup translation={[0,260]} buttons={searchResults().slice(0,18).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=searchResults()[index];if(item)void openMedia(item);}} />
               </Focusable>
               {searchResults().length>18?<label color="0x85858FFF" translation={[0,900]} text="Mostrando los primeros 18 resultados. Afina la búsqueda para encontrar otros títulos." width={1500} height={50}/>:null}
             </group>
             </Focusable>
           ) : activeSection()==="Favoritos" ? (
-            <Focusable nextFocusUp="nav-item-2">
+            <Focusable id="favorites-panel" nextFocusUp="nav-item-2">
             <group translation={[430,300]}>
               <label color="0xFFFFFFFF" text="Favoritos" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${favoriteItems().length} títulos guardados`:"Cargando almacenamiento..."} width={1500} height={50}/>
-              <ButtonGroup id="favorites-content" translation={[0,150]} buttons={favoriteItems().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=favoriteItems()[index];if(item)void openMedia(item);}} />
+              <Focusable id="favorites-content" nextFocusDown="nav-item-0"><ButtonGroup translation={[0,150]} buttons={favoriteItems().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=favoriteItems()[index];if(item)void openMedia(item);}} /></Focusable>
               {storageReady()&&favoriteItems().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Aún no tienes favoritos. Abre una ficha y pulsa Añadir a favoritos." width={1500} height={70}/>:null}
             </group>
             </Focusable>
           ) : activeSection()==="Historial" ? (
-            <Focusable nextFocusUp="nav-item-3">
+            <Focusable id="history-panel" nextFocusUp="nav-item-3">
             <group translation={[430,300]}>
               <label color="0xFFFFFFFF" text="Vistos recientemente" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,70]} text={storageReady()?`${history().length} títulos en el historial`:"Cargando historial..."} width={1500} height={50}/>
-              <ButtonGroup id="history-content" translation={[0,150]} buttons={historyItems().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=historyItems()[index];if(item)void openMedia(item);}} />
+              <Focusable id="history-content" nextFocusDown="nav-item-0"><ButtonGroup translation={[0,150]} buttons={historyItems().slice(0,12).map(item=>item.title)} onButtonSelected={(index:number)=>{const item=historyItems()[index];if(item)void openMedia(item);}} /></Focusable>
               {storageReady()&&history().length===0?<label color="0xBDBDC7FF" translation={[0,150]} text="Todavía no has abierto ningún título." width={1500} height={70}/>:null}
             </group>
             </Focusable>
           ) : activeSection()==="Extensiones" ? (
-            <Focusable nextFocusUp="nav-item-4">
+            <Focusable id="extensions-panel" nextFocusUp="nav-item-4">
             <group translation={[430,285]}>
               <label color="0xFFFFFFFF" text="Catálogo de extensiones Roku" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,65]} text="Instala o desinstala integraciones compatibles con este dispositivo." width={1600} height={50}/>
@@ -298,7 +304,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 <group translation={[0,130+index*142]}>
                   <label color="0xFFFFFFFF" text={provider.name} width={620} height={42}/>
                   <label color="0xAFAFBAFF" translation={[0,42]} text={provider.detail} width={900} height={55}/>
-                  <button id={index===0?"extensions-content":`extension-${index}`} translation={[1040,10]} text={registry.get(provider.id)?"Desinstalar":"Instalar"} onButtonSelected={async()=>{
+                  <Focusable id={index===0?"extensions-content":`extension-${index}`}><button translation={[1040,10]} text={registry.get(provider.id)?"Desinstalar":"Instalar"} onButtonSelected={async()=>{
                     if(registry.get(provider.id)) registry.unregister(provider.id);
                     else if(providerFactories[provider.id]) {
                       try { registry.register(providerFactories[provider.id]()); }
@@ -307,47 +313,54 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                     const ids=providerCatalog.filter(item=>registry.get(item.id)).map(item=>item.id);
                     await deviceStorage.set("installed-provider-ids",ids);
                     setMessage(registry.get(provider.id)?"Instalada: "+provider.name:"Desinstalada: "+provider.name);
-                  }}/>
+                  }}/></Focusable>
                 </group>
               ))}
               <label color="0xBDBDC7FF" translation={[0,850]} text="Estas integraciones se activan dentro de la app. Los paquetes Android .cs3/DEX no son compatibles con Roku." width={1650} height={90}/>
             </group>
             </Focusable>
           ) : activeSection()==="Ajustes" ? (
-            <Focusable nextFocusUp="nav-item-5">
+            <Focusable id="settings-panel" nextFocusUp="nav-item-5">
             <group translation={[430,300]}>
               <label color="0xFFFFFFFF" text="Ajustes" width={1500} height={66}/>
               <label color="0xBDBDC7FF" translation={[0,80]} text="Idioma: Español · Subtítulos: sistema Roku · Reproducción: nativa." width={1600} height={70}/>
               <label color="0x85858FFF" translation={[0,170]} text={`Proveedores activos: ${registry.list().map(p=>p.name).join(", ")}`} width={1700} height={70}/>
               <label color="0x85858FFF" translation={[0,260]} text={tmdbKey?"Catálogo de películas TMDB activado.":"Películas: añade tu clave API de TMDB en roku/src/config/catalog.json y vuelve a compilar."} width={1700} height={80}/>
-              <button id="settings-content" translation={[0,370]} text="Volver al inicio" onButtonSelected={()=>{setActiveSection("Inicio");void loadHome();}}/>
+              <Focusable id="settings-content"><button translation={[0,370]} text="Volver al inicio" onButtonSelected={()=>{setActiveSection("Inicio");void loadHome();}}/></Focusable>
             </group>
             </Focusable>
           ) : (
             <group translation={[430,180]}>
-              <Focusable nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
-                <ButtonRow id="home-categories" buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>setCategory(categories[index]?.type??"all")} />
+              <Focusable id="home-categories" nextFocusUp="nav-item-0" nextFocusDown="home-card-0-0">
+                <ButtonRow buttons={categories.map(item=>item.label)} onButtonSelected={(index:number)=>{setCategory(categories[index]?.type??"all");setHomeRowPage(0);setHomeColumnPage(0);}} />
               </Focusable>
               <label color="0xBDBDC7FF" translation={[0,70]} text={busy()?"Actualizando catálogo...":message()} width={1400} height={48}/>
-              {visibleRows().slice(0,2).map((row,rowIndex)=>(
+              {visibleRows().slice(homeRowPage()*2,homeRowPage()*2+2).map((row,rowIndex)=>(
                 <group translation={[0,130+rowIndex*410]}>
                   <label color="0xFFFFFFFF" text={row.title} width={1450} height={48}/>
-                  {row.items.slice(0,4).map((item,itemIndex)=>(
+                  {row.items.slice(homeColumnPage()*4,homeColumnPage()*4+4).map((item,itemIndex)=>(
                     <group translation={[itemIndex*290,58]}>
                       <rectangle color="0x25252EFF" width={190} height={230}/>
                       <poster width={190} height={230} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
                       <label color="0xFFFFFFFF" translation={[0,236]} text={item.title.length>25?item.title.slice(0,22)+"...":item.title} width={210} height={48}/>
-                      <Focusable
+                      <Focusable id={`home-card-${rowIndex}-${itemIndex}`}
                         nextFocusUp={rowIndex===0?"home-categories":`home-card-0-${itemIndex}`}
-                        nextFocusDown={rowIndex===0?`home-card-1-${itemIndex}`:""}
+                        nextFocusDown={rowIndex===0?`home-card-1-${itemIndex}`:"home-prev-row"}
                         nextFocusLeft={itemIndex>0?`home-card-${rowIndex}-${itemIndex-1}`:""}
                         nextFocusRight={itemIndex<3?`home-card-${rowIndex}-${itemIndex+1}`:""}>
-                        <button id={`home-card-${rowIndex}-${itemIndex}`} translation={[0,292]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
+                        <button translation={[0,292]} text="Ver detalles" onButtonSelected={()=>void openMedia(item)}/>
                       </Focusable>
                     </group>
                   ))}
                 </group>
               ))}
+              <group translation={[0,900]}>
+                <Focusable id="home-prev-row" nextFocusRight="home-next-row" nextFocusUp="home-card-1-0"><button text="Filas anteriores" onButtonSelected={()=>setHomeRowPage(Math.max(0,homeRowPage()-1))}/></Focusable>
+                <Focusable id="home-next-row" nextFocusLeft="home-prev-row" nextFocusUp="home-card-1-3"><button text="Filas siguientes" onButtonSelected={()=>setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1))}/></Focusable>
+                <Focusable id="home-prev-col" nextFocusRight="home-next-col" nextFocusUp="home-card-1-0"><button translation={[440,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
+                <Focusable id="home-next-col" nextFocusLeft="home-prev-col" nextFocusUp="home-card-1-3"><button translation={[440,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
+              </group>
+              <label color="0x85858FFF" translation={[0,965]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
               {!busy()&&visibleRows().length===0?<label color="0xBDBDC7FF" translation={[0,160]} text="No hay títulos para esta categoría." width={1500} height={70}/>:null}
             </group>
           )}
