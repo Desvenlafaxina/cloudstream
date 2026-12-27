@@ -1,3 +1,4 @@
+import { findPublishedMediaUrls } from "./published-media-urls";
 import type { CloudStreamProvider, MediaRow } from "../domain/provider";
 import type { CloudStreamMediaType, MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 import { resolvePublicMediaEmbed } from "./lamovie-provider";
@@ -133,8 +134,13 @@ export class GnulaHDProvider implements CloudStreamProvider {
    const queryToken=/[?&]t=([^&]+)/i.exec(target)?.[1];
    if(queryId&&queryToken)identity={id:decodeURIComponent(queryId),token:decodeURIComponent(queryToken)};
    const html=await get(target);
+   const sources=new Map<string,PlaybackSource>();
+   for(const url of findPublishedMediaUrls(html,target)){
+    const hls=/\.m3u8(?:$|[?#])/i.test(url);
+    sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
+   }
    identity=identity??playerIdentity(html);
-   if(!identity){console.warn("GnulaHD page has no public player id/token",target);return[];}
+   if(!identity){console.warn("GnulaHD page has no public player id/token",target);return [...sources.values()];}
    const response=await fetch(playerApiUrl(identity.id,identity.token),{
     headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:target,"X-Requested-With":"XMLHttpRequest"}
    });
@@ -143,7 +149,6 @@ export class GnulaHDProvider implements CloudStreamProvider {
    if(!payload.p)return[];
    const player=xorDecodePlayer(payload.p);
    if(!player?.langs?.length)return[];
-   const sources=new Map<string,PlaybackSource>();
    for(const lang of player.langs){
     const language=text(lang.label??"Audio");
     for(const server of lang.servers??[]){
