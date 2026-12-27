@@ -21,6 +21,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const [featured, setFeatured] = createSignal<DemoTitle | undefined>(undefined);
   const [allTitles, setAllTitles] = createSignal<DemoTitle[]>([]);
   const [activeCategory, setActiveCategory] = createSignal("Inicio");
+  const [loading, setLoading] = createSignal(false);
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1, numCols: 30, cellSize: [224, 336], cellSpacing: [30, 30], translation: [0, 548], width: 1370, height: 430,
     focusId: props.gridFocusId, declineUnhandledNavigation: true,
@@ -36,31 +37,44 @@ export function HomeScreen(props: HomeScreenProps) {
     else if (category === "Series") filtered = filtered.filter(item => item.type === "series");
     else if (category === "Anime") filtered = filtered.filter(item => item.type === "anime" || item.providerId === "animeav" || item.providerId === "kitsu");
     else if (category === "AnimeAV") filtered = filtered.filter(item => item.providerId === "animeav");
+    else if (category === "GnulaHD") filtered = filtered.filter(item => item.providerId === "gnulahd");
+    else if (category === "FlixLatam") filtered = filtered.filter(item => item.providerId === "flixlatam");
     else if (category === "Destacados") filtered = filtered.slice(0, 12);
     else if (category === "Novedades") filtered = filtered.filter(item => item.year && item.year >= 2022);
     else if (category === "Más vistos") filtered = filtered.filter(item => Number(item.rating ?? 0) >= 7);
     grid.setNumRows(1); grid.updateRows(0, [filtered]); setCount(filtered.length); setFeatured(filtered[0]);
     setStatus(filtered.length ? category + " · " + filtered.length + " títulos" : category + " · No hay títulos en el catálogo cargado.");
   };
-  onMount(() => { void (async () => {
+  const loadCatalog = async (force = false) => {
+    if (loading()) return;
+    setLoading(true);
     try {
       await ensureImportedProvidersLoaded();
       const providerKey = catalogProviders.list().map(provider => provider.id).sort().join("|");
-      if (cachedCatalogRows && cachedCatalogRows.length > 0 && cachedProviderKey === providerKey) {
-        const titles = cachedCatalogRows.flat(); setAllTitles(titles); grid.setNumRows(1); grid.updateRows(0, [titles]);
+      if (!force && cachedCatalogRows && cachedCatalogRows.length > 0 && cachedProviderKey === providerKey) {
+        const titles = cachedCatalogRows.flat();
+        setAllTitles(titles); grid.setNumRows(1); grid.updateRows(0, [titles]);
         setFeatured(titles[0]); setCount(titles.length);
-        setStatus("Catálogo en caché · " + catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count).join(" | ")); return;
+        setStatus("Catálogo en caché · " + catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count).join(" | "));
+        return;
       }
-      setStatus("Consultando: " + catalogProviders.list().map(provider => provider.name).join(" · "));
+      setStatus("Consultando proveedores: " + catalogProviders.list().map(provider => provider.name).join(" · "));
       const providerRows = await catalogProviders.getHomeRows();
       const rows = providerRows.map(providerRow => providerRow.items.map((item, index) => toTitle(item, index, providerRow.title)));
-      cachedCatalogRows = rows; cachedProviderKey = providerKey; const titles = rows.flat(); setAllTitles(titles);
+      cachedCatalogRows = rows; cachedProviderKey = providerKey;
+      const titles = rows.flat(); setAllTitles(titles);
       grid.setNumRows(1); grid.updateRows(0, [titles]); setFeatured(titles[0]); setCount(titles.length);
       const diagnostics = catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count + (item.error ? " (falló: " + item.error + ")" : "")).join(" · ");
       setStatus(titles.length ? titles.length + " títulos · " + diagnostics : "Catálogo vacío · " + diagnostics + " · Revisa conexión/API.");
-    } catch (error) { setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo."); }
-  })(); });
-  const categories = [{label:"INICIO",value:"Inicio"},{label:"PELÍCULAS",value:"Películas"},{label:"SERIES",value:"Series"},{label:"ANIME",value:"Anime"},{label:"ANIMEAV",value:"AnimeAV"},{label:"DESTACADOS",value:"Destacados"},{label:"NOVEDADES",value:"Novedades"},{label:"MÁS VISTOS",value:"Más vistos"}];
+      if (activeCategory() !== "Inicio") applyCategory(activeCategory());
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  onMount(() => { void loadCatalog(); });
+  const categories = [{label:"INICIO",value:"Inicio"},{label:"PELÍCULAS",value:"Películas"},{label:"SERIES",value:"Series"},{label:"ANIME",value:"Anime"},{label:"ANIMEAV",value:"AnimeAV"},{label:"GNULAHD",value:"GnulaHD"},{label:"FLIXLATAM",value:"FlixLatam"},{label:"DESTACADOS",value:"Destacados"},{label:"NOVEDADES",value:"Novedades"},{label:"MÁS VISTOS",value:"Más vistos"}];
   return <group>
     <rectangle width={48} height={48} color="0xE50914FF" effect={<effect borderRadius={15}/>} />
     <label translation={[9,7]} text="S" color="0xFFFFFFFF" width={30} height={34} font="font:LargeBoldSystemFont"/>
@@ -85,12 +99,12 @@ export function HomeScreen(props: HomeScreenProps) {
       <rectangle width={1370} height={330} color="0x15151AFF" effect={<effect borderRadius={22}/>}/>
       <label translation={[48,52]} text="CATÁLOGO STREAMBOX" color="0xFFFFFFFF" width={1000} height={58} font="font:LargeBoldSystemFont"/>
       <label translation={[48,122]} text={status()} color="0xB8B8B8FF" width={1200} height={90}/>
-      <group translation={[48,230]}><FocusActionButton label="REINTENTAR" onSelect={() => applyCategory("Inicio")} width={300}/></group>
+      <group translation={[48,230]}><FocusActionButton label="REINTENTAR" onSelect={() => { void loadCatalog(true); }} width={300}/></group>
     </group>}
     <group translation={[0,472]}>
       <rectangle width={1370} height={62} color="0x171717FF" effect={<effect borderRadius={14}/>}/>
       <rectangle width={5} height={62} color="0xE50914FF" effect={<effect borderRadius={2}/>}/>
-      {categories.map((category,index)=><group translation={[12+index*169,8]}><FocusActionButton label={category.label} width={160} onSelect={() => applyCategory(category.value)}/></group>)}
+      {categories.map((category,index)=><group translation={[8+index*136,8]}><FocusActionButton label={category.label} width={130} onSelect={() => applyCategory(category.value)}/></group>)}
     </group>
     {grid.element}
   </group>;
