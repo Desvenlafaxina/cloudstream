@@ -117,8 +117,8 @@ export class InternetArchiveProvider implements CloudStreamProvider {
     if (!query) return [];
     const candidates = await this.search(query);
     const normalize = (value: string) => value.toLowerCase().normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g, "").replace(/\\([^)]*\\)/g, " ")
-      .replace(/\\b(the|a|an|la|el|los|las|un|una)\\b/g, " ")
+      .replace(/[\u0300-\u036f]/g, "").replace(/\([^)]*\)/g, " ")
+      .replace(/\b(the|a|an|la|el|los|las|un|una)\b/g, " ")
       .replace(/[^a-z0-9]+/g, " ").trim();
     const target = normalize(query);
     const ranked = candidates.map(item => {
