@@ -44,7 +44,7 @@ assert.match(nativePlayer, /value > MAX_VOD_SECONDS/);
 assert.match(nativePlayer, /content=\{/);
 assert.match(nativePlayer, /<VideoContentNode/);
 assert.ok(!/streamformat=\s*\{/.test(nativePlayer), "Do not pass unsupported streamformat to VideoContentNode");
-assert.match(nativePlayer, /audioTrack=\{selectedAudioTrack\(\)\}/);
+assert.match(nativePlayer, /audioTrack=\{selectedAudioTrack\(\) \?\? "auto"\}/);\nassert.match(nativePlayer, /SELECCIÓN DE AUDIO AUTO EXPLÍCITA/);
 assert.match(nativePlayer, /onAvailableAudioTracks=/);
 assert.match(nativePlayer, /onCurrentAudioTrack=/);
 assert.match(nativePlayer, /seamlessAudioTrackSelection=\{true\}/);
