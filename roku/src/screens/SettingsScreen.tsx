@@ -9,12 +9,12 @@ export function SettingsScreen(_props: { initialFocusId: object }) {
   return (
     <group>
       <label text="AJUSTES" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 58]} text="Información de StreamBox y de la plataforma." color="0x91A5BDFF" width={1300} height={34} />
+      <label translation={[0, 58]} text="Información de StreamBox y de la plataforma." color="0xA4B6B0FF" width={1300} height={34} />
       {rows.map((row, index) => (
         <group translation={[0, 118 + index * 112]}>
-          <rectangle width={1370} height={96} color={index % 2 === 0 ? "0x101D2DFF" : "0x142235FF"} effect={<effect borderRadius={14} />} />
-          <rectangle width={5} height={96} color="0x58C7DFFF" effect={<effect borderRadius={2} />} />
-          <label translation={[28, 12]} text={row.title} color="0x70D8EFFF" width={360} height={26} font="font:SmallBoldSystemFont" />
+          <rectangle width={1370} height={96} color={index % 2 === 0 ? "0x14252BFF" : "0x1A3033FF"} effect={<effect borderRadius={14} />} />
+          <rectangle width={5} height={96} color="0xA7E8C5FF" effect={<effect borderRadius={2} />} />
+          <label translation={[28, 12]} text={row.title} color="0xA7E8C5FF" width={360} height={26} font="font:SmallBoldSystemFont" />
           <label translation={[28, 42]} text={row.value} color="0xF4F7FCFF" width={480} height={34} font="font:MediumBoldSystemFont" />
           <label translation={[560, 34]} text={row.detail} color="0xAABBD0FF" width={760} height={38} />
         </group>
