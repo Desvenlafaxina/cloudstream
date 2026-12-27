@@ -3,6 +3,7 @@ import { FocusActionButton } from "../components/FocusActionButton";
 
 export function DetailScreen(props: {
   item: DemoTitle;
+  initialFocusId: object;
   onPlayRoute: () => void;
   onReturn: () => void;
 }) {
@@ -14,7 +15,7 @@ export function DetailScreen(props: {
       <label translation={[320, 188]} text={props.item.subtitle} color="0xB7BDCCFF" width={950} height={42} />
       <label translation={[320, 250]} text={props.item.overview} color="0xD5D8E2FF" width={950} height={150} />
       <group translation={[320, 440]}>
-        <FocusActionButton label="Abrir pantalla de reproducción (prueba)" onSelect={props.onPlayRoute} width={560} />
+        <FocusActionButton label="Abrir pantalla de reproducción (prueba)" focusId={props.initialFocusId} onSelect={props.onPlayRoute} width={560} />
       </group>
       <group translation={[320, 526]}>
         <FocusActionButton label="Volver al catálogo" onSelect={props.onReturn} width={460} />
