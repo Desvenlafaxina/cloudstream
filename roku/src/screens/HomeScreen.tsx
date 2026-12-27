@@ -1,4 +1,5 @@
 import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@roku-sdk/flex-grid";
+import { FocusBoundary } from "@roku-sdk/navigation";
 import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight";
 import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
@@ -15,6 +16,8 @@ export interface HomeScreenProps {
 }
 
 let cachedCatalogRows: DemoTitle[][] | null = null;
+const categoryFocusRegionId = {};
+const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}];
 let cachedProviderKey: string | null = null;
 
 function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
@@ -157,13 +160,25 @@ export function HomeScreen(props: HomeScreenProps) {
       )}
 
       <label translation={[0, 408]} text="EXPLORAR CATÁLOGOS" color="0xF4F7FCFF" width={700} height={30} font="font:MediumBoldSystemFont" />
-      <group translation={[0, 444]}>
-        {categories.map((category, index) => (
-          <group translation={[index * 194, 0]}>
-            <FocusActionButton label={category.label} width={182} onSelect={() => applyCategory(category.value)} />
-          </group>
-        ))}
-      </group>
+      <FocusBoundary
+        focusId={categoryFocusRegionId}
+        navigation="horizontal"
+        initialFocus={categoryFocusIds[0]}
+        rememberLastFocus={true}
+      >
+        <group translation={[0, 444]}>
+          {categories.map((category, index) => (
+            <group translation={[index * 194, 0]}>
+              <FocusActionButton
+                label={category.label}
+                width={182}
+                focusId={categoryFocusIds[index]}
+                onSelect={() => applyCategory(category.value)}
+              />
+            </group>
+          ))}
+        </group>
+      </FocusBoundary>
       {grid.element}
     </group>
   );
