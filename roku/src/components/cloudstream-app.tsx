@@ -379,7 +379,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                     <group translation={[itemIndex*250,58]}>
                       <rectangle color="0x25252EFF" width={170} height={210}/>
                       <poster width={170} height={210} loadDisplayMode="scaleToFit" uri={item.posterUrl??""}/>
-                      <label color="0xFFFFFFFF" translation={[0,216]} text={item.title.length>25?item.title.slice(0,22)+"...":item.title} width={190} height={48}/>
+                      <label color="0xFFFFFFFF" translation={[0,210]} text={item.title.length>25?item.title.slice(0,22)+"...":item.title} width={190} height={48}/>
                       <Focusable
                         nextFocusUp={homeCardUpTarget(rowIndex,itemIndex)}
                         nextFocusDown={homeCardDownTarget(rowIndex,itemIndex)}
@@ -391,17 +391,17 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                   ))}
                 </group>
               ))}
-              <group translation={[0,800]}>
+              <group translation={[0,810]}>
                 <Focusable nextFocusRight="home-next-row" nextFocusUp={homeLastCardTarget()}><button id="home-prev-row" text="Filas anteriores" onButtonSelected={()=>{setHomeRowPage(Math.max(0,homeRowPage()-1));setHomeColumnPage(0);}}/></Focusable>
-                <Focusable nextFocusLeft="home-prev-row" nextFocusUp={homeLastCardTarget()}><button id="home-next-row" text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
-                <Focusable nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button id="home-prev-col" translation={[440,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
-                <Focusable nextFocusLeft="home-prev-col" nextFocusUp={homeLastCardTarget()}><button id="home-next-col" translation={[440,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
+                <Focusable nextFocusLeft="home-prev-row" nextFocusUp={homeLastCardTarget()}><button id="home-next-row" translation={[260,0]} text="Filas siguientes" onButtonSelected={()=>{setHomeRowPage(Math.min(homeRowPageCount()-1,homeRowPage()+1));setHomeColumnPage(0);}}/></Focusable>
+                <Focusable nextFocusRight="home-next-col" nextFocusUp={homeLastCardTarget()}><button id="home-prev-col" translation={[520,0]} text="Títulos anteriores" onButtonSelected={()=>setHomeColumnPage(Math.max(0,homeColumnPage()-1))}/></Focusable>
+                <Focusable nextFocusLeft="home-prev-col" nextFocusUp={homeLastCardTarget()}><button id="home-next-col" translation={[780,0]} text="Más títulos" onButtonSelected={()=>setHomeColumnPage(Math.min(homeColumnPageCount()-1,homeColumnPage()+1))}/></Focusable>
               </group>
-              <label color="0x85858FFF" translation={[0,865]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
+              <label color="0x85858FFF" translation={[0,860]} text={`Página de filas ${homeRowPage()+1}/${homeRowPageCount()} · Títulos ${homeColumnPage()+1}/${homeColumnPageCount()}`} width={1200} height={36}/>
               {!busy()&&visibleRows().length===0?<label color="0xBDBDC7FF" translation={[0,160]} text="No hay títulos para esta categoría." width={1500} height={70}/>:null}
             </group>
           )}
-          <label color="0x85858FFF" translation={[90,1010]} text={`Estado del reproductor: ${playbackState()}`} width={1000} height={36}/>
+
           </FocusableGroup>
         </group>
       )}
