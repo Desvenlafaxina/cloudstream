@@ -1,4 +1,5 @@
 import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@roku-sdk/flex-grid";
+import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { demoCatalog } from "../domain/demo-catalog";
 import { PosterCard } from "../components/PosterCard";
@@ -34,6 +35,7 @@ export function HomeScreen(props: HomeScreenProps) {
       vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
     },
     getCellComponent: () => PosterCard,
+    plugins: [createFocusHighlightPlugin({ visible: () => true, renderNode: false })],
     onItemSelected: (row, column, item) => {
       if (!item) return false;
       props.onOpen(item, row, column);
