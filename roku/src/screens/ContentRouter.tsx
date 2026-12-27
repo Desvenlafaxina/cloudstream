@@ -25,6 +25,7 @@ export function ContentRouter(props: {
   onBack: () => void;
   onPlayer: () => void;
 }) {
+  const routedItem = "item" in props.route ? props.route.item : undefined;
   return (
     <group translation={[390, 92]}>
       <FocusBoundary focusId={props.regionId} initialFocus={props.route.name === "Inicio" ? props.gridFocusId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
