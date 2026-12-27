@@ -73,6 +73,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
     const limit = Number.isFinite(reportedDuration) && reportedDuration > 0 ? reportedDuration : MAX_VOD_SECONDS;
     const target = Math.max(0, Math.min(Math.max(0, limit - 1), positionSeconds() + delta));
     try {
+      props.onDiagnostic?.("SOLICITUD DE SEEK · actual=" + positionSeconds().toFixed(2) + " s · destino=" + target.toFixed(2) + " s · duración=" + reportedDuration.toFixed(2) + " s");
       videoRef.seekTo(target);
       setPositionSeconds(target);
     } catch (error) {
@@ -109,12 +110,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
       case "left":
       case "rewind":
         setControlsVisible(true);
-        seekBy(key === "rewind" ? -30 : -10);
+        seekBy(key === "rewind" ? -15 : -5);
         break;
       case "right":
       case "fastforward":
         setControlsVisible(true);
-        seekBy(key === "fastforward" ? 30 : 10);
+        seekBy(key === "fastforward" ? 15 : 5);
         break;
       case "down":
         setControlsVisible(true);
@@ -196,7 +197,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
           width={1920}
           height={1080}
           enableUI={false}
-          enableTrickPlay={false}
+          enableTrickPlay={true}
+          seekMode="accurate"
           subtitleTrack={selectedSubtitleTrack()}
           enableDecoderStats={true}
           notificationInterval={1}
@@ -309,7 +311,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
           <group translation={[0, 890]}>
             <rectangle width={1920} height={190} color="0x07131BE8" />
             <label translation={[70, 22]} text={props.title + "  ·  " + currentState().toUpperCase() + "  ·  " + formatClock(positionSeconds()) + " / " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={1700} height={42} />
-            <label translation={[70, 62]} text="PLAY: pausa   ◀ / ▶: ±10 s   REWIND / FF: ±30 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar" color="0xD5E8EFFF" width={1780} height={32} />
+            <label translation={[70, 62]} text="PLAY: pausa   ◀ / ▶: ±5 s   REWIND / FF: ±15 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar" color="0xD5E8EFFF" width={1780} height={32} />
             <label translation={[70, 100]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
             <label translation={[70, 136]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
             <rectangle translation={[70, 174]} width={1780} height={5} color="0x40505AFF" effect={<effect borderRadius={2} />} />
