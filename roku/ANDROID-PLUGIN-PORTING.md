@@ -52,3 +52,14 @@ El API debe responder con el contrato Roku descrito en `src/services/http-json-p
 - Detección/validación de `portableAdapter` y generación de configuración: implementada.
 - Ejecución de proveedores con ese contrato y persistencia de configuraciones importadas: siguiente etapa.
 - Traducción automática de Kotlin/DEX arbitrario: no soportada; requiere reescritura/port específico.
+
+
+## Análisis estático de un archivo .cs3
+
+Desde Extensiones se puede elegir **Analizar archivo .cs3 Android** y pegar una URL HTTPS directa al paquete. El inspector:
+- valida que sea un ZIP y localiza DEX/JAR/clases;
+- busca referencias a APIs Android, WebView, cookies, clientes HTTP, Jsoup, JSON y corrutinas;
+- estima complejidad y recomienda una estrategia de portabilidad;
+- limita el archivo comprimido a 12 MB y el contenido expandido a 48 MB.
+
+Este análisis no ejecuta el plugin ni convierte automáticamente su DEX. Su propósito es reemplazar las conjeturas por un inventario técnico que permita generar el adaptador Roku apropiado. Las dependencias Android se sustituyen por implementaciones Roku; la lógica específica del proveedor debe portarse y validarse por separado.
