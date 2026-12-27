@@ -9,6 +9,7 @@ import type { DemoTitle } from "../domain/demo-catalog";
 const menuRegionId = {};
 const contentRegionId = {};
 const gridFocusId = {};
+const screenFocusId = {};
 const menuItemIds = [{}, {}, {}, {}, {}];
 
 const CloudStreamAppDescriptor = {
@@ -78,6 +79,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       <ContentRouter
         regionId={contentRegionId}
         gridFocusId={gridFocusId}
+        screenFocusId={screenFocusId}
         route={currentRoute()}
         restoreRow={restoreRow()}
         restoreColumn={restoreColumn()}
