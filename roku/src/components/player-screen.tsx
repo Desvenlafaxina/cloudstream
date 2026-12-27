@@ -17,7 +17,7 @@ export interface PlayerScreenProps {
 function languageCode(language?: string): string {
   const normalized = language?.toLowerCase();
   const codes: Record<string, string> = {
-    es: "spa", spa: "spa", en: "eng", eng: "eng", pt: "por", por: "por,
+    es: "spa", spa: "spa", en: "eng", eng: "eng", pt: "por", por: "por",
     fr: "fra", fre: "fra", de: "deu", ger: "deu", it: "ita", ita: "ita",
     ja: "jpn", jpn: "jpn", ko: "kor", kor: "kor", zh: "zho", chi: "zho",
   };
