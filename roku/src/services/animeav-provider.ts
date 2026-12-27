@@ -288,6 +288,33 @@ export class AnimeAVProvider implements CloudStreamProvider {
         if (!host.includes("player.zilla") && server.toLowerCase() !== "hls") continue;
         const playlistUrl = rawUrl.replace("/play/", "/m3u8/");
         if (!/^https:\/\//i.test(playlistUrl)) continue;
+        // Do not label an embed/player page as a playable HLS source.
+        // Confirm that the transformed endpoint actually returns an M3U8 playlist.
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8500);
+        let isPlaylist = false;
+        try {
+          const response = await fetch(playlistUrl, {
+            headers: {
+              Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
+              "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
+              Referer: target,
+            },
+            signal: controller.signal,
+          });
+          if (response.ok) {
+            const body = (await response.text()).trimStart();
+            isPlaylist = body.startsWith("#EXTM3U");
+          }
+        } catch (error) {
+          console.warn("AnimeAV HLS playlist preflight failed", error);
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!isPlaylist) {
+          console.warn("AnimeAV HLS endpoint did not return an M3U8 playlist", playlistUrl);
+          continue;
+        }
         sources.push({
           id: "animeav-sub-hls",
           label: "AnimeAV · SUB · HLS",
