@@ -51,6 +51,13 @@ await assert.rejects(read("../src/components/player-screen (4).tsx"), "Experimen
 assert.match(nativePlayer, /httpHeaders=\{httpHeaders\}/);
 assert.ok(animeav.includes('"User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)"'));
 assert.match(animeav, /item.includes\("embeds:"\)/);
+
+assert.match(animeav, /function unpackPublicPacker/);
+assert.match(animeav, /function extractPublicMp4UploadUrl/);
+assert.match(animeav, /requestEmbedHtml\(canonicalEmbed, target\)/);
+assert.match(animeav, /animeav-.*mp4upload-/);
+assert.match(animeav, /Public MP4 embed resolution failed/);
+
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
 assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-mpegURL,\*\/\*"/);
 assert.match(nativePlayer, /onDownloadedSegment=/);
