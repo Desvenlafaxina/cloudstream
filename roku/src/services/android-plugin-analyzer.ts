@@ -145,7 +145,6 @@ function extractDexMethods(bytes: Uint8Array): string[] {
     const name = strings[nameIndex] ?? "";
     if (!name) continue;
     if (/search|getMainPage|mainPage|load|loadLinks|loadEpisodes|loadLinks|extract|resolve|subtitle/i.test(name)) {
-      const normalizedOwner = owner.startsWith("L") && owner.endsWith(";")
       const normalizedOwner = owner.startsWith("L") && owner.endsWith(";") ? owner.slice(1, -1).split("/").join(".") : owner;
       found.add((normalizedOwner ? normalizedOwner + "." : "") + name);
     }
