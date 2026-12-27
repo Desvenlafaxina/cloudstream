@@ -162,6 +162,7 @@ interface DexProviderClass {
   methods: string[];
   calls: string[];
   literals: string[];
+  analyzedMethodBodies: number;
 }
 interface DexCodeSignals { calls: string[]; literals: string[]; analyzed: number; }
 function inspectDexCode(bytes: Uint8Array, codeOffset: number, methodNames: Array<{ owner: string; name: string }>, strings: string[]): DexCodeSignals {
@@ -244,6 +245,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
     }
     const methods: string[] = [];
     const calls = new Set<string>(), literals = new Set<string>();
+    let analyzedMethodBodies = 0;
     if (dataOffset > 0 && dataOffset < fileSize) {
       let cursor = dataOffset;
       const staticFields = readUleb128(bytes, cursor); cursor = staticFields.next;
@@ -266,6 +268,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
           const method = methodNames[methodIndex];
           if (method && method.name) methods.push(method.name);
           if (code.value) {
+            analyzedMethodBodies++;
             const signals = inspectDexCode(bytes, code.value, methodNames, strings);
             signals.calls.forEach(value => calls.add(value));
             signals.literals.forEach(value => literals.add(value));
@@ -285,6 +288,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       methods: [...new Set(methods)].filter(name => /search|load|mainPage|episode|link|subtitle/i.test(name)).slice(0, 24),
       calls: [...calls].slice(0, 80),
       literals: [...literals].slice(0, 80),
+      analyzedMethodBodies,
     });
     if (output.length >= 60) break;
   }
@@ -354,7 +358,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
   const detectedCalls = [...new Set(providerClasses.flatMap(item => item.calls))].slice(0, 100);
   const stringLiterals = [...new Set(providerClasses.flatMap(item => item.literals))].slice(0, 100);
-  const analyzedMethodBodies = providerClasses.reduce((sum, item) => sum + item.calls.length + item.literals.length, 0);
+  const analyzedMethodBodies = providerClasses.reduce((sum, item) => sum + item.analyzedMethodBodies, 0);
   // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
   const text = [...textParts, ...dexStrings].join("\n");
   const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
