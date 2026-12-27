@@ -1,6 +1,5 @@
-import { createSignal, onMount } from "@roku-sdk/solid";
+import { Show, createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
-import { FocusActionButton } from "../components/FocusActionButton";
 import { PlayerScreen as NativePlayerScreen } from "../components/player-screen";
 import { AppRepository, RokuRegistryStorage } from "../services/storage";
 
@@ -12,10 +11,11 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   const [progressReady, setProgressReady] = createSignal(false);
   let lastPositionSeconds = 0;
   const saveProgress = () => {
-    if (lastPositionSeconds < 5) return;
+    const position = Math.max(lastPositionSeconds, resumePosition());
+    if (position < 5) return;
     void repository.saveProgress({
       mediaId: props.item.id,
-      positionSeconds: lastPositionSeconds,
+      positionSeconds: position,
       updatedAt: Date.now(),
     }).catch(error => console.warn("Could not save playback progress", error));
   };
@@ -29,27 +29,30 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     });
   });
 
-  if (!source) {
-    return (
-      <group>
-        <label text="Fuente no disponible" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-        <label translation={[0, 92]} text="Este contenido no tiene un enlace de reproducción autorizado." color="0xD0D0D8FF" width={1300} height={80} />
-        <group translation={[0, 220]}>
-          <FocusActionButton label="Volver a la ficha" focusId={props.initialFocusId} onSelect={props.onReturn} />
-        </group>
-      </group>
-    );
-  }
-  if (!progressReady()) {
-    return <label text="Preparando reproducción..." color="0xFFFFFFFF" width={1000} height={80} />;
-  }
   return (
-    <NativePlayerScreen
-      source={source}
-      title={props.item.title}
-      initialPosition={resumePosition()}
-      onPosition={(seconds: number) => { lastPositionSeconds = seconds; saveProgress(); }}
-      onExit={() => { saveProgress(); props.onReturn(); }}
-    />
+    <Show
+      when={progressReady()}
+      fallback={
+        <group>
+          <rectangle width={1920} height={1080} color="0x101014FF" />
+          <label translation={[120, 120]} text="Preparando reproducción..." color="0xFFFFFFFF" width={1200} height={80} />
+        </group>
+      }
+    >
+      {source ? (
+        <NativePlayerScreen
+          source={source}
+          title={props.item.title}
+          initialPosition={resumePosition()}
+          onPosition={(seconds: number) => { lastPositionSeconds = seconds; }}
+          onExit={() => { saveProgress(); props.onReturn(); }}
+        />
+      ) : (
+        <group>
+          <rectangle width={1920} height={1080} color="0x101014FF" />
+          <label translation={[120, 120]} text="Fuente no disponible" color="0xFFFFFFFF" width={1200} height={80} />
+        </group>
+      )}
+    </Show>
   );
 }
