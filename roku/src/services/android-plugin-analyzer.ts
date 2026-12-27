@@ -15,6 +15,9 @@ export interface AndroidPluginAnalysis {
   androidApis: string[];
   detectedMethods: string[];
   providerClasses: DexProviderClass[];
+  detectedCalls: string[];
+  stringLiterals: string[];
+  analyzedMethodBodies: number;
   complexity: "low" | "medium" | "high";
   recommendation: string;
 }
@@ -157,6 +160,40 @@ interface DexProviderClass {
   superclass: string;
   interfaces: string[];
   methods: string[];
+}
+interface DexCodeSignals { calls: string[]; literals: string[]; analyzed: number; }
+function inspectDexCode(bytes: Uint8Array, codeOffset: number, methodNames: Array<{ owner: string; name: string }>, strings: string[]): DexCodeSignals {
+  if (!codeOffset) return { calls: [], literals: [], analyzed: 0 };
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fileSize = view.getUint32(32, true);
+  if (codeOffset + 16 > fileSize) throw new Error("code_item DEX fuera de rango.");
+  const count = view.getUint32(codeOffset + 12, true);
+  const start = codeOffset + 16;
+  if (count > 2000000 || start + count * 2 > fileSize) throw new Error("Instrucciones DEX fuera de rango.");
+  const calls = new Set<string>(), literals = new Set<string>();
+  let pc = 0;
+  const widthAt = (op: number): number => {
+    if (op === 0x02 || op === 0x05 || op === 0x08 || op === 0x13 || op === 0x15 || op === 0x16 || op === 0x19 || op === 0x1a || op === 0x1c || op === 0x1f || op === 0x20 || op === 0x22 || op === 0x23 || (op >= 0x32 && op <= 0x3d) || (op >= 0x44 && op <= 0x6d) || (op >= 0xd0 && op <= 0xe2) || op === 0xfe || op === 0xff) return 2;
+    if (op === 0x03 || op === 0x06 || op === 0x09 || op === 0x14 || op === 0x17 || op === 0x18 || op === 0x1b || op === 0x24 || op === 0x25 || op === 0x26 || op === 0x2b || op === 0x2c || (op >= 0x6e && op <= 0x72) || (op >= 0x74 && op <= 0x78) || op === 0xfc || op === 0xfd) return 3;
+    if (op === 0xfa || op === 0xfb) return 4;
+    if (op === 0x00 || (op >= 0x01 && op <= 0x01) || (op >= 0x04 && op <= 0x04) || (op >= 0x07 && op <= 0x07) || (op >= 0x0a && op <= 0x12) || (op >= 0x1d && op <= 0x1e) || op === 0x21 || op === 0x27 || (op >= 0x28 && op <= 0x2a) || (op >= 0x2d && op <= 0x31) || (op >= 0x3e && op <= 0x43) || (op >= 0x7b && op <= 0x8f) || (op >= 0x90 && op <= 0xaf) || (op >= 0xb0 && op <= 0xcf)) return 1;
+    return 1;
+  };
+  while (pc < count) {
+    const unit = view.getUint16(start + pc * 2, true);
+    if (unit === 0x0100) { const size = view.getUint16(start + (pc + 1) * 2, true); pc += 4 + size * 2; continue; }
+    if (unit === 0x0200) { const size = view.getUint16(start + (pc + 1) * 2, true); pc += 2 + size * 4; continue; }
+    if (unit === 0x0300) { const elementWidth = view.getUint16(start + (pc + 1) * 2, true); const low = view.getUint16(start + (pc + 2) * 2, true); const high = view.getUint16(start + (pc + 3) * 2, true); const bytesCount = (high * 0x10000 + low) * elementWidth; pc += 4 + Math.ceil(bytesCount / 2); continue; }
+    const op = unit & 0xff;
+    if (op === 0x1a && pc + 1 < count) { const index = view.getUint16(start + (pc + 1) * 2, true); const value = strings[index]; if (value && value.length <= 512) literals.add(value); }
+    if (op === 0x1b && pc + 2 < count) { const index = view.getUint32(start + (pc + 1) * 2, true); const value = strings[index]; if (value && value.length <= 512) literals.add(value); }
+    if (((op >= 0x6e && op <= 0x72) || (op >= 0x74 && op <= 0x78) || op === 0xfa || op === 0xfb) && pc + 1 < count) {
+      const index = view.getUint16(start + (pc + 1) * 2, true); const target = methodNames[index];
+      if (target) calls.add((target.owner.startsWith("L") && target.owner.endsWith(";") ? target.owner.slice(1, -1).split("/").join(".") : target.owner) + "." + target.name);
+    }
+    const width = widthAt(op); if (width < 1 || pc + width > count) break; pc += width;
+  }
+  return { calls: [...calls].slice(0, 100), literals: [...literals].slice(0, 100), analyzed: 1 };
 }
 function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
   if (bytes.length < 0x70 || bytes[0] !== 0x64 || bytes[1] !== 0x65 || bytes[2] !== 0x78 || bytes[3] !== 0x0a) return [];
