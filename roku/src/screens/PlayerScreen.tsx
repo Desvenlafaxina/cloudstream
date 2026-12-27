@@ -1,3 +1,4 @@
+import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { FocusActionButton } from "../components/FocusActionButton";
 import { PlayerScreen as NativePlayerScreen } from "../components/player-screen";
@@ -7,6 +8,8 @@ const repository = new AppRepository(new RokuRegistryStorage());
 
 export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; initialFocusId: object }) {
   const source = props.item.playbackSources?.[0];
+  const [resumePosition, setResumePosition] = createSignal(0);
+  const [progressReady, setProgressReady] = createSignal(false);
   let lastPositionSeconds = 0;
   const saveProgress = () => {
     if (lastPositionSeconds < 5) return;
@@ -15,6 +18,16 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       positionSeconds: lastPositionSeconds,
     }).catch(error => console.warn("Could not save playback progress", error));
   };
+  onMount(() => {
+    void repository.getProgress(props.item.id).then(progress => {
+      setResumePosition(progress?.positionSeconds ?? 0);
+      setProgressReady(true);
+    }).catch(error => {
+      console.warn("Could not load playback progress", error);
+      setProgressReady(true);
+    });
+  });
+
   if (!source) {
     return (
       <group>
@@ -26,10 +39,14 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       </group>
     );
   }
+  if (!progressReady()) {
+    return <label text="Preparando reproducción..." color="0xFFFFFFFF" width={1000} height={80} />;
+  }
   return (
     <NativePlayerScreen
       source={source}
       title={props.item.title}
+      initialPosition={resumePosition()}
       onPosition={(seconds: number) => { lastPositionSeconds = seconds; saveProgress(); }}
       onExit={() => { saveProgress(); props.onReturn(); }}
     />
