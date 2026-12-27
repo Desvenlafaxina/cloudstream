@@ -14,7 +14,7 @@ export interface HomeScreenProps {
   onOpen: (item: DemoTitle, row: number, column: number) => void;
 }
 
-const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
+const accents = ["0x50345FFF", "0x75405AFF", "0x36584FFF", "0x75502FFF", "0x443B70FF"];
 let cachedCatalogRows: DemoTitle[][] | null = null;
 let cachedProviderKey: string | null = null;
 
@@ -28,7 +28,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   };
 }
 
-// Build 188: expanded catalogue layout and category navigation.
+// Build 192: stronger StreamBox identity and a clipped, warm-accented catalogue.
 export function HomeScreen(props: HomeScreenProps) {
   const [status, setStatus] = createSignal("Conectando con los catálogos...");
   const [count, setCount] = createSignal(0);
@@ -94,21 +94,24 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="STREAMBOX" color="0xFFFFFFFF" width={1300} height={54} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 52]} text={count() ? `${count()} títulos en tus catálogos` : status()} color="0xAEB5C8FF" width={1300} height={34} />
+      <rectangle width={48} height={48} color="0x8050D8FF" effect={<effect borderRadius={15} />} />
+      <label translation={[9, 7]} text="S" color="0xFFFFFFFF" width={30} height={34} font="font:LargeBoldSystemFont" />
+      <label translation={[60, 0]} text="STREAMBOX" color="0xFFFFFFFF" width={1300} height={48} font="font:LargeBoldSystemFont" />
+      <label translation={[60, 48]} text={count() ? `${count()} títulos en tus catálogos` : status()} color="0xBCA9CEFF" width={1300} height={34} />
       <group translation={[0, 54]}>
-        <rectangle width={1370} height={30} color="0x171B28FF" />
-        <label translation={[18, 3]} text="PELÍCULAS  ·  SERIES  ·  ANIME  ·  CORTOMETRAJES" color="0xD7D9E4FF" width={900} height={26} />
-        <label translation={[1030, 3]} text="CATÁLOGOS" color="0xB8A7FFFF" width={280} height={26} />
+        <rectangle width={1370} height={30} color="0x261B31FF" effect={<effect borderRadius={8} />} />
+        <rectangle width={5} height={30} color="0xFF927AFF" effect={<effect borderRadius={2} />} />
+        <label translation={[18, 3]} text="PELÍCULAS  ·  SERIES  ·  ANIME  ·  CORTOMETRAJES" color="0xE8DFEEFF" width={900} height={26} />
+        <label translation={[1030, 3]} text="CATÁLOGOS" color="0xC9A8FFFF" width={280} height={26} />
       </group>
       {featured() ? (
         <group translation={[0, 96]}>
           <poster uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1370} height={300} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1370} height={300} color="0x080B14E8" effect={<effect borderRadius={22} />} />
-          <rectangle translation={[0, 270]} width={1370} height={30} color="0x10131DFF" />
-          <label translation={[42, 38]} text="DESTACADO" color="0xC5B9FFFF" width={600} height={32} />
+          <rectangle width={1370} height={300} color="0x130D1AE8" effect={<effect borderRadius={22} />} />
+          <rectangle translation={[0, 270]} width={1370} height={30} color="0x21152DFF" />
+          <label translation={[42, 38]} text="DESTACADO" color="0xFFAB91FF" width={600} height={32} />
           <label translation={[42, 78]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 150]} text={featured()!.overview ?? featured()!.subtitle} color="0xE1E4ECFF" width={900} height={72} />
+          <label translation={[42, 150]} text={featured()!.overview ?? featured()!.subtitle} color="0xF0EAF4FF" width={900} height={72} />
           <group translation={[42, 224]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={300} />
           </group>
@@ -116,12 +119,13 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       ) : null}
       <group translation={[0, 410]}>
-        <rectangle width={1370} height={54} color="0x191D2AFF" effect={<effect borderRadius={14} />} />
+        <rectangle width={1370} height={54} color="0x261B31FF" effect={<effect borderRadius={14} />} />
+        <rectangle width={5} height={54} color="0x8050D8FF" effect={<effect borderRadius={2} />} />
         <label translation={[22, 12]} text="EXPLORA POR CATEGORÍA" color="0xFFFFFFFF" width={420} height={34} font="font:MediumBoldSystemFont" />
-        <label translation={[760, 12]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xAEB5C8FF" width={590} height={34} />
+        <label translation={[760, 12]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xC2B3D0FF" width={590} height={34} />
       </group>
       {grid.element}
-      <label translation={[0, 960]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0x7F8799FF" width={1300} height={28} />
+      <label translation={[0, 960]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0xA78CBFFF" width={1300} height={28} />
     </group>
   );
 }

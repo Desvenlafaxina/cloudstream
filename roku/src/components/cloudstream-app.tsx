@@ -91,8 +91,6 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         }
 
         // Always query title-based providers as well as the card's direct provider.
-        // This deliberately exposes independent legal alternatives instead of
-        // stopping after the first provider returns one playable stream.
         const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
         const providerResults = await Promise.allSettled(
           titleProviders.map(async candidate => ({
@@ -129,8 +127,6 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               : "Los proveedores consultados no encontraron fuentes para este título.";
         updateDetailItem(item.id, current => ({
           ...current,
-          // Preserve raw results for diagnostics; DetailScreen only offers
-          // sources that pass Roku URL and stream-format validation.
           playbackSources: uniqueSources,
           playbackStatus: playableSources.length ? "ready" : "unavailable",
           playbackError: diagnostic,
@@ -179,8 +175,8 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         <PlayerScreen item={(currentRoute() as Extract<Route, { name: "player" }>).item} onReturn={goBack} initialFocusId={screenFocusId} />
       ) : (
         <>
-          <rectangle color="0x10131DFF" width={1920} height={1080} />
-          <rectangle translation={[360, 0]} width={2} height={1080} color="0x2B3040FF" />
+          <rectangle color="0x100D18FF" width={1920} height={1080} />
+          <rectangle translation={[360, 0]} width={2} height={1080} color="0x493255FF" />
           <SideMenu regionId={menuRegionId} itemIds={menuItemIds} active={activeSection()} onSelect={selectSection} />
           <ContentRouter
             regionId={contentRegionId}

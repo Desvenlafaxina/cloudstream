@@ -24,15 +24,19 @@ function languageCode(language?: string): string {
   return normalized ? codes[normalized] ?? normalized : "und";
 }
 
-/** Native Roku Video node. Focus and start playback only after the node is mounted. */
+/**
+ * The screen is mounted only after the user chooses a source. Set the Video
+ * control declaratively alongside its ContentNode so Roku receives content
+ * before the PLAY command (the sequence in the official RSG 2.0 example).
+ */
 export function PlayerScreen(props: PlayerScreenProps) {
   const errors = validatePlaybackSource(props.source);
   if (errors.length > 0) {
     return (
       <group>
-        <rectangle width={1920} height={1080} color="0x101014FF" />
+        <rectangle width={1920} height={1080} color="0x100D18FF" />
         <label color="0xFFFFFFFF" text="No se puede reproducir esta fuente" translation={[120, 120]} width={1500} height={70} />
-        <label color="0xD0D0D8FF" text={errors.join(" ")} translation={[120, 220]} width={1600} height={120} />
+        <label color="0xD8D0E4FF" text={errors.join(" ")} translation={[120, 220]} width={1600} height={120} />
       </group>
     );
   }
@@ -60,20 +64,23 @@ export function PlayerScreen(props: PlayerScreenProps) {
   };
 
   onMount(() => {
-    // RSG creates and attaches the native node after the JSX transaction.
-    // Explicit focus + play here avoids issuing PLAY before content is attached.
     if (!videoRef) {
       props.onError?.("Roku no creó la referencia del reproductor de vídeo.");
       return;
     }
+    // focus() is optional in the SDK ref type on some runtime builds.
     try {
-      videoRef.focus();
-      videoRef.play();
-      console.log("StreamBox player started", { title: props.title, format: streamformat, url: props.source.url });
+      videoRef.focus?.();
+      console.log("StreamBox Video mounted", {
+        title: props.title,
+        format: streamformat,
+        url: props.source.url,
+        playControl: "play",
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error("StreamBox could not start native Video node", message);
-      props.onError?.("No se pudo iniciar el reproductor nativo: " + message);
+      console.error("StreamBox could not focus native Video node", message);
+      props.onError?.("No se pudo enfocar el reproductor nativo: " + message);
     }
   });
 
@@ -95,6 +102,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         focusable={true}
         width={1920}
         height={1080}
+        control="play"
         enableUI={true}
         enableTrickPlay={true}
         enableDecoderStats={true}

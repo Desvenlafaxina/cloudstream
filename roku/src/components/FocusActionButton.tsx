@@ -1,5 +1,4 @@
-import { useFocusable } from "@roku-sdk/navigation";
-import { onPress } from "@roku-sdk/navigation";
+import { useFocusable, onPress } from "@roku-sdk/navigation";
 
 export interface FocusActionButtonProps {
   label: string;
@@ -19,14 +18,14 @@ export function FocusActionButton(props: FocusActionButtonProps) {
       <rectangle
         width={props.width ?? 460}
         height={68}
-        color={isFocused() ? "0x51429AFF" : "0x202737FF"}
+        color={isFocused() ? "0x8050D8FF" : "0x30203DFF"}
         effect={<effect borderRadius={16} />}
       />
       <rectangle
         translation={[0, 62]}
         width={props.width ?? 460}
         height={6}
-        color={isFocused() ? "0xC3B5FFFF" : "0x00000000"}
+        color={isFocused() ? "0xFF927AFF" : "0x00000000"}
         effect={<effect borderRadius={3} />}
       />
       <label
