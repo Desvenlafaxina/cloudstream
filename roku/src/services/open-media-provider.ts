@@ -3,19 +3,24 @@ import type { MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
 
 const entries: Array<MediaCard & { source: PlaybackSource }> = [
   {
+    id: "prueba-bbb-10s", title: "Prueba de vídeo", year: 2008, type: "movie",
+    providerId: "open-media", overview: "Clip de prueba H.264 MP4 de diez segundos para verificar la reproducción nativa de Roku.",
+    source: { id: "bbb-test-10s", label: "Prueba · H.264 MP4 · 720p", url: "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4", mimeType: "video/mp4" },
+  },
+  {
     id: "blender-big-buck-bunny", title: "Big Buck Bunny", year: 2008, type: "movie",
     providerId: "open-media", overview: "Cortometraje abierto de Blender Foundation. Licencia Creative Commons BY 3.0.",
-    source: { id: "bbb-720", label: "720p MP4 · Blender Foundation", url: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", mimeType: "video/mp4" },
+    source: { id: "bbb-720", label: "720p MP4 · Internet Archive", url: "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4", mimeType: "video/mp4" },
   },
   {
     id: "blender-sintel", title: "Sintel", year: 2010, type: "movie",
-    providerId: "open-media", overview: "Película abierta de Blender Foundation. Licencia Creative Commons BY 3.0.",
-    source: { id: "sintel-720", label: "720p MP4 · Blender Foundation", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", mimeType: "video/mp4" },
+    providerId: "open-media", overview: "Película abierta de Blender Foundation. Archivo MKV; la compatibilidad depende de los códecs de sus pistas.",
+    source: { id: "sintel-1080-mkv", label: "1080p MKV · Blender Foundation", url: "https://download.blender.org/durian/movies/Sintel.2010.1080p.mkv", mimeType: "video/x-matroska" },
   },
   {
     id: "blender-tears-of-steel", title: "Tears of Steel", year: 2012, type: "movie",
-    providerId: "open-media", overview: "Película abierta de Blender Foundation. Licencia Creative Commons BY 3.0.",
-    source: { id: "tos-720", label: "720p MP4 · Blender Foundation", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", mimeType: "video/mp4" },
+    providerId: "open-media", overview: "Película abierta de Blender Foundation. Archivo MOV; Roku lo trata mediante el formato MP4.",
+    source: { id: "tos-720", label: "720p MOV · Blender Foundation", url: "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov", mimeType: "video/mp4" },
   },
   {
     id: "nasa-europa-plumes", title: "Europa Plumes", year: 2020, type: "other",
@@ -39,7 +44,7 @@ const entries: Array<MediaCard & { source: PlaybackSource }> = [
 
 export class OpenMediaProvider implements CloudStreamProvider {
   readonly id = "open-media";
-  readonly name = "Blender Open Movies · NASA";
+  readonly name = "Open Media · Blender / NASA";
   async getHomeRows(): Promise<MediaRow[]> {
     return [{ id: "open-media-row", title: "Películas y vídeos gratuitos · Blender / NASA", items: entries.map(({ source: _source, ...item }) => item) }];
   }
