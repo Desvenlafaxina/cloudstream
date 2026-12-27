@@ -40,26 +40,32 @@ function attribute(tag: string, name: string): string | undefined {
  const match=new RegExp("\\b"+escaped+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))","i").exec(tag);
  return match?.[1]??match?.[2]??match?.[3];
 }
-function playerIdentity(html: string): {id:string;token:string}|undefined {
+function playerIdentity(html: string): {id:string;token:string;key?:number[]}|undefined {
  const tags=html.match(/<[a-z][^>]*>/gi)??[];
  const candidates=tags.filter(tag=>/\bdata-id\s*=|\bdata-t\s*=/i.test(tag));
  candidates.sort((a,b)=>{
   const score=(tag:string)=>/gnrd-player/i.test(tag)?4:/\bid=["']player["']/i.test(tag)?3:/<button/i.test(tag)?2:/<a/i.test(tag)?1:0;
   return score(b)-score(a);
  });
+ let id:string|undefined, token:string|undefined;
  for(const tag of candidates){
-  const id=attribute(tag,"data-id");
-  const token=attribute(tag,"data-t");
-  if(id&&token)return{id,token};
+  id=id??attribute(tag,"data-id");
+  token=token??attribute(tag,"data-t");
+  if(id&&token)break;
  }
- return undefined;
+ id=id??/_gnrdPid\s*=\s*["']?(\d+)/i.exec(html)?.[1];
+ token=token??/_gnrdTok\s*=\s*["']([^"']+)["']/i.exec(html)?.[1];
+ if(!id||!token)return undefined;
+ const keyMatch=/function\s+gnrdUnpack\s*\(\s*s\s*\)\s*\{[\s\S]{0,500}?k\s*=\s*\[([\d,\s]+)\]/i.exec(html);
+ const key=keyMatch?.[1].split(",").map(value=>Number(value.trim())).filter(Number.isFinite);
+ return {id,token,key:key?.length?key:undefined};
 }
-function xorDecodePlayer(encoded: string): {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>}|undefined {
+function xorDecodePlayer(encoded: string, suppliedKey?:number[]): {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>}|undefined {
  const bytes=decodeBase64Ascii(encoded);
  if(!bytes)return undefined;
- const key=[103,78,55,100];
+ const key=suppliedKey?.length?suppliedKey:[103,78,55,100];
  let binary="";
- for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes.charCodeAt(i)^key[i%4]);
+ for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes.charCodeAt(i)^key[i%key.length]);
  let decoded="";
  try{decoded=decodeURIComponent(Array.from(binary,char=>"%"+char.charCodeAt(0).toString(16).padStart(2,"0")).join(""));}catch{decoded=binary;}
  try{return JSON.parse(decoded) as {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>};}
@@ -145,12 +151,12 @@ export class GnulaHDProvider implements CloudStreamProvider {
    identity=identity??playerIdentity(html);
    if(!identity){const detail="La ficha no contiene data-id/data-t ni parámetros id/t del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
    const response=await fetch(playerApiUrl(identity.id,identity.token),{
-    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:BASE+"/","X-Requested-With":"XMLHttpRequest"}
+    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:target,"X-Requested-With":"gnrd"}
    });
    if(!response.ok)throw new Error("GnulaHD player API HTTP "+response.status);
    const payload=await response.json() as {p?:string};
    if(!payload.p){this.lastLookupErrors.push("La API del reproductor respondió sin el campo p.");return [...sources.values()];}
-   const player=xorDecodePlayer(payload.p);
+   const player=xorDecodePlayer(payload.p,identity.key);
    if(!player){this.lastLookupErrors.push("No se pudo decodificar el payload p del reproductor.");return [...sources.values()];}
    if(!player.langs?.length){this.lastLookupErrors.push("El reproductor no devolvió servidores por idioma.");return [...sources.values()];}
    for(const lang of player.langs){
