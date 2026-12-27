@@ -192,22 +192,35 @@ function pageUrl(mediaId: string): string | undefined {
 function parseEpisodes(html: string, url: string): MediaEpisode[] {
   const script = pageScript(html) ?? "";
   const start = script.indexOf("episodes:[");
-  if (start < 0) return [];
   const mediaId = /media:\{id:(\d+)/.exec(script)?.[1];
   const slug = url.replace(/\/+$/, "").split("/").pop() ?? "";
   const numbers = new Set<number>();
 
-  for (const match of script.slice(start).matchAll(/\{id:\d+,number:(\d+)\}/g)) {
-    const number = Number(match[1]);
-    if (Number.isInteger(number) && number > 0) numbers.add(number);
+  if (start >= 0) {
+    for (const match of script.slice(start).matchAll(/\{id:\d+,number:(\d+)\}/g)) {
+      const number = Number(match[1]);
+      if (Number.isInteger(number) && number > 0) numbers.add(number);
+    }
+  }
+
+  // Fallback to canonical episode links in the rendered HTML.
+  if (numbers.size === 0) {
+    const links = [...html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*\/media\/[^"]+)"|'([^']*\/media\/[^']+)'|([^\s>]*\/media\/[^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi)];
+    for (const match of links) {
+      const href = match[1] ?? match[2] ?? match[3] ?? "";
+      const episodeMatch = /\/media\/[^/?#]+\/(\d+)\/?$/i.exec(href);
+      if (!episodeMatch) continue;
+      const number = Number(episodeMatch[1]);
+      if (Number.isInteger(number) && number > 0) numbers.add(number);
+    }
   }
 
   return [...numbers].sort((a, b) => a - b).map(number => ({
-    id: `${MAIN}/media/${slug}/${number}`,
-    title: `Episodio ${number}`,
+    id: MAIN + "/media/" + slug + "/" + number,
+    title: "Episodio " + number,
     season: 1,
     episode: number,
-    thumbnailUrl: mediaId ? `${CDN}/screenshots/${mediaId}/${number}.jpg` : undefined,
+    thumbnailUrl: mediaId ? CDN + "/screenshots/" + mediaId + "/" + number + ".jpg" : undefined,
   }));
 }
 
