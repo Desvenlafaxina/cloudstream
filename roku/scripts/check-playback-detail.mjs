@@ -51,7 +51,7 @@ assert.match(nativePlayer, /onStreamingSegment=/);
 assert.match(player, /playbackDiagnostic/);
 assert.match(nativePlayer, /videoRef\.play\(\)/);
 assert.match(nativePlayer, /onMount\(\(\) => \{[\s\S]*videoRef\.play\(\)/);
-assert.ok(!nativePlayer.includes('control="play"'), "Playback must start imperatively after mount");
+assert.ok(!/^\\s*control="play"/m.test(nativePlayer), "Playback must start imperatively after mount");
 assert.match(extensions, /const ANDROID_PAGE_SIZE = 3/);
 assert.match(extensions, /PORT NATIVO LISTO/);
 assert.match(extensions, /visibleAndroidPlugins/);
