@@ -30,7 +30,7 @@ export function DetailScreen(props: {
           ))}
         </group>
       ) : (
-        <label translation={[320, 452]} text={props.item.playbackStatus === "loading" ? "Buscando una fuente legal compatible..." : "Sin fuente reproducible disponible para este título."} color="0xD5B98AFF" width={950} height={70} />
+        <label translation={[320, 452]} text={props.item.playbackStatus === "loading" ? "Buscando fuentes en los proveedores instalados..." : "Ningún proveedor devolvió una fuente compatible para este título."} color="0xD5B98AFF" width={950} height={70} />
       )}
       {props.item.playbackError ? (
         <label translation={[320, 520]} text={props.item.playbackError} color="0xD5B98AFF" width={950} height={54} />
