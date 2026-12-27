@@ -287,7 +287,10 @@ async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<
   }
   if (!candidate) candidate = /https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i.exec(html)?.[0];
   const url = candidate ? absoluteFrom(candidate, embedUrl) : undefined;
-  if (!url || !isDirectMedia(url)) return [];
+  if (!url || !isDirectMedia(url)) {
+    return findPublishedMediaUrls(html, embedUrl).filter(isDirectMedia)
+      .map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" } }));
+  }
   return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" } }];
 }
 async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
@@ -336,9 +339,20 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
     raw = /https?:\/\/[^\s'"<>\\]+\.m3u8[^\s'"<>\\]*/i.exec(unpacked)?.[0]
       ?? /https?:\/\/[^\s'"<>\\]+\.m3u8[^\s'"<>\\]*/i.exec(html)?.[0];
   }
-  if (!raw) return [];
+  if (!raw) {
+    // Some Vimeos embeds publish a plain <video>/<source> URL instead of a
+    // playback-grant object. Accept only direct public MP4/HLS URLs.
+    const published = findPublishedMediaUrls(html, pageUrl).filter(isDirectMedia);
+    if (published.length) {
+      return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: pageUrl } }));
+    }
+    return [];
+  }
   const url = absoluteFrom(raw.replace(/\\\//g, "/").replace(/&amp;/g, "&"), embedUrl);
-  if (!url || !isDirectMedia(url)) return [];
+  if (!url || !isDirectMedia(url)) {
+    const published = findPublishedMediaUrls(html, pageUrl).filter(isDirectMedia);
+    return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: pageUrl } }));
+  }
   const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: origin + "/" };
   if (credential) headers["X-XVS-Playback"] = credential;
   return [{ url, headers }];
