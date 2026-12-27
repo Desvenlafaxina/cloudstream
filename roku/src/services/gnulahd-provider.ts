@@ -1,6 +1,5 @@
 import type { CloudStreamProvider, MediaRow } from "../domain/provider";
 import type { CloudStreamMediaType, MediaCard, MediaEpisode, PlaybackSource } from "../domain/media";
-import { findPublishedMediaUrls } from "./published-media-urls";
 import { resolvePublicMediaEmbed } from "./lamovie-provider";
 
 const BASE = "https://ww3.gnulahd.nu";
@@ -58,8 +57,10 @@ function xorDecodePlayer(encoded: string): {langs?:Array<{label?:string;servers?
  const bytes=decodeBase64Ascii(encoded);
  if(!bytes)return undefined;
  const key=[103,78,55,100];
+ let binary="";
+ for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes.charCodeAt(i)^key[i%4]);
  let decoded="";
- for(let i=0;i<bytes.length;i++)decoded+=String.fromCharCode(bytes.charCodeAt(i)^key[i%4]);
+ try{decoded=decodeURIComponent(Array.from(binary,char=>"%"+char.charCodeAt(0).toString(16).padStart(2,"0")).join(""));}catch{decoded=binary;}
  try{return JSON.parse(decoded) as {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>};}
  catch(error){console.warn("GnulaHD player payload could not be decoded",error);return undefined;}
 }
@@ -104,7 +105,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
    const opening=a.slice(0,a.indexOf(">")+1);
    const classes=attribute(opening,"class")??"";
    const hasIdentity=!!attribute(opening,"data-id")&&!!attribute(opening,"data-t");
-   if(!/gnrd-epc/i.test(classes)&&!hasIdentity)continue;
+   if(!/gnrd-epc|epl-title|epl-num/i.test(classes+" "+a)&&!hasIdentity)continue;
    const href=attribute(opening,"href");
    if(!href)continue;
    const episodeUrl=abs(href)??target;
