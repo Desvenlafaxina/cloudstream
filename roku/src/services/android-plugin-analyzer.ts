@@ -13,7 +13,8 @@ export interface AndroidPluginAnalysis {
   packages: string[];
   capabilities: string[];
   androidApis: string[];
-  detectedMethods: string[];\n  providerClasses: DexProviderClass[];
+  detectedMethods: string[];
+  providerClasses: DexProviderClass[];
   complexity: "low" | "medium" | "high";
   recommendation: string;
 }
@@ -287,7 +288,8 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const textParts = names.filter(name => /\.(dex|class|xml|json|properties)$/i.test(name))
     .map(name => bytesToText(entries[name]));
   const dexStrings = dexFiles.flatMap(name => extractDexStrings(entries[name]));
-  const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);\n  const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
+  const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);
+  const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
   // Keep raw scans for class/XML metadata, but prefer decoded DEX identifiers and literals.
   const text = [...textParts, ...dexStrings].join("\n");
   const capabilities = patterns.filter(([, regex]) => regex.test(text)).map(([name]) => name);
