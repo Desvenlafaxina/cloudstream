@@ -75,6 +75,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
             title={props.item.title}
             posterUrl={props.item.posterUrl}
             initialPosition={resumePosition()}
+            focusId={props.initialFocusId}
             onState={(state: string) => {
               if (state === "buffering") armWatchdog();
               if (state === "playing") {
