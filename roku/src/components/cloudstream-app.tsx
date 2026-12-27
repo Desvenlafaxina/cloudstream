@@ -250,6 +250,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
                 else setMessage("Idioma de interfaz: español · Reproductor nativo Roku.");
               }}/>
             </Focusable>
+            </group>
           ))}
           {selectedMedia() ? (
             <group translation={[430,190]}>
