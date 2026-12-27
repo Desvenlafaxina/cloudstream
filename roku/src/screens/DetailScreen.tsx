@@ -1,4 +1,4 @@
-import { FocusBoundary } from "@roku-sdk/navigation";
+import { FocusBoundary, onPress, useFocusActions } from "@roku-sdk/navigation";
 import { createSignal } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { isRokuPlayableSource } from "../domain/stream-format";
@@ -7,7 +7,6 @@ import { FocusActionButton } from "../components/FocusActionButton";
 const episodeFocusRegionId = {};
 const sourceFocusRegionId = {};
 const episodeFocusIds = Array.from({ length: 6 }, () => ({}));
-const episodePagerFocusIds = [{}, {}];
 const sourceFocusIds = Array.from({ length: 5 }, () => ({}));
 
 export function DetailScreen(props: {
@@ -17,10 +16,16 @@ export function DetailScreen(props: {
   onSelectEpisode: (episodeId: string) => void;
   onReturn: () => void;
 }) {
-  const [episodePage, setEpisodePage] = createSignal(0);
+  const [episodeWindowStart, setEpisodeWindowStart] = createSignal(0);
+  const { setFocus } = useFocusActions();
   const episodeCount = props.item.episodes?.length ?? 0;
-  const episodePageCount = Math.max(1, Math.ceil(episodeCount / 6));
-  const visibleEpisodes = (props.item.episodes ?? []).slice(episodePage() * 6, episodePage() * 6 + 6);
+  const maxEpisodeWindowStart = () => Math.max(0, episodeCount - 6);
+  const visibleEpisodes = () => (props.item.episodes ?? []).slice(episodeWindowStart(), episodeWindowStart() + 6);
+  const moveEpisodeWindow = (direction: -1 | 1) => {
+    const next = Math.max(0, Math.min(maxEpisodeWindowStart(), episodeWindowStart() + direction));
+    if (next === episodeWindowStart()) return;
+    setEpisodeWindowStart(next);
+  };
   const playableSources = (props.item.playbackSources ?? [])
     .map((source, sourceIndex) => ({ source, sourceIndex }))
     .filter(({ source }) => isRokuPlayableSource(source));
@@ -53,12 +58,21 @@ export function DetailScreen(props: {
       <label translation={[48, 454]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : "Elige un episodio para consultar sus fuentes."} color="0xA4B6B0FF" width={1100} height={28} />
       {episodeCount > 0 ? (
         <>
-          <FocusBoundary focusId={episodeFocusRegionId} navigation="horizontal" initialFocus={episodeFocusIds[0]} rememberLastFocus={true}>
+          <FocusBoundary
+            focusId={episodeFocusRegionId}
+            navigation="horizontal"
+            initialFocus={episodeFocusIds[0]}
+            rememberLastFocus={true}
+            onUnhandledKey={{
+              right: onPress(() => moveEpisodeWindow(1)),
+              left: onPress(() => moveEpisodeWindow(-1)),
+            }}
+          >
             <group translation={[48, 496]}>
-              {visibleEpisodes.map((episode, index) => (
+              {visibleEpisodes().map((episode, index) => (
                 <group translation={[index * 126, 0]}>
                   <FocusActionButton
-                    label={String(episode.episode ?? episodePage() * 6 + index + 1)}
+                    label={String(episodeWindowStart() + index + 1)}
                     focusId={episodeFocusIds[index]}
                     onSelect={() => props.onSelectEpisode(episode.id)}
                     width={116}
@@ -67,20 +81,8 @@ export function DetailScreen(props: {
                 </group>
               ))}
             </group>
-            {episodePageCount > 1 ? (
-              <group translation={[868, 496]}>
-                <group>
-                  <FocusActionButton label="‹" focusId={episodePagerFocusIds[0]} width={72} compact={true} onSelect={() => setEpisodePage(page => Math.max(0, page - 1))} />
-                </group>
-                <group translation={[86, 0]}>
-                  <FocusActionButton label="›" focusId={episodePagerFocusIds[1]} width={72} compact={true} onSelect={() => setEpisodePage(page => Math.min(episodePageCount - 1, page + 1))} />
-                </group>
-              </group>
-            ) : null}
           </FocusBoundary>
-          {episodePageCount > 1 ? (
-            <label translation={[1040, 506]} text={(episodePage() + 1) + " / " + episodePageCount} color="0xA4B6B0FF" width={100} height={28} />
-          ) : null}
+          <label translation={[900, 506]} text={"Episodios " + (episodeWindowStart() + 1) + "–" + Math.min(episodeCount, episodeWindowStart() + 6) + " de " + episodeCount} color="0xA4B6B0FF" width={300} height={28} />
         </>
       ) : (
         <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0xA4B6B0FF" width={1000} height={34} />
@@ -92,11 +94,11 @@ export function DetailScreen(props: {
       {playableSources.length > 0 ? (
         <FocusBoundary focusId={sourceFocusRegionId} navigation="horizontal" initialFocus={sourceFocusIds[0]} rememberLastFocus={true}>
           <group translation={[48, 704]}>
-          {playableSources.slice(0, 5).map(({ source, sourceIndex }, index) => (
-            <group translation={[index * 250, 0]}>
-              <FocusActionButton label={source.label.slice(0, 28)} focusId={sourceFocusIds[index]} onSelect={() => props.onPlayRoute(sourceIndex)} width={232} />
-            </group>
-          ))}
+            {playableSources.slice(0, 5).map(({ source, sourceIndex }, index) => (
+              <group translation={[index * 250, 0]}>
+                <FocusActionButton label={source.label.slice(0, 28)} focusId={sourceFocusIds[index]} onSelect={() => props.onPlayRoute(sourceIndex)} width={232} />
+              </group>
+            ))}
           </group>
         </FocusBoundary>
       ) : null}
