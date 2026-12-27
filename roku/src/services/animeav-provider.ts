@@ -102,35 +102,48 @@ function parseCards(html: string): MediaCard[] {
   const results: MediaCard[] = [];
   const seen = new Set<string>();
 
-  // AnimeAV cards are rendered as article.group/item inside a two-column grid.
-  // Keep a fallback to standalone /media/ anchors for markup variants.
-  const articleBlocks = [...html.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)].map(match => match[0]);
-  const blocks = articleBlocks.length ? articleBlocks : [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(match => match[0]);
+  // Do not depend on <article>: the homepage also contains article-like
+  // comment blocks, while catalogue cards may be rendered with div wrappers.
+  // Read every media anchor and recover its title/poster from the nearest card
+  // context so one unrelated <article> cannot hide the actual catalogue.
+  const anchors = [...html.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)];
+  for (const match of anchors) {
+    const tag = match[0];
+    const href = attribute(tag.slice(0, tag.indexOf(">") + 1), "href");
+    const url = absoluteUrl(href);
+    if (!url || !/\\/media\\//i.test(url)) continue;
 
-  for (const block of blocks) {
-    const anchorMatch = /<a\b[^>]*href\s*=\s*(?:"([^"]*\/media\/[^"]*)"|'([^']*\/media\/[^']*)'|([^\s>]*\/media\/[^\s>]*))[^>]*>[\s\S]*?<\/a>/i.exec(block);
-    if (!anchorMatch) continue;
-    const url = absoluteUrl(anchorMatch[1] ?? anchorMatch[2] ?? anchorMatch[3]);
-    if (!url || seen.has(url)) continue;
+    let canonicalUrl = url.replace(/\\/+$/, "");
+    // Homepage update cards point to individual episodes. Store the series
+    // page as the media identity; episode links are parsed separately.
+    canonicalUrl = canonicalUrl.replace(/\\/\\d+$/, "");
+    if (seen.has(canonicalUrl)) continue;
 
-    const heading = /<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/i.exec(block)?.[1] ?? "";
-    const srTitle = /<span\b[^>]*class\s*=\s*["'][^"']*sr-only[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(block)?.[1] ?? "";
-    const imageTag = /<img\b[^>]*>/i.exec(block)?.[0] ?? "";
-    const title = cleanText(heading || srTitle || attribute(imageTag, "alt") || attribute(anchorMatch[0], "title") || "");
+    const index = match.index ?? 0;
+    const heading = nearbyValue(html, index, /<h[1-4]\\b[^>]*>[\\s\\S]*?<\\/h[1-4]>/i);
+    const srTitle = nearbyValue(html, index, /<span\\b[^>]*class\\s*=\\s*["'][^"']*sr-only[^"']*["'][^>]*>[\\s\\S]*?<\\/span>/i);
+    const image = nearbyValue(html, index, /<img\\b[^>]*>/i) ?? "";
+    const title = cleanText(
+      heading ??
+      srTitle ??
+      attribute(tag.slice(0, tag.indexOf(">") + 1), "title") ??
+      attribute(image, "alt") ??
+      tag.replace(/^<a\\b[^>]*>/i, "").replace(/<\\/a>$/i, ""),
+    );
     if (!title) continue;
 
     const posterUrl = absoluteUrl(
-      attribute(imageTag, "src") ??
-      attribute(imageTag, "data-src") ??
-      attribute(imageTag, "data-lazy-src") ??
-      attribute(imageTag, "data-original"),
+      attribute(image, "src") ??
+      attribute(image, "data-src") ??
+      attribute(image, "data-lazy-src") ??
+      attribute(image, "data-original"),
     );
 
-    seen.add(url);
+    seen.add(canonicalUrl);
     results.push({
-      id: "animeav:" + encodeURIComponent(url),
+      id: "animeav:" + encodeURIComponent(canonicalUrl),
       providerId: "animeav",
-      title,
+      title: title.replace(/^Ver\\s+/i, "").replace(/\\s+\\d+$/, "").trim(),
       posterUrl,
       type: "anime",
       language: "es",
