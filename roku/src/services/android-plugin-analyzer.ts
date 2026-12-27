@@ -363,7 +363,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const detectedCalls = [...new Set(providerClasses.flatMap(item => item.calls))].slice(0, 100);
   const stringLiterals = [...new Set(providerClasses.flatMap(item => item.literals))].slice(0, 100);
   const networkEndpoints = [...new Set(stringLiterals.flatMap(value => {
-    const matches = value.match(/https?:\\/\\/[^\\s\\"'<>]+|\\/(?:api|search|movie|series|episode|source|stream|v\\d+)[^\\s\\"'<>]*/gi) ?? [];
+    const matches = value.match(/https?:\/\/[^\s"'<>]+|\/(?:api|search|movie|series|episode|source|stream|v\d+)[^\s"'<>]*/gi) ?? [];
     return matches.map(item => item.replace(/[),;]+$/, "").slice(0, 240));
   }))].slice(0, 40);
   const analyzedMethodBodies = providerClasses.reduce((sum, item) => sum + item.analyzedMethodBodies, 0);
