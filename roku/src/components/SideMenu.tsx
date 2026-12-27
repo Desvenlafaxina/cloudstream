@@ -1,7 +1,6 @@
 import { FocusBoundary, useFocusable, onPress } from "@roku-sdk/navigation";
 
 export type AppSection = "Inicio" | "Buscar" | "Mi biblioteca" | "Extensiones" | "Ajustes";
-
 const sections: AppSection[] = ["Inicio", "Buscar", "Mi biblioteca", "Extensiones", "Ajustes"];
 
 function SideMenuItem(props: {
@@ -14,24 +13,19 @@ function SideMenuItem(props: {
     focusId: props.focusId,
     onKey: { OK: onPress(() => props.onSelect()) },
   });
-
+  const active = () => props.selected || isFocused();
   return (
     <group ref={ref}>
-      <rectangle
-        width={260}
-        height={62}
-        color={isFocused() ? "0x6047AFFF" : props.selected ? "0x303140FF" : "0x171922FF"}
-      />
-      <rectangle
-        width={5}
-        height={62}
-        color={props.selected ? "0xB8A7FFFF" : "0x00000000"}
-      />
+      <rectangle width={270} height={66} color={active() ? "0x292D42FF" : "0x111722FF"} />
+      <rectangle width={5} height={66} color={props.selected ? "0xA995FFFF" : "0x00000000"} />
+      <rectangle translation={[18, 13]} width={40} height={40} color={active() ? "0x5544A8FF" : "0x252B39FF"} />
+      <label translation={[32, 20]} width={24} height={28} color="0xFFFFFFFF" text={["⌂","⌕","▤","＋","⚙"][sections.indexOf(props.label)]} />
       <label
-        translation={[22, 16]}
-        width={220}
+        translation={[74, 17]}
+        width={180}
         height={34}
-        color={isFocused() ? "0xFFFFFFFF" : "0xD1D2DCFF"}
+        color={active() ? "0xFFFFFFFF" : "0xB9C1D2FF"}
+        font={active() ? "font:MediumBoldSystemFont" : "font:MediumSystemFont"}
         text={props.label}
       />
     </group>
@@ -45,9 +39,10 @@ export function SideMenu(props: {
   onSelect: (section: AppSection) => void;
 }) {
   return (
-    <group translation={[96, 190]}>
-      <label text="CLOUDSTREAM" color="0xFFFFFFFF" width={270} height={48} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 52]} text="ROKU EDITION" color="0x9296A8FF" width={270} height={30} />
+    <group translation={[72, 142]}>
+      <label text="STREAMBOX" color="0xFFFFFFFF" width={290} height={52} font="font:LargeBoldSystemFont" />
+      <label translation={[2, 48]} text="TU CENTRO DE CONTENIDO" color="0x8F9BB2FF" width={280} height={30} />
+      <rectangle translation={[0, 91]} width={270} height={2} color="0x30384AFF" />
       <FocusBoundary
         focusId={props.regionId}
         navigation="vertical"
@@ -55,7 +50,7 @@ export function SideMenu(props: {
         rememberLastFocus={true}
       >
         {sections.map((section, index) => (
-          <group translation={[0, 118 + index * 78]}>
+          <group translation={[0, 122 + index * 78]}>
             <SideMenuItem
               label={section}
               selected={props.active === section}
@@ -65,7 +60,8 @@ export function SideMenu(props: {
           </group>
         ))}
       </FocusBoundary>
-      <label translation={[0, 650]} text="Navega con el control remoto" color="0x777D90FF" width={270} height={54} />
+      <rectangle translation={[0, 650]} width={270} height={2} color="0x30384AFF" />
+      <label translation={[2, 672]} text="Navega con tu control Roku" color="0x77839AFF" width={270} height={54} />
     </group>
   );
 }
