@@ -157,7 +157,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
         <video
           ref={attachVideoRef}
           focusable={false}
-          audioTrack={selectedAudioTrack()}
+          audioTrack={selectedAudioTrack() ?? "auto"}
           width={1920}
           height={1080}
           enableUI={false}
@@ -183,6 +183,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
               const summary = availableAudioTracks.map(track => [track.Language, track.Name, track.Format].filter(Boolean).join(" / ")).join(" · ");
               setAudioStatus("Pistas detectadas: " + summary.slice(0, 130));
               props.onDiagnostic?.("PISTAS DE AUDIO: " + JSON.stringify(availableAudioTracks));
+              if (!selectedAudioTrack() && availableAudioTracks.length > 0) {
+                // SceneGraph Video defaults to auto; set it explicitly because the
+                // Solid prop bridge may otherwise serialize undefined as an empty track.
+                setSelectedAudioTrack("auto");
+                props.onDiagnostic?.("SELECCIÓN DE AUDIO AUTO EXPLÍCITA");
+              }
             }
           }}
           onCurrentAudioTrack={(track: string) => {
