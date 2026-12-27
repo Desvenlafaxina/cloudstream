@@ -16,7 +16,7 @@ export interface HomeScreenProps {
 }
 
 let cachedCatalogRows: DemoTitle[][] | null = null;
-const categoryFocusRegionId = {};
+export const homeCategoryFocusRegionId = {};
 const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}];
 let cachedProviderKey: string | null = null;
 
@@ -65,7 +65,7 @@ export function HomeScreen(props: HomeScreenProps) {
     getCellComponent: () => PosterCard,
     plugins: [createFocusHighlightPlugin({ visible: gridRegionIsFocused, renderNode: false })],
     onEdgeReached: edge => {
-      if (edge === Position.Top) setFocus(categoryFocusRegionId);
+      if (edge === Position.Top) setFocus(homeCategoryFocusRegionId);
     },
     onItemSelected: (row, column, item) => {
       if (!item) return false;
@@ -178,7 +178,7 @@ export function HomeScreen(props: HomeScreenProps) {
       <rectangle translation={[-4, 400]} width={1730} height={92} color="0x12232AFF" effect={<effect borderRadius={22} />} />
       <label translation={[24, 408]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
-        focusId={categoryFocusRegionId}
+        focusId={homeCategoryFocusRegionId}
         navigation="horizontal"
         initialFocus={categoryFocusIds[0]}
         rememberLastFocus={true}
