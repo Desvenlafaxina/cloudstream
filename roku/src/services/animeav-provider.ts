@@ -101,7 +101,7 @@ function nearbyValue(html: string, anchorIndex: number, pattern: RegExp): string
 function parseCards(html: string): MediaCard[] {
   const results: MediaCard[] = [];
   const seen = new Set<string>();
-  const links = /<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi;
+  const links = /<a\b[^>]*>[\s\S]*?<\/a>/gi;
 
   for (const match of html.matchAll(links)) {
     const tag = match[0].slice(0, match[0].indexOf(">") + 1);
@@ -111,7 +111,8 @@ function parseCards(html: string): MediaCard[] {
     const anchorText = cleanText(match[0].slice(match[0].indexOf(">") + 1).replace(/<[/]a>$/i, ""));
     const nearbyHeading = nearbyValue(html, match.index ?? 0, /<h[1-4][^>]*>[^]*?<[/]h[1-4]>/i);
     const headingText = nearbyHeading ? cleanText(nearbyHeading.replace(/^<h[1-4][^>]*>/i, "").replace(/<[/]h[1-4]>$/i, "")) : "";
-    const anchorImage = /<img\\b[^>]*>/i.exec(match[0])?.[0] ?? "";\n    const title = (headingText || cleanText(attribute(tag, "title") ?? "") || cleanText(attribute(anchorImage, "alt") ?? "") || anchorText)
+    const anchorImage = /<img\b[^>]*>/i.exec(match[0])?.[0] ?? "";
+    const title = (headingText || cleanText(attribute(tag, "title") ?? "") || cleanText(attribute(anchorImage, "alt") ?? "") || anchorText)
       .replace(/^ver +/i, "").replace(/ +/g, " ").trim();
     if (!title) continue;
 
