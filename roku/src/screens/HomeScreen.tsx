@@ -3,7 +3,7 @@ import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight"
 import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { MediaCard } from "../domain/media";
-import { catalogProviders } from "../services/catalog-service";
+import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { PosterCard } from "../components/PosterCard";
 
 export interface HomeScreenProps {
@@ -65,6 +65,7 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     void (async () => {
       try {
+        await ensureImportedProvidersLoaded();
         const providerRows = await catalogProviders.getHomeRows();
         // Keep every row and every returned card. The previous 5x5 slices
         // silently discarded all remaining catalog results.
