@@ -22,7 +22,7 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
     <label
       translation={[16, props.height * 0.70]}
       width={props.width - 32}
-      height={66}
+      height={58}
       color="0xFFFFFFFF"
       font="font:MediumBoldSystemFont"
       text={props.item?.title ?? "Cargando"}
