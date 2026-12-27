@@ -18,6 +18,8 @@ export interface CloudStreamProvider {
     episodeId?: string,
     signal?: RokuAbortSignal,
   ): Promise<PlaybackSource[]>;
+  /** Optional title-based legal-source lookup (for example, public-domain archive matches). */
+  findSourcesForTitle?(title: string, year?: number): Promise<PlaybackSource[]>;
 }
 
 export interface MediaRow {

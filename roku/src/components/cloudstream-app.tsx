@@ -6,6 +6,7 @@ import { SideMenu, type AppSection } from "./SideMenu";
 import { ContentRouter, type Route } from "../screens/ContentRouter";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import type { DemoTitle } from "../domain/demo-catalog";
+import type { PlaybackSource } from "../domain/media";
 import { catalogProviders } from "../services/catalog-service";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 
@@ -58,7 +59,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
 
     void (async () => {
       try {
-        let sources = [];
+        let sources: PlaybackSource[] = [];
         const provider = catalogProviders.get(item.providerId ?? "");
         if (provider && (item.providerId === "open-media" || item.providerId === "internet-archive")) {
           sources = await provider.getPlaybackSources(item.id);
