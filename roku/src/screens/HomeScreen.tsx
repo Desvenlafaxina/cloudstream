@@ -52,7 +52,7 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: GRID_COLUMNS,
     cellSize: [260, 320],
     cellSpacing: [22, 24],
-    translation: [0, 520],
+    translation: [0, 540],
     width: 1500,
     height: 450,
     focusId: props.gridFocusId,
@@ -146,12 +146,12 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="BUENAS HISTORIAS, A UN SOLO LUGAR" color="0xA7E8C5FF" width={1100} height={30} font="font:SmallBoldSystemFont" />
-      <label translation={[0, 28]} text="¿Qué te apetece ver hoy?" color="0xF5F7F2FF" width={1300} height={58} font="font:LargeBoldSystemFont" />
+      <label text="STREAMBOX  /  DESCUBRE" color="0xA7E8C5FF" width={1100} height={30} font="font:SmallBoldSystemFont" />
+      <label translation={[0, 28]} text="Tu próximo maratón empieza aquí" color="0xF5F7F2FF" width={1300} height={58} font="font:LargeBoldSystemFont" />
       <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xA4B6B0FF" width={1600} height={30} />
 
       {featured() ? (
-        <group translation={[0, 92]}>
+        <group translation={[0, 120]}>
           <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={230} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1500} height={300} color="0x12232AEF" effect={<effect borderRadius={28} />} />
           <rectangle width={8} height={300} color="0xA7E8C5FF" effect={<effect borderRadius={4} />} />
@@ -175,8 +175,8 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-4, 400]} width={1500} height={92} color="0x12232AFF" effect={<effect borderRadius={22} />} />
-      <label translation={[24, 408]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
+      <rectangle translation={[-4, 430]} width={1500} height={82} color="0x12232AFF" effect={<effect borderRadius={22} />} />
+      <label translation={[24, 438]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={homeCategoryFocusRegionId}
         navigation="horizontal"
@@ -184,12 +184,13 @@ export function HomeScreen(props: HomeScreenProps) {
         rememberLastFocus={true}
         onUnhandledKey={{ down: onPress(() => setFocus(props.gridFocusId)) }}
       >
-        <group translation={[24, 440]}>
+        <group translation={[24, 470]}>
           {categories.map((category, index) => (
             <group translation={[index * 194, 0]}>
               <FocusActionButton
                 label={category.label}
                 width={182}
+                compact={true}
                 focusId={categoryFocusIds[index]}
                 onSelect={() => applyCategory(category.value)}
               />
