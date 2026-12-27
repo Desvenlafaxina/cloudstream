@@ -75,12 +75,12 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     void (async () => {
       try {
         await ensureImportedProvidersLoaded();
-        let sources: PlaybackSource[] = [];
+        const sources: PlaybackSource[] = [];
         const lookupErrors: string[] = [];
         const provider = catalogProviders.get(item.providerId ?? "");
         if (provider) {
           try {
-            sources = await withLookupTimeout(provider.getPlaybackSources(item.id), provider.name);
+            sources.push(...await withLookupTimeout(provider.getPlaybackSources(item.id), provider.name));
           } catch (error) {
             const detail = error instanceof Error ? error.message : String(error);
             lookupErrors.push(provider.name + ": " + detail);
@@ -90,33 +90,32 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           lookupErrors.push("No está instalado el proveedor " + item.providerId + ".");
         }
 
-        // Fall back whenever the direct provider did not return a source Roku can use.
-        // A non-empty list may still contain expired URLs or unsupported formats.
-        // Catalog cards can also carry a missing or stale provider ID.
-        if (!sources.some(isRokuPlayableSource)) {
-          const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
-          const providerResults = await Promise.allSettled(
-            titleProviders.map(async candidate => ({
-              name: candidate.name,
-              sources: await withLookupTimeout(candidate.findSourcesForTitle!(item.title, item.year), candidate.name),
-            }))
-          );
-          for (let index = 0; index < providerResults.length; index++) {
-            const result = providerResults[index];
-            const candidate = titleProviders[index];
-            if (result.status === "fulfilled") {
-              sources.push(...result.value.sources);
-              const providerDiagnostics = candidate.getLastLookupErrors?.() ?? [];
-              lookupErrors.push(...providerDiagnostics.map(message => candidate.name + ": " + message));
-            } else {
-              const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
-              lookupErrors.push(candidate.name + ": " + detail);
-            }
+        // Always query title-based providers as well as the card's direct provider.
+        // This deliberately exposes independent legal alternatives instead of
+        // stopping after the first provider returns one playable stream.
+        const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
+        const providerResults = await Promise.allSettled(
+          titleProviders.map(async candidate => ({
+            name: candidate.name,
+            sources: await withLookupTimeout(candidate.findSourcesForTitle!(item.title, item.year), candidate.name),
+          }))
+        );
+        for (let index = 0; index < providerResults.length; index++) {
+          const result = providerResults[index];
+          const candidate = titleProviders[index];
+          if (result.status === "fulfilled") {
+            sources.push(...result.value.sources);
+            const providerDiagnostics = candidate.getLastLookupErrors?.() ?? [];
+            lookupErrors.push(...providerDiagnostics.map(message => candidate.name + ": " + message));
+          } else {
+            const detail = result.reason instanceof Error ? result.reason.message : String(result.reason);
+            lookupErrors.push(candidate.name + ": " + detail);
           }
         }
-        // Merge duplicate links returned by direct and title-based lookups without
-        // discarding provider labels for genuinely distinct alternatives.
-        const uniqueSources = [...new Map(sources.map(source => [`${source.url}|${JSON.stringify(source.headers ?? {})}`, source])).values()];
+
+        const uniqueSources = [...new Map(sources.map(source => [
+          `${source.url}|${JSON.stringify(source.headers ?? {})}`, source
+        ])).values()];
         const rejectedSources = uniqueSources.filter(source => validatePlaybackSource(source).length > 0);
         const playableSources = uniqueSources.filter(isRokuPlayableSource);
         const diagnostic = playableSources.length ? undefined
@@ -130,7 +129,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               : "Los proveedores consultados no encontraron fuentes para este título.";
         updateDetailItem(item.id, current => ({
           ...current,
-          // Keep raw results so the detail screen can distinguish an empty lookup\n          // from sources rejected by URL/format validation. The UI filters before playback.\n          playbackSources: uniqueSources,
+          // Preserve raw results for diagnostics; DetailScreen only offers
+          // sources that pass Roku URL and stream-format validation.
+          playbackSources: uniqueSources,
           playbackStatus: playableSources.length ? "ready" : "unavailable",
           playbackError: diagnostic,
         }));
