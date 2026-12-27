@@ -198,6 +198,25 @@ function unpackPacker(script: string): string {
     return index >= 0 && index < symbols.length && symbols[index] ? symbols[index] : word;
   });
 }
+function collectPublicMediaUrls(value: unknown, output: string[] = [], depth = 0): string[] {
+  if (depth > 6 || value == null) return output;
+  if (typeof value === "string") {
+    const candidate = value.trim().replace(/\\\\\//g, "/").replace(/\\u0026/gi, "&").replace(/&amp;/gi, "&");
+    if (isDirectMedia(candidate) && !output.includes(candidate)) output.push(candidate);
+    return output;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectPublicMediaUrls(item, output, depth + 1);
+    return output;
+  }
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["url", "file", "src", "source", "stream", "stream_url", "stream_urls", "sources", "fallback", "playlist"]) {
+      if (key in record) collectPublicMediaUrls(record[key], output, depth + 1);
+    }
+  }
+  return output;
+}
 function readJsonObjectAfter(html: string, marker: RegExp): Record<string, unknown> | undefined {
   const match = marker.exec(html);
   if (!match) return undefined;
@@ -327,13 +346,11 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
   if (playback) {
     const grant = playback.pgRuntimeGrant && typeof playback.pgRuntimeGrant === "object"
       ? playback.pgRuntimeGrant as Record<string, unknown> : playback;
-    raw = typeof grant.url === "string" ? grant.url : undefined;
-    credential = typeof grant.credential === "string" ? grant.credential : undefined;
-    if (!raw && typeof playback.file === "string") raw = playback.file;
-    if (!raw && playback.data && typeof playback.data === "object") {
-      const streams = (playback.data as Record<string, unknown>).stream_urls;
-      if (Array.isArray(streams) && typeof streams[0] === "string") raw = streams[0];
-    }
+    credential = typeof grant.credential === "string" ? grant.credential
+      : typeof playback.credential === "string" ? playback.credential : undefined;
+    // Vimeos has served its public grant in more than one shape. Read only
+    // explicitly named media fields and accept only direct MP4/HLS URLs.
+    raw = collectPublicMediaUrls(grant)[0] ?? collectPublicMediaUrls(playback)[0];
   }
   if (!raw) {
     const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
