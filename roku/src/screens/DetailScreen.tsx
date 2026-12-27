@@ -5,7 +5,7 @@ import { FocusActionButton } from "../components/FocusActionButton";
 export function DetailScreen(props: {
   item: DemoTitle;
   initialFocusId: object;
-  onPlayRoute: () => void;
+  onPlayRoute: (sourceIndex: number) => void;
   onReturn: () => void;
 }) {
   const playableSource = props.item.playbackSources?.find(source =>
@@ -21,9 +21,13 @@ export function DetailScreen(props: {
       <label translation={[320, 188]} text={props.item.subtitle} color="0xB7BDCCFF" width={950} height={42} />
       <label translation={[320, 250]} text={props.item.overview ?? "Sin descripción disponible."} color="0xD5D8E2FF" width={950} height={150} />
       {playableSource ? (
-        <group translation={[320, 440]}>
-          <FocusActionButton label="Reproducir" focusId={props.initialFocusId} onSelect={props.onPlayRoute} width={560} />
-          <label translation={[0, 62]} text={`Fuente disponible · ${playableSource.label}`} color="0x9ED8B0FF" width={900} height={42} />
+        <group translation={[320, 420]}>
+          <label text={`Fuentes disponibles: ${props.item.playbackSources?.length ?? 1} · elige una opción`} color="0x9ED8B0FF" width={950} height={42} />
+          {(props.item.playbackSources ?? []).slice(0, 4).map((source, index) => (
+            <group translation={[0, 48 + index * 76]}>
+              <FocusActionButton label={source.label.slice(0, 68)} focusId={index === 0 ? props.initialFocusId : undefined} onSelect={() => props.onPlayRoute(index)} width={900} />
+            </group>
+          ))}
         </group>
       ) : (
         <label translation={[320, 452]} text={props.item.playbackStatus === "loading" ? "Buscando una fuente legal compatible..." : "Sin fuente reproducible disponible para este título."} color="0xD5B98AFF" width={950} height={70} />
