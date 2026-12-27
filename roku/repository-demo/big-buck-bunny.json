@@ -1,0 +1,18 @@
+{
+  "providerType": "json-api",
+  "config": {
+    "id": "bbb-open-movie",
+    "name": "Big Buck Bunny — Demo abierta",
+    "baseUrl": "https://raw.githubusercontent.com/Desvenlafaxina/cloudstream/fix/roku-v1/roku/repository-demo/api",
+    "endpoints": {
+      "home": "home.json",
+      "search": "search.json",
+      "episodes": "episodes.json",
+      "sources": "sources.json"
+    },
+    "headers": {
+      "Accept": "application/json"
+    },
+    "timeoutMs": 12000
+  }
+}
