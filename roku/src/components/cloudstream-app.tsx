@@ -227,10 +227,15 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         </group>
       ) : (
         <group>
+          <rectangle color="0x17171FFF" width={380} height={1080}/>
+          <rectangle color="0x343440FF" translation={[380,0]} width={2} height={1080}/>
+          <rectangle color="0x17171FFF" translation={[410,150]} width={1480} height={850}/>
           <label color="0xFFFFFFFF" translation={[90,48]} text="CLOUDSTREAM" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="TU CENTRO DE ENTRETENIMIENTO" width={350} height={32} />
           <FocusableGroup rememberLastFocus={true}>
           {sections.map((section,index)=>(
+            <group>
+            <rectangle color={activeSection()===section?"0x353544FF":"0x17171FFF"} translation={[54,190+index*82]} width={300} height={60}/>
             <Focusable id={`nav-item-${index}`} hasPreferredFocus={index===0}
               nextFocusUp={index>0?`nav-item-${index-1}`:""}
               nextFocusDown={index<sections.length-1?`nav-item-${index+1}`:""}
