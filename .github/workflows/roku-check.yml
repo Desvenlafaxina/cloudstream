@@ -23,6 +23,8 @@ jobs:
           version: 11
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Regression guard for playback detail
+        run: node scripts/check-playback-detail.mjs
       - name: Inject TMDB build secret
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
