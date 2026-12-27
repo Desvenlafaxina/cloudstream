@@ -39,7 +39,8 @@ const SECTIONS = [
 
 function absolute(value?: string): string | undefined {
   if (!value) return undefined;
-  if (/^https?:\/\//i.test(value)) return value;
+  if (/^https:\/\//i.test(value)) return value;
+  if (/^http:\/\//i.test(value)) return value.replace(/^http:/i, "https:");
   if (value.startsWith("//")) return "https:" + value;
   return BASE + (value.startsWith("/") ? value : "/" + value);
 }
@@ -382,7 +383,7 @@ export class LaMovieProvider implements CloudStreamProvider {
       if (response.error || data?.error || !Array.isArray(data?.embeds)) return [];
       const validEmbeds = data.embeds.filter(embed => {
         const url = embed?.url?.trim();
-        if (!url || !/^https:\/\//i.test(url)) return false;
+        if (!url || !/^(?:https?:\/\/|\/\/|\/)/i.test(url)) return false;
         // La API devuelve este embed de prueba cuando postId no existe.
         if (/lamovie\.org\/embed\.html/i.test(url)) return false;
         return true;
