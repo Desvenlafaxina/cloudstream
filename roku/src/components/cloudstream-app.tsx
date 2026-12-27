@@ -65,7 +65,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         if (directProvider && provider) {
           sources = await provider.getPlaybackSources(item.id);
         } else if (item.type === "movie") {
-          const titleProviders = catalogProviders.all().filter(candidate => candidate.findSourcesForTitle);
+          const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
           const providerResults = await Promise.allSettled(
             titleProviders.map(candidate => candidate.findSourcesForTitle!(item.title, item.year))
           );
