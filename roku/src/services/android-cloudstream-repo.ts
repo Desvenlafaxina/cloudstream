@@ -4,6 +4,8 @@
  * Android .cs3 artifacts contain JVM/DEX code and cannot be executed on Roku;
  * this reader intentionally does not download or run them.
  */
+import { normalizeRepositoryUrl } from "./extension-repository";
+
 export interface AndroidCloudStreamPlugin {
   name: string;
   internalName: string;
