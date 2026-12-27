@@ -39,6 +39,17 @@ function optionalString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+function resolveMediaUrl(value: string, baseUrl: string): string {
+  const candidate = value.trim();
+  if (/^https?:\/\//i.test(candidate)) return candidate;
+  if (candidate.startsWith("//")) return "https:" + candidate;
+  const origin = baseUrl.match(/^(https?:\/\/[^/]+)/i)?.[1];
+  if (!origin) return candidate;
+  if (candidate.startsWith("/")) return origin + candidate;
+  const path = candidate.replace(/^\.\//, "");
+  return baseUrl.replace(/\/+$/, "") + "/" + path;
+}
+
 function media(value: unknown): MediaCard {
   const item = record(value, "media item");
   const type = string(item.type, "other");
@@ -67,14 +78,15 @@ function episode(value: unknown): MediaEpisode {
   };
 }
 
-function source(value: unknown): PlaybackSource {
+function source(value: unknown, baseUrl: string): PlaybackSource {
   const item = record(value, "playback source");
+  const rawUrl = string(item.url);
   return {
     id: string(item.id),
     label: string(item.label, "Fuente"),
-    url: string(item.url),
+    url: resolveMediaUrl(rawUrl, baseUrl),
     mimeType: optionalString(item.mimeType),
-    headers: item.headers && typeof item.headers === "object"
+    headers: item.headers && typeof item.headers === "object" && !Array.isArray(item.headers)
       ? item.headers as Record<string, string>
       : undefined,
     subtitles: Array.isArray(item.subtitles) ? item.subtitles.map(raw => {
@@ -83,7 +95,7 @@ function source(value: unknown): PlaybackSource {
         id: string(subtitle.id),
         label: string(subtitle.label, "Subtítulos"),
         language: optionalString(subtitle.language),
-        url: string(subtitle.url),
+        url: resolveMediaUrl(string(subtitle.url), baseUrl),
       };
     }) : undefined,
   };
@@ -98,8 +110,9 @@ function source(value: unknown): PlaybackSource {
  * episodes -> MediaEpisode[]
  * sources -> PlaybackSource[]
  *
- * This is an integration boundary, not a bundled source catalogue. Android
- * CloudStream extensions are not downloaded or executed by this adapter.
+ * Relative media and subtitle URLs are resolved against baseUrl. This is an
+ * integration boundary, not a bundled source catalogue. Android CloudStream
+ * extensions are not downloaded or executed by this adapter.
  */
 export class HttpJsonProvider implements CloudStreamProvider {
   readonly id: string;
@@ -162,6 +175,7 @@ export class HttpJsonProvider implements CloudStreamProvider {
   async getPlaybackSources(mediaId: string, episodeId?: string, signal?: RokuAbortSignal): Promise<PlaybackSource[]> {
     const query: Record<string, string> = { mediaId };
     if (episodeId) query.episodeId = episodeId;
-    return array(await this.request(this.config.endpoints.sources, query), "playback sources").map(source);
+    return array(await this.request(this.config.endpoints.sources, query), "playback sources")
+      .map(raw => source(raw, this.baseUrl));
   }
 }
