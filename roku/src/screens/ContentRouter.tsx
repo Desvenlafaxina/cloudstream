@@ -41,11 +41,11 @@ export function ContentRouter(props: {
         ) : props.route.name === "Buscar" ? (
           <SearchScreen initialFocusId={props.screenFocusId} onOpen={props.onOpen} />
         ) : props.route.name === "Mi biblioteca" ? (
-          <LibraryScreen initialFocusId={props.screenFocusId} />
+          <LibraryScreen initialFocusId={props.screenFocusId} onBack={props.onBack} />
         ) : props.route.name === "Extensiones" ? (
           <ExtensionsScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "Ajustes" ? (
-          <SettingsScreen initialFocusId={props.screenFocusId} />
+          <SettingsScreen initialFocusId={props.screenFocusId} onBack={props.onBack} />
         ) : props.route.name === "detail" ? (
           <Show when={props.route.item.playbackStatus ?? "none"} keyed>
             {(_status) => (
