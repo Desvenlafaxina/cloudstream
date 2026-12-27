@@ -24,6 +24,7 @@ export class ProviderRegistry {
     this.providers.set(provider.id, provider);
   }
   get(providerId: string): CloudStreamProvider | undefined { return this.providers.get(providerId); }
+  getAll(): CloudStreamProvider[] { return [...this.providers.values()]; }
   unregister(providerId: string): boolean { return this.providers.delete(providerId); }
   list(): ReadonlyArray<Pick<CloudStreamProvider, "id" | "name">> {
     return [...this.providers.values()].map(({ id, name }) => ({ id, name }));
