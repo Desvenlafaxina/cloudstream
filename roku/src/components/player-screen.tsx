@@ -320,9 +320,9 @@ export function PlayerScreen(props: PlayerScreenProps) {
               <rectangle width={1920} height={340} color="0x07070BF2" />
               <label translation={[72, 26]} text={formatClock(positionSeconds()) + "   /   " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={480} height={34} font="font:MediumBoldSystemFont" />
               <label translation={[1380, 28]} text={currentState() === "playing" ? "EN REPRODUCCIÓN" : currentState().toUpperCase()} color="0xAFAFB8FF" width={460} height={30} />
-              <rectangle translation={[72, 78]} width={1776} height={9} color="0x45454EFF" effect={<effect borderRadius={5} />} />
-              <rectangle translation={[72, 78]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1776, 1776 * positionSeconds() / durationSeconds())) : 0} height={9} color="0xE50914FF" effect={<effect borderRadius={5} />} />
-              <rectangle translation={[durationSeconds() > 0 ? 67 + Math.max(0, Math.min(1776, 1776 * positionSeconds() / durationSeconds())) : 67, 72]} width={20} height={20} color="0xFFFFFFFF" effect={<effect borderRadius={10} />} />
+              <rectangle translation={[72, 78]} width={1780} height={9} color="0x45454EFF" effect={<effect borderRadius={5} />} />
+              <rectangle translation={[72, 78]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={9} color="0xE50914FF" effect={<effect borderRadius={5} />} />
+              <rectangle translation={[durationSeconds() > 0 ? 67 + Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 67, 72]} width={20} height={20} color="0xFFFFFFFF" effect={<effect borderRadius={10} />} />
               <group translation={[600, 112]}>
                 <rectangle width={180} height={70} color="0x24242AFF" effect={<effect borderRadius={12} />} />
                 <label translation={[0, 17]} text="↶   −15 s" color="0xFFFFFFFF" width={180} height={38} font="font:MediumBoldSystemFont" />
