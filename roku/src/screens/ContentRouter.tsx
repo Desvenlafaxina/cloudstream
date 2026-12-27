@@ -26,7 +26,6 @@ export function ContentRouter(props: {
   onBack: () => void;
   onPlayer: (sourceIndex: number) => void;
   onSelectEpisode: (episodeId: string) => void;
-  onSelectEpisode: (episodeId: string) => void;
 }) {
   const routedItem = "item" in props.route ? props.route.item : undefined;
   return (
