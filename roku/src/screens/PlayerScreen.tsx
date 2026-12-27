@@ -16,6 +16,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     void repository.saveProgress({
       mediaId: props.item.id,
       positionSeconds: lastPositionSeconds,
+      updatedAt: Date.now(),
     }).catch(error => console.warn("Could not save playback progress", error));
   };
   onMount(() => {
