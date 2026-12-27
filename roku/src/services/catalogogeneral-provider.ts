@@ -104,11 +104,16 @@ async function fetchCatalog(path: string): Promise<Meta[]> {
 async function fetchMeta(type: string, id: string): Promise<Meta | undefined> {
   try {
     const data = await getJson<{ meta?: Meta }>(BASE + "/meta/" + type + "/" + encodeURIComponent(id) + ".json");
-    return data.meta;
+    if (data.meta?.name) return data.meta;
   } catch (error) {
-    console.warn("Catálogo General detail failed", id, error);
-    return undefined;
+    console.warn("Catálogo General detail failed; using catalog index", id, error);
   }
+  // Some NuvioFeed entries are present in catalog JSON but have no individual
+  // /meta document. Keep their title/year so source matching can still proceed.
+  const indexed = (await buildIndex()).find(item =>
+    item.id === id && (item.type === type || (!item.type && type === "movie"))
+  );
+  return indexed;
 }
 async function buildIndex(): Promise<Meta[]> {
   if (indexCache && Date.now() - indexCache.at < INDEX_TTL) return indexCache.items;
