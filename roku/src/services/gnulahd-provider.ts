@@ -34,7 +34,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
   try{
    const html=await get(target);
    const urls=findPublishedMediaUrls(html,target);
-   return urls.map((url,index)=>({id:"gnula-direct-"+index,label:"GnulaHD · "+(/\\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}}));
+   return urls.map((url,index)=>({id:"gnula-direct-"+index,label:"GnulaHD · "+(/\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}}));
   }catch(error){console.warn("GnulaHD direct source lookup failed",error);return[];}
  }
 }
