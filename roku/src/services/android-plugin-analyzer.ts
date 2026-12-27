@@ -19,6 +19,9 @@ export interface AndroidPluginAnalysis {
   stringLiterals: string[];
   networkEndpoints: string[];
   analyzedMethodBodies: number;
+  operationCoverage: { catalog: boolean; search: boolean; details: boolean; episodes: boolean; sources: boolean };
+  portabilityFindings: string[];
+  portabilityAssessment: "adapter-candidate" | "manual-port-required" | "insufficient-signals";
   complexity: "low" | "medium" | "high";
   recommendation: string;
 }
@@ -377,11 +380,33 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const complexity = androidApis.includes("android.webkit") || capabilities.includes("WebView / navegador")
     ? "high" : androidApis.length >= 4 || capabilities.length >= 6 ? "high"
     : androidApis.length >= 2 || capabilities.length >= 3 ? "medium" : "low";
-  const recommendation = complexity === "low"
-    ? "Priorizar un port directo de la lógica de red/datos a un proveedor Roku. Revisar manualmente las referencias detectadas."
-    : complexity === "medium"
-      ? "Separar la lógica de catálogo, parseo y red. Sustituir las API Android detectadas por módulos Roku equivalentes."
-      : "Requiere un port por módulos. WebView, cookies o dependencias Android deben reemplazarse; no existe conversión binaria directa.";
+  const allProviderMethods = providerClasses.flatMap(item => item.methods);
+  const methodCorpus = [...detectedMethods, ...allProviderMethods].join(" ");
+  const operationCoverage = {
+    catalog: /getMainPage|mainPage|loadMainPage/i.test(methodCorpus),
+    search: /search/i.test(methodCorpus),
+    details: /load$/i.test(methodCorpus),
+    episodes: /loadEpisodes/i.test(methodCorpus),
+    sources: /loadLinks|extractLinks|resolve/i.test(methodCorpus),
+  };
+  const portabilityFindings: string[] = [];
+  const callCorpus = detectedCalls.join(" ");
+  if (/okhttp3?\\.|retrofit2\\.|ktor\\.client/i.test(callCorpus + " " + text)) portabilityFindings.push("Red HTTP: requiere sustituir el cliente Android por el transporte HTTP de Roku.");
+  if (/org\\.jsoup|Jsoup|Document\\.select|\\.select\\(/i.test(callCorpus + " " + text)) portabilityFindings.push("Parseo HTML: requiere portar selectores y extracción de datos a un parser compatible.");
+  if (/android\\.webkit|WebView|evaluateJavascript/i.test(callCorpus + " " + text)) portabilityFindings.push("WebView detectado: no se puede ejecutar directamente en Roku; necesita una implementación alternativa.");
+  if (/Cookie|CookieJar|CookieManager/i.test(callCorpus + " " + text)) portabilityFindings.push("Gestión de cookies/sesión: requiere una capa de sesión compatible.");
+  if (/Gson|Moshi|org\\.json|serialization/i.test(callCorpus + " " + text)) portabilityFindings.push("Parseo JSON detectado: mapear modelos y respuestas a los tipos de datos Roku.");
+  if (networkEndpoints.length) portabilityFindings.push(networkEndpoints.length + " posibles endpoints extraídos; deben validarse y documentarse antes de configurar un adaptador.");
+  const hasCoreOperations = operationCoverage.search && operationCoverage.sources;
+  const portabilityAssessment = !providerClasses.length || !Object.values(operationCoverage).some(Boolean)
+    ? "insufficient-signals" as const
+    : hasCoreOperations && !/android\\.webkit|WebView/i.test(callCorpus + " " + text)
+      ? "adapter-candidate" as const : "manual-port-required" as const;
+  const recommendation = portabilityAssessment === "adapter-candidate"
+    ? "Candidato a port mediante adaptador: revisar manualmente las operaciones detectadas y validar respuestas de red. El análisis no genera código ejecutable."
+    : complexity === "high"
+      ? "Port manual por módulos: reemplazar dependencias Android/WebView, cookies y parseo antes de integrar el proveedor."
+      : "Completar el mapa de operaciones y dependencias. No se ha demostrado todavía que el plugin pueda convertirse automáticamente.";
   const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
-  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, detectedCalls, stringLiterals, networkEndpoints, analyzedMethodBodies, complexity, recommendation };
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, detectedCalls, stringLiterals, networkEndpoints, analyzedMethodBodies, operationCoverage, portabilityFindings, portabilityAssessment, complexity, recommendation };
 }
