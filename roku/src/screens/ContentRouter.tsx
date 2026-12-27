@@ -51,7 +51,7 @@ export function ContentRouter(props: {
             onReturn={props.onBack}
           />
         ) : (
-          <PlayerScreen item={props.route.item} onReturn={props.onBack} initialFocusId={props.screenFocusId} />
+          <PlayerScreen item={routedItem!} onReturn={props.onBack} initialFocusId={props.screenFocusId} />
         )}
       </FocusBoundary>
     </group>
