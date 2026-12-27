@@ -1,4 +1,6 @@
-export function SettingsScreen(_props: { initialFocusId: object }) {
+import { FocusActionButton } from "../components/FocusActionButton";
+
+export function SettingsScreen(props: { initialFocusId: object; onBack: () => void }) {
   const rows = [
     { title: "APLICACIÓN", value: "StreamBox · Roku Edition", detail: "Interfaz de catálogo y reproducción para Roku." },
     { title: "IDIOMA", value: "Español", detail: "Textos y navegación de la aplicación." },
@@ -8,7 +10,10 @@ export function SettingsScreen(_props: { initialFocusId: object }) {
   ];
   return (
     <group>
-      <label text="AJUSTES" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
+      <label text="AJUSTES" color="0xF4F7FCFF" width={800} height={58} font="font:LargeBoldSystemFont" />
+      <group translation={[1040, 0]}>
+        <FocusActionButton label="VOLVER AL INICIO" focusId={props.initialFocusId} onSelect={props.onBack} width={300} />
+      </group>
       <label translation={[0, 58]} text="Información de StreamBox y de la plataforma." color="0xA4B6B0FF" width={1300} height={34} />
       {rows.map((row, index) => (
         <group translation={[0, 118 + index * 112]}>
