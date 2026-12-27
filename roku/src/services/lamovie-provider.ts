@@ -251,8 +251,31 @@ async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<
   return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" } }];
 }
 async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
-  const html = await requestHtml(embedUrl, referer);
-  let playback = readJsonObjectAfter(html, /window\.xvsPlayback\s*=\s*[A-Za-z0-9_]+\.create\s*\(/)
+  let html = await requestHtml(embedUrl, referer);
+  const origin = originFrom(embedUrl);
+  // Vimeos exposes its public playback grant only after its hidden form is posted.
+  const form = /<form\b[^>]*id=["']playback["'][^>]*>([\s\S]*?)<\/form>/i.exec(html);
+  if (form) {
+    const actionRaw = /<form\b[^>]*action=["']([^"']+)["']/i.exec(form[0])?.[1];
+    const action = actionRaw ? absoluteFrom(actionRaw, embedUrl) : embedUrl;
+    const fields: string[] = [];
+    for (const input of form[1].match(/<input\b[^>]*>/gi) ?? []) {
+      const name = /\bname=["']([^"']+)["']/i.exec(input)?.[1];
+      const value = /\bvalue=["']([^"']*)["']/i.exec(input)?.[1] ?? "";
+      if (name) fields.push(encodeURIComponent(name) + "=" + encodeURIComponent(value));
+    }
+    if (action && fields.length) {
+      const response = await fetch(action, {
+        method: "POST",
+        headers: { ...HEADERS, "User-Agent": PLAYER_UA, Accept: "text/html,application/xhtml+xml,*/*", "Content-Type": "application/x-www-form-urlencoded", Origin: origin, Referer: embedUrl },
+        body: fields.join("&"),
+      });
+      if (!response.ok) throw new Error("Vimeos playback form HTTP " + response.status);
+      html = await response.text();
+    }
+  }
+  let playback = readJsonObjectAfter(html, /XVSPlaybackGuard\.create\s*\(/)
+    ?? readJsonObjectAfter(html, /pgRuntimeGrant\s*=/)
     ?? readJsonObjectAfter(html, /const\s+CONFIG\s*=/)
     ?? readJsonObjectAfter(html, /window\.VIDAPI_CF_STREAM_RESPONSE\s*=/);
   let raw: string | undefined, credential: string | undefined;
@@ -261,16 +284,22 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
       ? playback.pgRuntimeGrant as Record<string, unknown> : playback;
     raw = typeof grant.url === "string" ? grant.url : undefined;
     credential = typeof grant.credential === "string" ? grant.credential : undefined;
+    if (!raw && typeof playback.file === "string") raw = playback.file;
     if (!raw && playback.data && typeof playback.data === "object") {
       const streams = (playback.data as Record<string, unknown>).stream_urls;
       if (Array.isArray(streams) && typeof streams[0] === "string") raw = streams[0];
     }
   }
-  if (!raw) raw = /https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i.exec(html)?.[0];
+  if (!raw) {
+    const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+    const unpacked = scripts.map(s => unpackPacker(s.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))).join("\n");
+    raw = /https?:\/\/[^\s'"<>\\]+\.m3u8[^\s'"<>\\]*/i.exec(unpacked)?.[0]
+      ?? /https?:\/\/[^\s'"<>\\]+\.m3u8[^\s'"<>\\]*/i.exec(html)?.[0];
+  }
   if (!raw) return [];
-  const url = absoluteFrom(raw, embedUrl);
+  const url = absoluteFrom(raw.replace(/\\\//g, "/").replace(/&amp;/g, "&"), embedUrl);
   if (!url || !isDirectMedia(url)) return [];
-  const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" };
+  const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: origin + "/" };
   if (credential) headers["X-XVS-Playback"] = credential;
   return [{ url, headers }];
 }
