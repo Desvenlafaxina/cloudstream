@@ -55,8 +55,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
       play: press => {
         if (!press) return;
         setControlsVisible(true);
-        if (currentState === "playing") videoRef?.pause();
-        else if (currentState === "paused") videoRef?.resume();
+        if (currentState() === "playing") videoRef?.pause();
+        else if (currentState() === "paused") videoRef?.resume();
         else videoRef?.play();
       },
       OK: press => { if (press) setControlsVisible(value => !value); },
