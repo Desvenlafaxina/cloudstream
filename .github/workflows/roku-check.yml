@@ -23,6 +23,18 @@ jobs:
           version: 11
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
+      - name: Inject TMDB build secret
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os
+          key = os.environ.get("TMDB_API_KEY", "")
+          if not key:
+              raise SystemExit("Missing repository secret TMDB_API_KEY")
+          with open("src/config/catalog.json", "w", encoding="utf-8") as f:
+              json.dump({"tmdbApiKey": key}, f)
+          PY
       - name: Type check and build Roku package
         run: pnpm build
       - name: Generate Roku channel icons
