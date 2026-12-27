@@ -1,5 +1,5 @@
 import type { DemoTitle } from "../domain/demo-catalog";
-import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
+import { validatePlaybackSource } from "../domain/stream-format";
 import { FocusActionButton } from "../components/FocusActionButton";
 
 export function DetailScreen(props: {
