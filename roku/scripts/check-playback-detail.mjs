@@ -113,8 +113,8 @@ assert.match(search, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocuse
 assert.match(library, /VOLVER AL INICIO/);
 assert.match(settings, /VOLVER AL INICIO/);
 const detail = await read("../src/screens/DetailScreen.tsx");
-assert.match(detail, /FocusBoundary[\\s\\S]*focusId=\\{episodeFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
-assert.match(detail, /FocusBoundary[\\s\\S]*focusId=\\{sourceFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\s\S]*focusId=\\{episodeFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\s\S]*focusId=\\{sourceFocusRegionId\\}[\\s\\S]*navigation="horizontal"/);
 assert.match(detail, /compact=\{true\}/);
 assert.match(detail, /episodeWindowStart/);
 assert.match(detail, /onUnhandledKey/);
@@ -134,6 +134,10 @@ assert.match(lamovie, /\/listing\//);
 assert.match(lamovie, /\/single\/episodes\/list/);
 assert.match(lamovie, /\/player\?postId=/);
 assert.match(lamovie, /findPublishedMediaUrls/);
+assert.match(lamovie, /resolveVoePublic/);
+assert.match(lamovie, /resolveVimeosPublic/);
+assert.match(lamovie, /resolveHlsWish/);
+assert.match(lamovie, /La API devuelve este embed de prueba/);
 assert.match(lamovie, /Protected players, login walls and DRM flows are deliberately not bypassed/);
 
 console.log("StreamBox regression guard: OK");
