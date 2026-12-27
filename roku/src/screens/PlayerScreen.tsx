@@ -1,9 +1,20 @@
 import type { DemoTitle } from "../domain/demo-catalog";
 import { FocusActionButton } from "../components/FocusActionButton";
 import { PlayerScreen as NativePlayerScreen } from "../components/player-screen";
+import { AppRepository, RokuRegistryStorage } from "../services/storage";
+
+const repository = new AppRepository(new RokuRegistryStorage());
 
 export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; initialFocusId: object }) {
   const source = props.item.playbackSources?.[0];
+  let lastPositionSeconds = 0;
+  const saveProgress = () => {
+    if (lastPositionSeconds < 5) return;
+    void repository.saveProgress({
+      mediaId: props.item.id,
+      positionSeconds: lastPositionSeconds,
+    }).catch(error => console.warn("Could not save playback progress", error));
+  };
   if (!source) {
     return (
       <group>
@@ -15,5 +26,12 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       </group>
     );
   }
-  return <NativePlayerScreen source={source} title={props.item.title} onExit={props.onReturn} />;
+  return (
+    <NativePlayerScreen
+      source={source}
+      title={props.item.title}
+      onPosition={(seconds: number) => { lastPositionSeconds = seconds; saveProgress(); }}
+      onExit={() => { saveProgress(); props.onReturn(); }}
+    />
+  );
 }
