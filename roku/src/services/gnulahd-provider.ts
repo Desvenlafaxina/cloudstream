@@ -16,7 +16,7 @@ const ROWS = [
 ];
 function abs(value?: string): string | undefined { if (!value) return; return /^https?:/i.test(value) ? value : BASE + (value.startsWith("/") ? value : "/" + value); }
 function text(value: string): string { return value.replace(/<[^>]+>/g, " ").replace(/&amp;/g,"&").replace(/&#039;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&#x([\da-f]+);/gi,(_,x:string)=>String.fromCharCode(parseInt(x,16))).replace(/&#(\d+);/g,(_,x:string)=>String.fromCharCode(Number(x))).replace(/\s+/g," ").trim(); }
-async function get(url:string):Promise<string>{const res=await fetch(url,{headers:HEADERS});if(!res.ok)throw new Error(`GnulaHD HTTP ${res.status}`);return res.text();}
+async function get(url:string,referer=BASE+"/"):Promise<string>{const res=await fetch(url,{headers:{...HEADERS,Referer:referer}});if(!res.ok)throw new Error(`GnulaHD HTTP ${res.status}`);return res.text();}
 
 function decodeBase64Ascii(value: string): string | undefined {
  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -86,28 +86,32 @@ export class GnulaHDProvider implements CloudStreamProvider {
    for(const url of findPublishedMediaUrls(html,target)){
     urls.set(url,{id:"gnula-direct-"+urls.size,label:"GnulaHD · "+(/\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
    }
-   const playerContainer=/<div\b[^>]*class=["'][^"']*player-embed[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(html)?.[1]??html;
-   const iframeTag=/<iframe\b[^>]*>/i.exec(playerContainer)?.[0]??"";
-   const embedRaw=/\bsrc=["']([^"']+)["']/i.exec(iframeTag)?.[1];
-   const embedUrl=abs(embedRaw);
-   if(embedUrl&&/^https:\/\//i.test(embedUrl)){
-    const embedHtml=await get(embedUrl);
-    const scripts=embedHtml.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi)??[];
-    const languageVars:[string,string][]=[["videosOriginal","VO"],["videosLatino","Lat"],["videosCastellano","Cas"],["videosSubtitulado","Sub"]];
-    for(const [variable,language] of languageVars){
-     const script=scripts.map(tag=>tag.replace(/^<script\b[^>]*>/i,"").replace(/<\/script>$/i,"")).find(body=>body.includes("var "+variable))??"";
-     const array=new RegExp("var "+variable+"\\s*=\\s*(\\[[\\s\\S]*?\\]);").exec(script)?.[1]??"";
-     for(const match of array.matchAll(/\?id=([^"&]+)/g)){
-      const decoded=decodeBase64Ascii(match[1]);
-      if(!decoded||!/^https:\/\//i.test(decoded))continue;
-      if(/mp4upload\.com\//i.test(decoded)){
-       try{const direct=await resolvePublicMp4Upload(decoded,embedUrl);if(direct&&!urls.has(direct))urls.set(direct,{id:"gnula-"+language+"-mp4-"+urls.size,label:"GnulaHD · "+language+" · MP4",url:direct,mimeType:"video/mp4",headers:{Referer:decoded}});}catch(error){console.warn("GnulaHD public MP4 embed failed",error);}
-      }else if(/\.(?:mp4|m3u8)(?:$|[?#])/i.test(decoded)&&!urls.has(decoded)){
-       const hls=/\.m3u8(?:$|[?#])/i.test(decoded);
-       urls.set(decoded,{id:"gnula-"+language+"-"+urls.size,label:"GnulaHD · "+language+" · "+(hls?"HLS":"MP4"),url:decoded,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:embedUrl}});
+   // The current site nests its player inside wrappers; the previous first-closing-div
+   // expression could truncate the container before its iframe.
+   const iframeTags=html.match(/<iframe\b[^>]*>/gi)??[];
+   const languageVars:[string,string][]=[["videosOriginal","VO"],["videosLatino","Lat"],["videosCastellano","Cas"],["videosSubtitulado","Sub"]];
+   for(const iframeTag of iframeTags.slice(0,8)){
+    const embedRaw=/(?:src|data-src|data-lazy-src)=["']([^"']+)["']/i.exec(iframeTag)?.[1]?.replace(/&amp;/g,"&");
+    const embedUrl=abs(embedRaw);
+    if(!embedUrl||!/^https:\/\//i.test(embedUrl)||/^https:\/\/(?:www\.)?gnulahd\.nu(?:[/:?#]|$)/i.test(embedUrl))continue;
+    try{
+     const embedHtml=await get(embedUrl,target);
+     const scripts=embedHtml.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi)??[];
+     for(const [variable,language] of languageVars){
+      const script=scripts.map(tag=>tag.replace(/^<script\b[^>]*>/i,"").replace(/<\/script>$/i,"")).find(body=>body.includes("var "+variable))??"";
+      const array=new RegExp("var "+variable+"\\s*=\\s*(\\[[\\s\\S]*?\\]);").exec(script)?.[1]??"";
+      for(const match of array.matchAll(/\?id=([^"&]+)/g)){
+       const decoded=decodeBase64Ascii(match[1]);
+       if(!decoded||!/^https:\/\//i.test(decoded))continue;
+       if(/mp4upload\.com\//i.test(decoded)){
+        try{const direct=await resolvePublicMp4Upload(decoded,embedUrl);if(direct&&!urls.has(direct))urls.set(direct,{id:"gnula-"+language+"-mp4-"+urls.size,label:"GnulaHD · "+language+" · MP4",url:direct,mimeType:"video/mp4",headers:{Referer:decoded}});}catch(error){console.warn("GnulaHD public MP4 embed failed",error);}
+       }else if(/\.(?:mp4|m3u8)(?:$|[?#])/i.test(decoded)&&!urls.has(decoded)){
+        const hls=/\.m3u8(?:$|[?#])/i.test(decoded);
+        urls.set(decoded,{id:"gnula-"+language+"-"+urls.size,label:"GnulaHD · "+language+" · "+(hls?"HLS":"MP4"),url:decoded,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:embedUrl}});
+       }
       }
      }
-    }
+    }catch(error){console.warn("GnulaHD iframe inspection failed",embedUrl,error);}
    }
    return[...urls.values()];
   }catch(error){console.warn("GnulaHD source lookup failed",error);return[];}
