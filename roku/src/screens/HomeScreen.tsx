@@ -22,7 +22,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
   return {
     ...item,
-    subtitle: [kind, item.year ? String(item.year) : "", item.providerId ?? ""].filter(Boolean).join(" · "),
+    subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
     accent: accents[index % accents.length],
     rowTitle,
   };
@@ -38,7 +38,7 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: 30,
     cellSize: [200, 300],
     cellSpacing: [20, 22],
-    translation: [0, 490],
+    translation: [0, 465],
     width: 1370,
     height: 500,
     focusId: props.gridFocusId,
@@ -98,11 +98,8 @@ export function HomeScreen(props: HomeScreenProps) {
       <label translation={[0, 52]} text={count() ? `${count()} títulos en tus catálogos` : status()} color="0xAEB5C8FF" width={1300} height={34} />
       <group translation={[0, 54]}>
         <rectangle width={1370} height={30} color="0x171B28FF" />
-        <label translation={[18, 3]} text="PELÍCULAS" color="0xD7D9E4FF" width={180} height={26} />
-        <label translation={[210, 3]} text="SERIES" color="0xD7D9E4FF" width={140} height={26} />
-        <label translation={[370, 3]} text="ANIME" color="0xD7D9E4FF" width={140} height={26} />
-        <label translation={[530, 3]} text="CORTOMETRAJES" color="0xD7D9E4FF" width={240} height={26} />
-        <label translation={[1110, 3]} text="CATÁLOGO" color="0xB8A7FFFF" width={220} height={26} />
+        <label translation={[18, 3]} text="PELÍCULAS  ·  SERIES  ·  ANIME  ·  CORTOMETRAJES" color="0xD7D9E4FF" width={900} height={26} />
+        <label translation={[1030, 3]} text="CATÁLOGOS" color="0xB8A7FFFF" width={280} height={26} />
       </group>
       {featured() ? (
         <group translation={[0, 96]}>
@@ -113,7 +110,7 @@ export function HomeScreen(props: HomeScreenProps) {
           <label translation={[42, 78]} text={featured()!.title} color="0xFFFFFFFF" width={920} height={64} font="font:LargeBoldSystemFont" />
           <label translation={[42, 150]} text={featured()!.overview ?? featured()!.subtitle} color="0xE1E4ECFF" width={900} height={72} />
           <group translation={[42, 224]}>
-            <FocusActionButton label="▶  VER AHORA" onSelect={() => props.onOpen(featured()!, 0, 0)} width={300} />
+            <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={300} />
           </group>
           <poster uri={featured()!.posterUrl ?? ""} translation={[1080, 20]} width={190} height={250} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
@@ -124,7 +121,7 @@ export function HomeScreen(props: HomeScreenProps) {
         <label translation={[760, 12]} text="NOVEDADES   ·   MÁS VISTO   ·   RECOMENDADOS" color="0xAEB5C8FF" width={590} height={34} />
       </group>
       {grid.element}
-      <label translation={[0, 1020]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0x7F8799FF" width={1300} height={28} />
+      <label translation={[0, 960]} text="Elige una portada para ver su ficha y las fuentes disponibles." color="0x7F8799FF" width={1300} height={28} />
     </group>
   );
 }
