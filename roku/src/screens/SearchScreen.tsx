@@ -1,5 +1,7 @@
 import { createSignal } from "@roku-sdk/solid";
 import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@roku-sdk/flex-grid";
+import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight";
+import { useFocusActions } from "@roku-sdk/navigation";
 import { StandardKeyboardDialog } from "@roku-sdk/components";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { MediaCard } from "../domain/media";
@@ -30,6 +32,8 @@ export function SearchScreen(props: {
   initialFocusId: object;
   onOpen: (item: DemoTitle, row: number, column: number) => void;
 }) {
+  const { focusedId } = useFocusActions();
+  const gridRegionIsFocused = () => focusedId() === searchGridFocusId;
   const [showKeyboard, setShowKeyboard] = createSignal(false);
   const [closeKeyboard, setCloseKeyboard] = createSignal(false);
   const [query, setQuery] = createSignal("");
@@ -51,6 +55,7 @@ export function SearchScreen(props: {
       vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
     },
     getCellComponent: () => PosterCard,
+    plugins: [createFocusHighlightPlugin({ visible: gridRegionIsFocused, renderNode: false })],
     onItemSelected: (_row, column, item) => {
       if (!item) return false;
       props.onOpen(item, 0, column);
