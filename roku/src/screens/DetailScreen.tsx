@@ -54,7 +54,7 @@ export function DetailScreen(props: {
       </group>
       <group translation={[0, 430]}>
         <label text={props.item.type === "movie" ? "DETALLES DE LA PELÍCULA" : "EPISODIOS Y TEMPORADAS"} color="0xFFFFFFFF" width={1000} height={32} font="font:MediumBoldSystemFont" />
-        <label translation={[0, 38]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : props.item.type === "movie" ? "Película completa" : episodeCount ? "Selecciona un episodio para cargar sus fuentes." : "El proveedor no devolvió episodios para este título."} color="0x92929AFF" width={1300} height={28} />
+        <label translation={[0, 38]} text={"Episodios " + episodeCount + " disponibles. " + (selectedEpisode ? "Seleccionado: " + selectedEpisode.title : props.item.type === "movie" ? "Película completa" : episodeCount ? "Selecciona un episodio para cargar sus fuentes." : "El proveedor no devolvió episodios para este título."} color="0x92929AFF" width={1300} height={28} />
         {episodeCount > 0 ? (
           <FocusBoundary focusId={episodeFocusRegionId} navigation="horizontal" initialFocus={episodeFocusIds[0]} rememberLastFocus={true}
             onUnhandledKey={{ right: onPress(() => moveEpisodeWindow(1)), left: onPress(() => moveEpisodeWindow(-1)) }}>
