@@ -23,6 +23,13 @@ export function inferStreamFormat(source: PlaybackSource): RokuStreamFormat | un
   return extension ? EXTENSION_FORMATS[extension] : undefined;
 }
 
+/** True only for stream formats exposed by Roku's SceneGraph Video node. */
+export function isRokuPlayableSource(source: PlaybackSource): boolean {
+  if (validatePlaybackSource(source).length > 0) return false;
+  const format = inferStreamFormat(source);
+  return format === "mp4" || format === "hls" || format === "dash" || format === "ism" || format === "mkv";
+}
+
 export function validatePlaybackSource(source: PlaybackSource): string[] {
   const errors: string[] = [];
   if (!/^https?:\/\//i.test(source.url)) {
