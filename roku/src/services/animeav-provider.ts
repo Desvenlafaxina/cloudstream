@@ -224,9 +224,8 @@ export class AnimeAVProvider implements CloudStreamProvider {
   async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
     const url = pageUrl(mediaId);
     if (!url) return [];
-    const requestUrl = url.replace(/\/+$/, "").split("/").length > 0 ? url.replace(/\/+$/, "").replace(/\/[^/]+$/, "") : url;
-    const html = await requestHtml(requestUrl);
-    return parseEpisodes(html, requestUrl);
+    const html = await requestHtml(url);
+    return parseEpisodes(html, url);
   }
 
   async getPlaybackSources(_mediaId: string, _episodeId?: string): Promise<PlaybackSource[]> {
