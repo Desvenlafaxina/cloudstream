@@ -270,8 +270,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
     const target = episodeUrl ?? seriesUrl;
     if (!target) return [];
     try {
-      const parsed = new URL(target);
-      if (parsed.hostname !== "animeav1.com" && parsed.hostname !== "www.animeav1.com") return [];
+      if (!/^https:\/\/(?:www\.)?animeav1\.com\//i.test(target)) return [];
       const html = await requestHtml(target);
       const videoBlocks = html.match(/<video\b[^>]*>[\s\S]*?<\/video>/gi) ?? [];
       const candidates: string[] = [];
