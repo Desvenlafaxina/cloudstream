@@ -88,7 +88,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
                 setPlaybackStatus("Conectando / cargando…");
               } else if (state === "paused") {
                 clearWatchdog();
-                setPlaybackStatus("En pausa");
+                setPlaybackStatus("");
               }
             }}
             onError={(message: string) => {
