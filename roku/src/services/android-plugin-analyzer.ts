@@ -14,6 +14,7 @@ export interface AndroidPluginAnalysis {
   capabilities: string[];
   androidApis: string[];
   detectedMethods: string[];
+  providerMethodSignatures: string[];
   providerClasses: DexProviderClass[];
   detectedCalls: string[];
   stringLiterals: string[];
@@ -164,12 +165,13 @@ interface DexProviderClass {
   superclass: string;
   interfaces: string[];
   methods: string[];
+  signatures: string[];
   calls: string[];
   literals: string[];
   analyzedMethodBodies: number;
 }
 interface DexCodeSignals { calls: string[]; literals: string[]; analyzed: number; }
-function inspectDexCode(bytes: Uint8Array, codeOffset: number, methodNames: Array<{ owner: string; name: string }>, strings: string[]): DexCodeSignals {
+function inspectDexCode(bytes: Uint8Array, codeOffset: number, methodNames: Array<{ owner: string; name: string; signature?: string }>, strings: string[]): DexCodeSignals {
   if (!codeOffset) return { calls: [], literals: [], analyzed: 0 };
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const fileSize = view.getUint32(32, true);
@@ -211,6 +213,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
   const fileSize = view.getUint32(32, true);
   const stringCount = view.getUint32(56, true), stringOffset = view.getUint32(60, true);
   const typeCount = view.getUint32(64, true), typeOffset = view.getUint32(68, true);
+  const protoCount = view.getUint32(72, true), protoOffset = view.getUint32(76, true);
   const methodCount = view.getUint32(88, true), methodOffset = view.getUint32(92, true);
   const classCount = view.getUint32(96, true), classOffset = view.getUint32(100, true);
   const validTable = (count: number, offset: number, width: number, max: number) =>
@@ -218,6 +221,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
   if (fileSize > bytes.length || fileSize < 0x70 ||
       !validTable(stringCount, stringOffset, 4, 250000) ||
       !validTable(typeCount, typeOffset, 4, 250000) ||
+      !validTable(protoCount, protoOffset, 12, 250000) ||
       !validTable(methodCount, methodOffset, 8, 500000) ||
       !validTable(classCount, classOffset, 32, 100000)) throw new Error("Tablas class_defs DEX fuera de rango.");
   const strings: string[] = [];
@@ -229,9 +233,30 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
     strings.push(cursor < fileSize ? decodeUtf8(bytes.subarray(start, cursor)) : "");
   }
   const types = Array.from({ length: typeCount }, (_, i) => strings[view.getUint32(typeOffset + i * 4, true)] ?? "");
+  const readableType = (descriptor: string): string => {
+    const primitives: Record<string, string> = { V: "void", Z: "boolean", B: "byte", S: "short", C: "char", I: "int", J: "long", F: "float", D: "double" };
+    let dimensions = 0;
+    while (descriptor[dimensions] === "[") dimensions++;
+    const base = descriptor.slice(dimensions);
+    return (primitives[base] ?? normalize(base)) + "[]".repeat(dimensions);
+  };
+  const prototypes = Array.from({ length: protoCount }, (_, i) => {
+    const at = protoOffset + i * 12;
+    const returnType = readableType(types[view.getUint32(at + 4, true)] ?? "?");
+    const parametersOffset = view.getUint32(at + 8, true);
+    const parameters: string[] = [];
+    if (parametersOffset) {
+      if (parametersOffset + 4 > fileSize) throw new Error("Lista de parámetros DEX fuera de rango.");
+      const count = view.getUint32(parametersOffset, true);
+      if (count > 1024 || parametersOffset + 4 + count * 2 > fileSize) throw new Error("Lista de parámetros DEX inválida.");
+      for (let j = 0; j < count; j++) parameters.push(readableType(types[view.getUint16(parametersOffset + 4 + j * 2, true)] ?? "?"));
+    }
+    return "(" + parameters.join(", ") + "): " + returnType;
+  });
   const methodNames = Array.from({ length: methodCount }, (_, i) => {
-    const at = methodOffset + i * 8;
-    return { owner: types[view.getUint16(at, true)] ?? "", name: strings[view.getUint32(at + 4, true)] ?? "" };
+    const at = methodOffset + i * 8, owner = types[view.getUint16(at, true)] ?? "";
+    const proto = view.getUint16(at + 2, true), name = strings[view.getUint32(at + 4, true)] ?? "";
+    return { owner, name, signature: (owner ? normalize(owner) + "." : "") + name + (prototypes[proto] ?? "(?): ?") };
   });
   const normalize = (descriptor: string) => descriptor.startsWith("L") && descriptor.endsWith(";")
     ? descriptor.slice(1, -1).split("/").join(".") : descriptor;
@@ -252,6 +277,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
     }
     const providerBase = /MainAPI/i.test(superclass) || interfaces.some(name => /MainAPI/i.test(name));
     const methods: string[] = [];
+    const signatures: string[] = [];
     const calls = new Set<string>(), literals = new Set<string>();
     let analyzedMethodBodies = 0;
     if (dataOffset > 0 && dataOffset < fileSize) {
@@ -274,7 +300,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
           const access = readUleb128(bytes, cursor); cursor = access.next;
           const code = readUleb128(bytes, cursor); cursor = code.next;
           const method = methodNames[methodIndex];
-          if (method && method.name) methods.push(method.name);
+          if (method && method.name) { methods.push(method.name); if (/search|load|mainPage|episode|link|subtitle/i.test(method.name) && method.signature) signatures.push(method.signature); }
           if (code.value && (providerBase || /^(search|load|loadMainPage|loadLinks|loadEpisodes|getMainPage)$/i.test(method?.name ?? ""))) {
             analyzedMethodBodies++;
             const signals = inspectDexCode(bytes, code.value, methodNames, strings);
@@ -293,6 +319,7 @@ function extractDexProviderClasses(bytes: Uint8Array): DexProviderClass[] {
       superclass: normalize(superclass),
       interfaces: interfaces.map(normalize).slice(0, 12),
       methods: [...new Set(methods)].filter(name => /search|load|mainPage|episode|link|subtitle/i.test(name)).slice(0, 24),
+      signatures: [...new Set(signatures)].slice(0, 24),
       calls: [...calls].slice(0, 80),
       literals: [...literals].slice(0, 80),
       analyzedMethodBodies,
@@ -364,6 +391,7 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
   const detectedMethods = [...new Set(dexFiles.flatMap(name => extractDexMethods(entries[name])))].slice(0, 100);
   const providerClasses = dexFiles.flatMap(name => extractDexProviderClasses(entries[name])).slice(0, 60);
   const detectedCalls = [...new Set(providerClasses.flatMap(item => item.calls))].slice(0, 100);
+  const providerMethodSignatures = [...new Set(providerClasses.flatMap(item => item.signatures))].slice(0, 100);
   const stringLiterals = [...new Set(providerClasses.flatMap(item => item.literals))].slice(0, 100);
   const networkEndpoints = [...new Set(stringLiterals.flatMap(value => {
     const matches = value.match(/https?:\/\/[^\s"'<>]+|\/(?:api|search|movie|series|episode|source|stream|v\d+)[^\s"'<>]*/gi) ?? [];
@@ -408,5 +436,5 @@ export async function analyzeAndroidCloudStreamPlugin(url: string): Promise<Andr
       ? "Port manual por módulos: reemplazar dependencias Android/WebView, cookies y parseo antes de integrar el proveedor."
       : "Completar el mapa de operaciones y dependencias. No se ha demostrado todavía que el plugin pueda convertirse automáticamente.";
   const fileName = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "plugin.cs3");
-  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerClasses, detectedCalls, stringLiterals, networkEndpoints, analyzedMethodBodies, operationCoverage, portabilityFindings, portabilityAssessment, complexity, recommendation };
+  return { fileName, archiveBytes: buffer.byteLength, dexFiles, classFiles, packages, capabilities, androidApis, detectedMethods, providerMethodSignatures, providerClasses, detectedCalls, stringLiterals, networkEndpoints, analyzedMethodBodies, operationCoverage, portabilityFindings, portabilityAssessment, complexity, recommendation };
 }
