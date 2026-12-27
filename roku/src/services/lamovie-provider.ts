@@ -18,7 +18,21 @@ type LaMoviePost = {
   overview?: string;
   release_date?: string;
   rating?: string | number;
-  images?: { poster?: string | { url?: string; path?: string }; backdrop?: string | { url?: string; path?: string } };
+  images?: {
+    poster?: string | { url?: string; path?: string; src?: string; source_url?: string };
+    backdrop?: string | { url?: string; path?: string; src?: string; source_url?: string };
+    poster_path?: string;
+    backdrop_path?: string;
+    thumbnail?: string | { url?: string; path?: string; src?: string; source_url?: string };
+  };
+  poster?: string | { url?: string; path?: string; src?: string; source_url?: string };
+  poster_path?: string;
+  poster_url?: string;
+  thumbnail?: string | { url?: string; path?: string; src?: string; source_url?: string };
+  featured_image?: string | { url?: string; path?: string; src?: string; source_url?: string };
+  backdrop?: string | { url?: string; path?: string; src?: string; source_url?: string };
+  backdrop_path?: string;
+  backdrop_url?: string;
 };
 type ApiResponse<T> = { error?: boolean; data?: T };
 type ListingData = { posts?: LaMoviePost[]; pagination?: { current_page?: number; last_page?: number } };
@@ -59,13 +73,23 @@ function pathFromType(type?: string): string {
   if (type === "novels") return "novelas";
   return "peliculas";
 }
-function imageUrl(value: string | { url?: string; path?: string } | undefined, size: "w500" | "w1280"): string | undefined {
-  const raw = typeof value === "string" ? value : value?.url ?? value?.path;
+function imageUrl(value: unknown, size: "w500" | "w1280"): string | undefined {
+  const raw = typeof value === "string" ? value : value && typeof value === "object"
+    ? (() => {
+        const image = value as Record<string, unknown>;
+        for (const key of ["url", "source_url", "src", "path", "full", "original"]) {
+          if (typeof image[key] === "string" && image[key]) return image[key] as string;
+        }
+        return undefined;
+      })()
+    : undefined;
   if (!raw) return undefined;
-  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^https:\/\//i.test(raw)) return raw;
+  if (/^http:\/\//i.test(raw)) return raw.replace(/^http:/i, "https:");
   if (raw.startsWith("//")) return "https:" + raw;
-  // LaMovie's API returns TMDB poster_path/backdrop_path values, not site-relative image URLs.
-  if (raw.startsWith("/")) return "https://image.tmdb.org/t/p/" + size + raw;
+  if (/^\/(?:wp-content|uploads|media)\//i.test(raw)) return BASE + raw;
+  if (/^\/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(raw)) return "https://image.tmdb.org/t/p/" + size + raw;
+  if (raw.startsWith("/")) return BASE + raw;
   return undefined;
 }
 function toCard(post: LaMoviePost): MediaCard | undefined {
@@ -76,8 +100,15 @@ function toCard(post: LaMoviePost): MediaCard | undefined {
     id: "lamovie:" + postType + ":" + post.slug + ":" + post._id,
     providerId: "lamovie",
     title: clean(post.title),
-    posterUrl: imageUrl(post.images?.poster, "w500"),
-    backdropUrl: imageUrl(post.images?.backdrop, "w1280"),
+    posterUrl: imageUrl(
+      post.images?.poster ?? post.images?.poster_path ?? post.poster ?? post.poster_path ??
+      post.poster_url ?? post.thumbnail ?? post.featured_image ?? post.images?.thumbnail,
+      "w500",
+    ),
+    backdropUrl: imageUrl(
+      post.images?.backdrop ?? post.images?.backdrop_path ?? post.backdrop ?? post.backdrop_path ?? post.backdrop_url,
+      "w1280",
+    ),
     overview: post.overview ? clean(post.overview) : undefined,
     year: post.release_date ? Number(post.release_date.slice(0, 4)) || undefined : undefined,
     rating: post.rating == null ? undefined : String(post.rating),
