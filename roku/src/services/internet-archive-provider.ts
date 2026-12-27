@@ -35,9 +35,10 @@ function lengthSeconds(value?: string | number): number {
 function playable(file: ArchiveFile): boolean {
   const format = (file.format ?? "").toLowerCase();
   const name = (file.name ?? "").toLowerCase();
-  return (format.includes("mpeg4") || format.includes("h.264") ||
-    format.includes("matroska") || /\\.(mp4|m4v|mov|mkv)$/.test(name)) &&
-    lengthSeconds(file.length) >= 10;
+  const isKnownVideo = format.includes("mpeg4") || format.includes("h.264") ||
+    format.includes("matroska") || /\.(mp4|m4v|mov|mkv)$/.test(name);
+  const duration = lengthSeconds(file.length);
+  return isKnownVideo && (duration === 0 || duration >= 10);
 }
 function mime(file: ArchiveFile): string | undefined {
   const name = (file.name ?? "").toLowerCase();
