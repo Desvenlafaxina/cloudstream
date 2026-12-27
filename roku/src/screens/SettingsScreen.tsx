@@ -27,7 +27,7 @@ export function SettingsScreen(props: { initialFocusId: object; onBack: () => vo
         </group>
       ))}
       <group translation={[1140, 850]}>
-        <FocusActionButton label="←  VOLVER" focusId={props.initialFocusId} onSelect={props.onBack} width={270} compact={true} />
+        <FocusActionButton label="VOLVER AL INICIO" focusId={props.initialFocusId} onSelect={props.onBack} width={270} compact={true} />
       </group>
     </group>
   );
