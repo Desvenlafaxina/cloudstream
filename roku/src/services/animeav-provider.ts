@@ -276,7 +276,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
       const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
       const script = scripts
         .map(item => item.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))
-        .find(item => item.includes("node_ids")) ?? "";
+        .find(item => item.includes("embeds:")) ?? "";
       const embeds = script.split("embeds:")[1]?.split("downloads:")[0] ?? "";
       const languageBlocks = [...embeds.matchAll(/(SUB|DUB)\s*:\s*\[([^\]]*)\]/gi)];
       const serverPattern = /\{\s*server\s*:\s*"([^"]*)"\s*,\s*url\s*:\s*"([^"]*)"\s*\}/g;
@@ -329,6 +329,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
               "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
               Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
               Referer: target,
+              "Sec-Fetch-Site": "same-origin",
             },
           });
         }
@@ -349,6 +350,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
             "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
             Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,*/*",
             Referer: target,
+            "Sec-Fetch-Site": "same-origin",
           },
         });
       }
