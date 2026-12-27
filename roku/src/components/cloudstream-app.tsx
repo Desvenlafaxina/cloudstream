@@ -76,9 +76,10 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
           lookupErrors.push("No está instalado el proveedor " + item.providerId + ".");
         }
 
-        // Always try title lookup as a fallback, including cards typed as "other".
-        // Catalog cards can carry a missing or stale provider ID.
-        if (!sources.length) {
+        // Fall back whenever the direct provider did not return a source Roku can use.
+        // A non-empty list may still contain expired URLs or unsupported formats.
+        // Catalog cards can also carry a missing or stale provider ID.
+        if (!sources.some(isRokuPlayableSource)) {
           const titleProviders = catalogProviders.getAll().filter(candidate => candidate.findSourcesForTitle);
           const providerResults = await Promise.allSettled(
             titleProviders.map(async candidate => ({
@@ -99,8 +100,11 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             }
           }
         }
-        const rejectedSources = sources.filter(source => validatePlaybackSource(source).length > 0);
-        const playableSources = sources.filter(isRokuPlayableSource);
+        // Merge duplicate links returned by direct and title-based lookups without
+        // discarding provider labels for genuinely distinct alternatives.
+        const uniqueSources = [...new Map(sources.map(source => [source.url, source])).values()];
+        const rejectedSources = uniqueSources.filter(source => validatePlaybackSource(source).length > 0);
+        const playableSources = uniqueSources.filter(isRokuPlayableSource);
         const diagnostic = playableSources.length ? undefined
           : lookupErrors.length
             ? lookupErrors.slice(0, 3).join(" | ").slice(0, 240)
