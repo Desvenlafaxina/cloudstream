@@ -245,7 +245,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         <group>
           <label color="0xFFFFFFFF" translation={[90,48]} text="CloudStream" width={600} height={76} />
           <label color="0x9D9DA8FF" translation={[92,124]} text="ROKU EDITION" width={350} height={32} />
-          <FocusableGroup>
+          <FocusableGroup rememberLastFocus={true}>
           {sections.map((section,index)=>(
             <Focusable id={`nav-item-${index}`} hasPreferredFocus={index===0}
               nextFocusUp={index>0?`nav-item-${index-1}`:""}
