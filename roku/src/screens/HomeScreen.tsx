@@ -59,9 +59,9 @@ export function HomeScreen(props: HomeScreenProps) {
         const providerRows = await catalogProviders.getHomeRows();
         const unique = new Map<string, MediaCard>();
         for (const row of providerRows) for (const item of row.items) {
-          if (item.posterUrl && !unique.has(item.id)) unique.set(item.id, item);
+          if (!unique.has(item.id)) unique.set(item.id, item);
         }
-        const items = [...unique.values()].slice(0, 25).map(toTitle);
+        const sourceItems = [...unique.values()].slice(0, 25);\n        const items = await Promise.all(sourceItems.map(async (item, index) => {\n          const title = toTitle(item, index);\n          if (item.providerId === "open-media") title.playbackSources = await catalogProviders.getPlaybackSources(item.id);\n          return title;\n        }));
         const rows: DemoTitle[][] = [];
         for (let i = 0; i < 5; i += 1) rows.push(items.slice(i * 5, i * 5 + 5));
         grid.updateRows(0, rows);
