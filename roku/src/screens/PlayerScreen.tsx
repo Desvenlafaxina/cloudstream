@@ -29,7 +29,9 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     }).catch(error => console.warn("Could not save playback progress", error));
   };
   const armWatchdog = () => {
-    clearWatchdog();
+    // Start one deadline per playback attempt. Repeated buffering notifications
+    // must not keep postponing the timeout forever.
+    if (watchdog !== undefined) return;
     watchdog = setTimeout(() => {
       setStalled(true);
       setPlaybackStatus("La fuente no respondió");
@@ -42,6 +44,10 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
   });
 
   onMount(() => {
+    // Some Roku firmware/network failures never emit a state transition.
+    // Start the watchdog as soon as the player screen mounts, not only after
+    // receiving a "buffering" event.
+    if (source) armWatchdog();
     void repository.getProgress(props.item.id).then(progress => {
       setResumePosition(progress?.positionSeconds ?? 0);
       setProgressReady(true);
