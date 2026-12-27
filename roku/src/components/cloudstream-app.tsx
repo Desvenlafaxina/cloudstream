@@ -91,13 +91,18 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       }
     })();
   };
-  const openPlayer = () => {
+  const openPlayer = (sourceIndex: number) => {
     const route = currentRoute();
     if (route.name === "detail" && route.item.playbackSources?.some(source =>
       validatePlaybackSource(source).length === 0 &&
       ["mp4", "hls"].includes(inferStreamFormat(source) ?? "")
     )) {
-      setRouteStack(stack => [...stack, { name: "player", item: route.item }]);
+      const sources = route.item.playbackSources ?? [];
+      const selected = sources[sourceIndex];
+      if (selected) {
+        const orderedItem = { ...route.item, playbackSources: [selected, ...sources.filter((_, index) => index !== sourceIndex)] };
+        setRouteStack(stack => [...stack, { name: "player", item: orderedItem }]);
+      }
     }
   };
   const canGoBack = () => {
