@@ -47,7 +47,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const openDetail = (item: DemoTitle, row: number, column: number) => {
     setRestoreRow(row);
     setRestoreColumn(column);
-    const directProvider = item.providerId === "open-media" || item.providerId === "internet-archive" || item.providerId === "invidious-youtube";
+    const directProvider = !!item.providerId;
     const canLookupSource = directProvider || ["movie", "series", "anime"].includes(item.type);
     const detailItem: DemoTitle = {
       ...item,
