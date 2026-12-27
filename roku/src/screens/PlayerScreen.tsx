@@ -29,7 +29,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     // A playback error (including an audio-track/decoder failure) is a failed
     // source even if Roku briefly reported "playing". Only natural completion
     // is excluded from fallback because it does not call this handler.
-    if ((attemptStarted && !force) || sourceIndex() >= sources.length - 1) return false;
+    if ((attemptStarted && !force) || failedSourceIndex === sourceIndex() || sourceIndex() >= sources.length - 1) return false;
+    failedSourceIndex = sourceIndex();
     clearWatchdog();
     attemptStarted = false;
     lastPositionSeconds = 0;
