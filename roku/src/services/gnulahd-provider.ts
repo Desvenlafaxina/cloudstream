@@ -65,7 +65,8 @@ export class GnulaHDProvider implements CloudStreamProvider {
    for(const url of findPublishedMediaUrls(html,target)){
     urls.set(url,{id:"gnula-direct-"+urls.size,label:"GnulaHD · "+(/\.m3u8(?:$|[?#])/i.test(url)?"HLS directo":"MP4 directo"),url,mimeType:/\.m3u8(?:$|[?#])/i.test(url)?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
    }
-   const iframeTag=/<iframe\b[^>]*>/i.exec(html)?.[0]??"";
+   const playerContainer=/<div\b[^>]*class=["'][^"']*player-embed[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(html)?.[1]??html;
+   const iframeTag=/<iframe\b[^>]*>/i.exec(playerContainer)?.[0]??"";
    const embedRaw=/\bsrc=["']([^"']+)["']/i.exec(iframeTag)?.[1];
    const embedUrl=abs(embedRaw);
    if(embedUrl&&/^https:\/\//i.test(embedUrl)){
