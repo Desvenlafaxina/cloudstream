@@ -1,5 +1,5 @@
 import { createSignal } from "@roku-sdk/solid";
-import { VoiceTextEditBox, ButtonRow, Focusable, FocusableGroup } from "@roku-sdk/components";
+import { VoiceTextEditBox, ButtonRow, Focusable, FocusableGroup, KeyHandler } from "@roku-sdk/components";
 import { defineAnchorNode, type AnchorNodeImplementation } from "@roku-sdk/rsg-ts";
 import providerConfigs from "../config/providers.json";
 import catalogConfig from "../config/catalog.json";
@@ -33,7 +33,8 @@ for (const config of providerConfigs as JsonProviderConfig[]) {
   catch (error) { console.warn("CloudStream provider configuration rejected", error); }
 }
 const playback = new PlaybackSession();
-const repository = new AppRepository(new RokuRegistryStorage());
+const deviceStorage = new RokuRegistryStorage();
+const repository = new AppRepository(deviceStorage);
 const categories: Array<{ label: string; type?: CloudStreamMediaType }> = [
   { label: "Todo" }, { label: "Películas", type: "movie" },
   { label: "Series", type: "series" }, { label: "Anime", type: "anime" },
@@ -53,6 +54,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const [searchQuery, setSearchQuery] = createSignal("");
   const [searchResults, setSearchResults] = createSignal<MediaCard[]>([]);
   const [providerManifestText, setProviderManifestText] = createSignal("");
+  const [customProviderIds, setCustomProviderIds] = createSignal<string[]>([]);
   const [favorites, setFavorites] = createSignal<MediaCard[]>([]);
   const [history, setHistory] = createSignal<MediaCard[]>([]);
   const [storageReady, setStorageReady] = createSignal(false);
@@ -126,10 +128,27 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
     if (playback.state.status === "error") { setMessage(playback.state.error ?? "Fuente no compatible."); return; }
     setPlaying(source); setPlaybackState("loading"); setMessage("");
   };
-  void loadHome();
-  void refreshSavedData();
+  const initialize = async () => {
+    try {
+      const saved = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
+      const loaded: string[] = [];
+      for (const config of saved) {
+        try { registry.register(new HttpJsonProvider(config)); loaded.push(config.id); }
+        catch (error) { console.warn("Saved provider skipped", error); }
+      }
+      setCustomProviderIds(loaded);
+    } catch (error) { console.warn("Could not restore custom providers", error); }
+    await Promise.all([loadHome(), refreshSavedData()]);
+  };
+  void initialize();
   const sections = ["Inicio", "Buscar", "Favoritos", "Historial", "Extensiones", "Ajustes"];
   return (
+    <KeyHandler keys={["back"]} gainFocus onKeyEvent={({key,press})=>{
+      if (!press || key !== "back") return;
+      if (playing()) { setPlaying(undefined); playback.reset(); setPlaybackState("idle"); return; }
+      if (selectedMedia()) { setSelectedMedia(undefined); setEpisodes([]); setSources([]); setMessage(""); return; }
+      if (activeSection() !== "Inicio") { setActiveSection("Inicio"); void loadHome(); return; }
+    }}>
     <group>
       <rectangle color="0x101014FF" width={1920} height={1080} />
       {playing() ? (
@@ -213,15 +232,31 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
               <button translation={[0,310]} text="Instalar proveedor" onButtonSelected={()=>{
                 try {
                   const config = JSON.parse(providerManifestText()) as JsonProviderConfig;
+                  if (customProviderIds().includes(config.id)) throw new Error("Ese proveedor ya está instalado.");
                   registry.register(new HttpJsonProvider(config));
+                  const nextIds = [...customProviderIds(), config.id];
+                  setCustomProviderIds(nextIds);
+                  const savedConfigs = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
+                  await deviceStorage.set("custom-providers", [...savedConfigs.filter(item=>item.id!==config.id), config]);
                   setProviderManifestText("");
-                  setMessage("Proveedor Roku instalado en esta sesión: "+config.name);
+                  setMessage("Proveedor instalado y guardado en este dispositivo: "+config.name);
                 } catch(error) {
                   setMessage(error instanceof Error ? error.message : "Manifiesto inválido. Revisa el JSON y sus endpoints.");
                 }
               }}/>
               <label color="0xBDBDC7FF" translation={[0,390]} text="Nota: esta instalación es temporal hasta cerrar la aplicación. Los paquetes Android .cs3/DEX no son compatibles con Roku." width={1700} height={100}/>
-              <ButtonRow translation={[0,510]} buttons={registry.list().map(p=>"Activo · "+p.name)} onButtonSelected={()=>setMessage("Los proveedores integrados no se pueden quitar desde esta pantalla.")}/>
+              <label color="0xFFFFFFFF" translation={[0,510]} text="Proveedores personalizados (selecciona para desinstalar)" width={1600} height={48}/>
+              <ButtonRow translation={[0,565]} buttons={registry.list().filter(p=>customProviderIds().includes(p.id)).map(p=>"Quitar · "+p.name)} onButtonSelected={async (index:number)=>{
+                const custom = registry.list().filter(p=>customProviderIds().includes(p.id));
+                const selected = custom[index];
+                if (!selected) return;
+                registry.unregister(selected.id);
+                const next = customProviderIds().filter(id=>id!==selected.id);
+                setCustomProviderIds(next);
+                const configs = await deviceStorage.get<JsonProviderConfig[]>("custom-providers") ?? [];
+                await deviceStorage.set("custom-providers", configs.filter(config=>config.id!==selected.id));
+                setMessage("Proveedor desinstalado: "+selected.name);
+              }}/>
             </group>
             </Focusable>
           ) : activeSection()==="Ajustes" ? (
@@ -263,6 +298,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         </group>
       )}
     </group>
+    </KeyHandler>
   );
 };
 export default defineAnchorNode(CloudStreamAppDescriptor, CloudStreamApp);
