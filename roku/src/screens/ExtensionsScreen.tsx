@@ -164,7 +164,8 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 42]} text={"Complejidad estimada: " + pluginAnalysis()!.complexity + " · clases: " + pluginAnalysis()!.classFiles} color="0xB8C4DFFF" width={1300} height={36} />
           <label translation={[0, 80]} text={"Capacidades: " + (pluginAnalysis()!.capabilities.join(", ") || "sin patrones reconocidos")} color="0xAEB3C2FF" width={1400} height={48} />
           <label translation={[0, 132]} text={"API Android: " + (pluginAnalysis()!.androidApis.join(", ") || "sin referencias reconocidas")} color="0xAEB3C2FF" width={1400} height={48} />
-          <label translation={[0, 184]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
+          <label translation={[0, 184]} text={"Métodos detectados: " + (pluginAnalysis()!.detectedMethods.slice(0, 8).join(", ") || "sin métodos reconocibles")} color="0xAEB3C2FF" width={1400} height={76} />
+          <label translation={[0, 262]} text={pluginAnalysis()!.recommendation} color="0xB8C4DFFF" width={1400} height={68} />
         </group>
       )}
       <label translation={[0, importReport() ? 690 : pluginAnalysis() ? 600 : 315]} text="Repositorios Roku guardados" color="0xFFFFFFFF" width={1300} height={42} font="font:MediumBoldSystemFont" />
