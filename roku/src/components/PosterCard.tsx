@@ -4,54 +4,67 @@ import type { DemoTitle } from "../domain/demo-catalog";
 
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
   <group>
-    <rectangle width={props.width} height={props.height} color="0x17272AFF" effect={<effect borderRadius={14} />} />
+    <rectangle width={props.width} height={props.height} color="0x171719FF" effect={<effect borderRadius={12} />} />
     <poster
       shaderCompatible
       uri={props.item?.posterUrl ?? ""}
-      width={props.width - 6}
-      height={props.height - 6}
-      translation={[3, 3]}
+      width={props.width - 4}
+      height={props.height - 4}
+      translation={[2, 2]}
       loadDisplayMode="scaleToFill"
-      effect={<effect borderRadius={12} />}
+      effect={<effect borderRadius={10} />}
       visible={!!props.item?.posterUrl}
     />
+    {!props.item?.posterUrl ? (
+      <group translation={[18, props.height * 0.34]}>
+        <label text="STREAMBOX" color="0x77777FFF" width={props.width - 36} height={28} font="font:SmallBoldSystemFont" />
+        <label translation={[0, 34]} text={props.item?.title ?? "Cargando"} color="0xFFFFFFFF" width={props.width - 36} height={64} font="font:MediumBoldSystemFont" />
+      </group>
+    ) : null}
     <rectangle
-      width={props.width - 6}
-      height={props.height * 0.42}
-      translation={[3, props.height * 0.58]}
-      color="0x10191FEF"
-      effect={<effect borderRadius={[0, 0, 12, 12]} />}
+      translation={[2, props.height * 0.59]}
+      width={props.width - 4}
+      height={props.height * 0.40}
+      color="0x08080BEF"
+      effect={<effect borderRadius={[0, 0, 10, 10]} />}
     />
-    <rectangle translation={[14, 14]} width={74} height={27} color="0x151B2CE8" effect={<effect borderRadius={8} />} />
+    <rectangle translation={[16, 16]} width={props.item?.providerId === "lamovie" ? 104 : 84} height={28}
+      color={props.item?.providerId === "lamovie" ? "0x8D1520F2" : "0x111116E8"} effect={<effect borderRadius={7} />} />
     <label
-      translation={[22, 19]}
-      width={60}
+      translation={[23, 21]}
+      width={props.item?.providerId === "lamovie" ? 90 : 72}
       height={20}
-      color="0xFFE0E3FF"
+      color="0xFFFFFFFF"
       font="font:SmallBoldSystemFont"
-      text={props.item?.type === "anime" ? "ANIME" : props.item?.type === "movie" ? "FILM" : props.item?.type === "series" ? "SERIE" : "PLAY"}
+      text={props.item?.providerId === "lamovie" ? "LAMOVIE" : props.item?.type === "anime" ? "ANIME" : props.item?.type === "movie" ? "PELÍCULA" : props.item?.type === "series" ? "SERIE" : "PLAY"}
     />
     <label
-      translation={[15, props.height * 0.70]}
-      width={props.width - 30}
-      height={58}
+      translation={[16, props.height * 0.70]}
+      width={props.width - 32}
+      height={54}
       color="0xFFFFFFFF"
       font="font:MediumBoldSystemFont"
       text={props.item?.title ?? "Cargando"}
     />
     <label
-      translation={[15, props.height * 0.90]}
-      width={props.width - 30}
+      translation={[16, props.height * 0.88]}
+      width={props.width - 32}
       height={24}
-      color="0xD6C3C8FF"
+      color="0xD0D0D5FF"
+      font="font:SmallSystemFont"
       text={props.item?.subtitle ?? ""}
     />
     <rectangle
       width={props.width}
       height={props.height}
       color="0x00000000"
-      effect={<effect borderRadius={14} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xFFE0E3FF" : "0xFFFFFF24"} />}
+      effect={<effect borderRadius={12} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xFFFFFFFF" : "0xFFFFFF22"} />}
     />
-    {props.focused() ? <rectangle translation={[0, props.height - 5]} width={props.width} height={5} color="0xFFE0E3FF" effect={<effect borderRadius={2} />} /> : null}
+    {props.focused() ? (
+      <>
+        <rectangle translation={[0, props.height - 7]} width={props.width} height={7} color="0xE50914FF" effect={<effect borderRadius={3} />} />
+        <rectangle translation={[props.width - 14, 0]} width={14} height={props.height} color="0xE50914AA" />
+      </>
+    ) : null}
   </group>
 );
