@@ -102,7 +102,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         }
         // Merge duplicate links returned by direct and title-based lookups without
         // discarding provider labels for genuinely distinct alternatives.
-        const uniqueSources = [...new Map(sources.map(source => [source.url, source])).values()];
+        const uniqueSources = [...new Map(sources.map(source => [`${source.url}|${JSON.stringify(source.headers ?? {})}`, source])).values()];
         const rejectedSources = uniqueSources.filter(source => validatePlaybackSource(source).length > 0);
         const playableSources = uniqueSources.filter(isRokuPlayableSource);
         const diagnostic = playableSources.length ? undefined
