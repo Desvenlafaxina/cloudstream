@@ -35,15 +35,16 @@ function lengthSeconds(value?: string | number): number {
 function playable(file: ArchiveFile): boolean {
   const format = (file.format ?? "").toLowerCase();
   const name = (file.name ?? "").toLowerCase();
-  const isKnownVideo = format.includes("mpeg4") || format.includes("h.264") ||
-    format.includes("matroska") || /\.(mp4|m4v|mov|mkv)$/.test(name);
+  // Roku's native Video node needs a stream/container it can decode.
+  // Do not advertise MKV/Matroska or arbitrary MOV files as playable.
+  const isKnownVideo = /\.(mp4|m4v)$/.test(name) &&
+    (format.includes("mpeg4") || format.includes("h.264") || format.includes("mp4") || format === "");
   const duration = lengthSeconds(file.length);
   return isKnownVideo && (duration === 0 || duration >= 10);
 }
 function mime(file: ArchiveFile): string | undefined {
   const name = (file.name ?? "").toLowerCase();
-  if (/\.(mp4|m4v|mov)$/.test(name)) return "video/mp4";
-  if (name.endsWith(".mkv") || (file.format ?? "").toLowerCase().includes("matroska")) return "video/x-matroska";
+  if (/\.(mp4|m4v)$/.test(name)) return "video/mp4";
   return undefined;
 }
 
@@ -92,21 +93,10 @@ export class InternetArchiveProvider implements CloudStreamProvider {
     return getJson<ArchiveMetadata>(`${this.base}/metadata/${encodeURIComponent(identifier)}`);
   }
 
-  async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
-    const data = await this.metadata(mediaId);
-    const files = (data.files ?? []).filter(playable);
-    const unique = new Map<string, ArchiveFile>();
-    for (const file of files) {
-      const key = file.original || file.name || "";
-      if (key && !unique.has(key)) unique.set(key, file);
-    }
-    if (unique.size <= 1) return [];
-    return [...unique.entries()].map(([id, file], index) => ({
-      id,
-      title: file.title || file.name || `Archivo ${index + 1}`,
-      episode: index + 1,
-      durationMs: lengthSeconds(file.length) * 1000 || undefined,
-    }));
+  // Archive files are alternate encodings/derivatives, not TV episodes.
+  // They are exposed as selectable playback sources by getPlaybackSources().
+  async getEpisodes(_mediaId: string): Promise<MediaEpisode[]> {
+    return [];
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
