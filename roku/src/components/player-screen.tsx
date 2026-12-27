@@ -44,8 +44,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
         <label color="0xFFFFFFFF" text="No se puede reproducir esta fuente" translation={[120, 120]} width={1500} height={70} />
         <label color="0xD0D0D8FF" text={errors.join(" ")} translation={[120, 220]} width={1600} height={100} />
         <FocusableGroup>
-          <Focusable id="player-error-back" hasPreferredFocus={true}>
-            <button translation={[120, 360]} text="Volver a la ficha" onButtonSelected={() => props.onExit?.()} />
+          <Focusable hasPreferredFocus={true}>
+            <button id="player-error-back" translation={[120, 360]} text="Volver a la ficha" onButtonSelected={() => props.onExit?.()} />
           </Focusable>
         </FocusableGroup>
       </group>
@@ -105,23 +105,23 @@ export function PlayerScreen(props: PlayerScreenProps) {
       <rectangle color="0x555560FF" translation={[72,958]} width={1776} height={7} />
       <rectangle color="0xE5E5EEFF" translation={[72,958]} width={progressWidth()} height={7} />
       <FocusableGroup>
-        <Focusable id="player-exit" hasPreferredFocus={true} nextFocusRight="player-back10">
-          <button translation={[72,985]} text="Volver a la ficha" onButtonSelected={() => props.onExit?.()} />
+        <Focusable hasPreferredFocus={true} nextFocusRight="player-back10">
+          <button id="player-exit" translation={[72,985]} text="Volver a la ficha" onButtonSelected={() => props.onExit?.()} />
         </Focusable>
-        <Focusable id="player-back10" nextFocusLeft="player-exit" nextFocusRight="player-pause">
-          <button translation={[330,985]} text="−10 s" onButtonSelected={() => seekBy(-10)} />
+        <Focusable nextFocusLeft="player-exit" nextFocusRight="player-pause">
+          <button id="player-back10" translation={[330,985]} text="−10 s" onButtonSelected={() => seekBy(-10)} />
         </Focusable>
-        <Focusable id="player-pause" nextFocusLeft="player-back10" nextFocusRight="player-resume">
-          <button translation={[500,985]} text="Pausa" onButtonSelected={() => videoRef.pause()} />
+        <Focusable nextFocusLeft="player-back10" nextFocusRight="player-resume">
+          <button id="player-pause" translation={[500,985]} text="Pausa" onButtonSelected={() => videoRef.pause()} />
         </Focusable>
-        <Focusable id="player-resume" nextFocusLeft="player-pause" nextFocusRight="player-forward10">
-          <button translation={[680,985]} text="Continuar" onButtonSelected={() => videoRef.resume()} />
+        <Focusable nextFocusLeft="player-pause" nextFocusRight="player-forward10">
+          <button id="player-resume" translation={[680,985]} text="Continuar" onButtonSelected={() => videoRef.resume()} />
         </Focusable>
-        <Focusable id="player-forward10" nextFocusLeft="player-resume" nextFocusRight="player-restart">
-          <button translation={[900,985]} text="+10 s" onButtonSelected={() => seekBy(10)} />
+        <Focusable nextFocusLeft="player-resume" nextFocusRight="player-restart">
+          <button id="player-forward10" translation={[900,985]} text="+10 s" onButtonSelected={() => seekBy(10)} />
         </Focusable>
-        <Focusable id="player-restart" nextFocusLeft="player-forward10">
-          <button translation={[1070,985]} text="Reiniciar" onButtonSelected={() => videoRef.replay()} />
+        <Focusable nextFocusLeft="player-forward10">
+          <button id="player-restart" translation={[1070,985]} text="Reiniciar" onButtonSelected={() => videoRef.replay()} />
         </Focusable>
       </FocusableGroup>
       <label color="0xBDBDC7FF" translation={[1280,914]} text={`Audio: menú Roku (*)  ·  Subtítulos: ${subtitleTracks.length ? `${subtitleTracks.length} disponibles` : "—"}`} width={590} height={34} />
