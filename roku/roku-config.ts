@@ -4,12 +4,12 @@ const config: RokuConfig = {
   app: {
     entryPoint: "src/index.ts",
     manifestEntries: {
-      title: "CloudStream",
+      title: "StreamBox",
       ui_resolutions: "fhd",
       rsg_version: "2.0",
       major_version: 0,
       minor_version: 1,
-      build_version: 189
+      build_version: 190
     }
   }
 };
