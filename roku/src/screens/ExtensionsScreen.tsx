@@ -43,8 +43,13 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
   const selectedRepository = () => repositories()[Math.min(repoIndex(), Math.max(0, repositories().length - 1))];
   const pageCount = () => Math.max(1, Math.ceil((selectedRepository()?.extensions.length ?? 0) / PAGE_SIZE));
   const visibleEntries = () => selectedRepository()?.extensions.slice(entryPage() * PAGE_SIZE, entryPage() * PAGE_SIZE + PAGE_SIZE) ?? [];
-  const visibleAndroidPlugins = () => importReport()?.plugins.slice(androidPage() * ANDROID_PAGE_SIZE, androidPage() * ANDROID_PAGE_SIZE + ANDROID_PAGE_SIZE) ?? [];
-  const androidPageCount = () => Math.max(1, Math.ceil((importReport()?.plugins.length ?? 0) / ANDROID_PAGE_SIZE));
+  const androidCatalogPlugins = () => importReport()?.plugins.filter(plugin =>
+    plugin.status === 1 &&
+    (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) &&
+    !(plugin.tvTypes ?? []).includes("NSFW")
+  ) ?? [];
+  const visibleAndroidPlugins = () => androidCatalogPlugins().slice(androidPage() * ANDROID_PAGE_SIZE, androidPage() * ANDROID_PAGE_SIZE + ANDROID_PAGE_SIZE);
+  const androidPageCount = () => Math.max(1, Math.ceil(androidCatalogPlugins().length / ANDROID_PAGE_SIZE));
 
   onMount(() => {
     void (async () => {
@@ -239,7 +244,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xA0A0A0FF" width={1280} height={32} />
           <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xFFB0B0FF" width={1280} height={44} />
           <label translation={[0, 116]} text={"CINE / SERIES COMPATIBLES: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length + " · ENTRADAS ACTIVAS DEL REPO"} color="0xA8D8A8FF" width={1280} height={30} />
-          <label translation={[0, 78]} text="Explora el listado completo abajo. Los adaptadores portables se instalan; los demás muestran su estado y permiten analizar el .cs3." color="0xFFB0B0FF" width={1280} height={46} />
+          <label translation={[0, 78]} text="Catálogo activo de cine, series, anime y documentales. Los adaptadores portables se instalan; los demás requieren un port Roku." color="0xFFB0B0FF" width={1280} height={46} />
         </group>
       ) : pluginAnalysis() ? (
         <group translation={[0, 270]}>
@@ -250,7 +255,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       ) : null}
       <rectangle translation={[0, 390]} width={1320} height={1} color="0x303030FF" />
       <label translation={[0, 410]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[900, 410]} text={importReport() ? String(importReport()!.plugins.length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
+      <label translation={[900, 410]} text={importReport() ? String(androidCatalogPlugins().length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
       <group translation={[0, 452]}>
         <FocusActionButton label={importReport() ? "‹ ANTERIOR" : "‹ REPO ANTERIOR"} width={250} onSelect={() => {
           if (importReport()) setAndroidPage(Math.max(0, androidPage() - 1));
@@ -263,7 +268,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           }} />
         </group>
         {importReport() ? (
-          <label translation={[620, 18]} text={"Página " + String(androidPage() + 1) + " de " + String(androidPageCount()) + " · " + String(importReport()!.plugins.length) + " extensiones"} color="0xA0A0A0FF" width={370} height={32} />
+          <label translation={[620, 18]} text={"Página " + String(androidPage() + 1) + " de " + String(androidPageCount()) + " · " + String(androidCatalogPlugins().length) + " extensiones"} color="0xA0A0A0FF" width={370} height={32} />
         ) : (
           <group translation={[1010, 0]}>
             <FocusActionButton label="QUITAR REPO" width={260} onSelect={() => { void removeRepository(); }} />
