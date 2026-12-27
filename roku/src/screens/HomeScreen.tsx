@@ -52,9 +52,9 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: GRID_COLUMNS,
     cellSize: [260, 320],
     cellSpacing: [22, 24],
-    translation: [0, 540],
+    translation: [0, 590],
     width: 1500,
-    height: 450,
+    height: 390,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
@@ -146,58 +146,58 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="STREAMBOX  /  DESCUBRE" color="0xFF5364FF" width={1100} height={30} font="font:SmallBoldSystemFont" />
-      <label translation={[0, 28]} text="Tu próximo maratón empieza aquí" color="0xF5F7F2FF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xC4AEB2FF" width={1600} height={30} />
-
-      {featured() ? (
-        <group translation={[0, 120]}>
-          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={230} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1500} height={300} color="0x12232AEF" effect={<effect borderRadius={28} />} />
-          <rectangle width={8} height={300} color="0xFF5364FF" effect={<effect borderRadius={4} />} />
-          <label translation={[42, 22]} text="RECOMENDADO" color="0xFF8792FF" width={600} height={28} font="font:SmallBoldSystemFont" />
-          <label translation={[42, 58]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 112]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD8C3C7FF" width={850} height={30} />
-          <label translation={[42, 150]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xF4E9EBFF" width={900} height={54} />
-          <group translation={[42, 184]}>
-            <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
-          </group>
-          <poster uri={featured()!.posterUrl ?? ""} translation={[1240, 10]} width={220} height={270} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
-        </group>
-      ) : (
-        <group translation={[0, 92]}>
-          <rectangle width={1500} height={300} color="0x101D2DFF" effect={<effect borderRadius={22} />} />
-          <label translation={[42, 38]} text="TU CATÁLOGO, EN UN SOLO LUGAR" color="0xF4F7FCFF" width={1000} height={52} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 104]} text={status()} color="0xC8B9BEFF" width={1160} height={70} />
-          <group translation={[42, 208]}>
-            <FocusActionButton label={loading() ? "CARGANDO..." : "REINTENTAR"} onSelect={() => { void loadCatalog(true); }} width={260} />
-          </group>
-        </group>
-      )}
-
-      <rectangle translation={[-4, 430]} width={1500} height={82} color="0x12232AFF" effect={<effect borderRadius={22} />} />
-      <label translation={[24, 438]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
-      <FocusBoundary
-        focusId={homeCategoryFocusRegionId}
-        navigation="horizontal"
-        initialFocus={categoryFocusIds[0]}
-        rememberLastFocus={true}
-        onUnhandledKey={{ down: onPress(() => setFocus(props.gridFocusId)) }}
-      >
-        <group translation={[24, 470]}>
-          {categories.map((category, index) => (
-            <group translation={[index * 170, 0]}>
-              <FocusActionButton
-                label={category.label}
-                width={158}
-                compact={true}
-                focusId={categoryFocusIds[index]}
-                onSelect={() => applyCategory(category.value)}
-              />
+      <label text="STREAMBOX  /  DESCUBRE" color="0xE50914FF" width={1100} height={26} font="font:SmallBoldSystemFont" />
+      <label translation={[0, 28]} text="Películas y series para cada momento" color="0xFFFFFFFF" width={1400} height={48} font="font:LargeBoldSystemFont" />
+      <group translation={[0, 88]}>
+        {featured() ? (
+          <>
+            <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={360} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+            <rectangle width={1500} height={360} color="0x08080BD9" />
+            <rectangle width={1500} height={360} color="0x09090B99" />
+            <rectangle width={12} height={360} color="0xE50914FF" />
+            <rectangle translation={[880, 0]} width={620} height={360} color="0x08080B66" />
+            <label translation={[54, 34]} text="DESTACADO EN STREAMBOX" color="0xFF6B73FF" width={720} height={28} font="font:SmallBoldSystemFont" />
+            <label translation={[54, 78]} text={featured()!.title} color="0xFFFFFFFF" width={1000} height={76} font="font:LargeBoldSystemFont" />
+            <label translation={[54, 158]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "PELÍCULA" : featured()!.type === "series" ? "SERIE" : "ANIME", featured()!.rating ? "★ " + featured()!.rating : "", featured()!.providerId ?? ""].filter(Boolean).join("     ·     ").toUpperCase()} color="0xE5E5E9FF" width={950} height={30} font="font:SmallBoldSystemFont" />
+            <label translation={[54, 204]} text={(featured()!.overview ?? "Descubre este título en los catálogos conectados.").slice(0, 170)} color="0xE0E0E5FF" width={900} height={66} />
+            <group translation={[54, 286]}>
+              <FocusActionButton label="VER DETALLES  ›" onSelect={() => props.onOpen(featured()!, 0, 0)} width={280} />
             </group>
-          ))}
-        </group>
-      </FocusBoundary>
+            <poster shaderCompatible uri={featured()!.posterUrl ?? ""} translation={[1190, 28]} width={230} height={304} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+          </>
+        ) : (
+          <>
+            <rectangle width={1500} height={360} color="0x17171BFF" effect={<effect borderRadius={16} />} />
+            <rectangle width={10} height={360} color="0xE50914FF" />
+            <label translation={[54, 52]} text="TU CINE, EN UN SOLO LUGAR" color="0xFFFFFFFF" width={1100} height={58} font="font:LargeBoldSystemFont" />
+            <label translation={[54, 126]} text={status()} color="0xC2C2C9FF" width={1200} height={72} />
+            <group translation={[54, 232]}>
+              <FocusActionButton label={loading() ? "CARGANDO CATÁLOGOS…" : "VOLVER A INTENTAR"} onSelect={() => { void loadCatalog(true); }} width={330} />
+            </group>
+          </>
+        )}
+      </group>
+
+      <group translation={[0, 470]}>
+        <label text="EXPLORAR CATÁLOGO" color="0xFFFFFFFF" width={500} height={30} font="font:MediumBoldSystemFont" />
+        <label translation={[900, 2]} text={count() ? count() + " títulos disponibles" : status()} color="0x85858DFF" width={570} height={26} />
+        <FocusBoundary focusId={homeCategoryFocusRegionId} navigation="horizontal" initialFocus={categoryFocusIds[0]} rememberLastFocus={true} onUnhandledKey={{ down: onPress(() => setFocus(props.gridFocusId)) }}>
+          <group translation={[0, 42]}>
+            {categories.map((category, index) => (
+              <group translation={[index * 188, 0]}>
+                <FocusActionButton
+                  label={category.label}
+                  width={174}
+                  compact={true}
+                  focusId={categoryFocusIds[index]}
+                  onSelect={() => applyCategory(category.value)}
+                />
+              </group>
+            ))}
+          </group>
+        </FocusBoundary>
+      </group>
+      <label translation={[0, 550]} text={activeCategory() === "Inicio" ? "PARA DESCUBRIR" : activeCategory().toUpperCase()} color="0xFFFFFFFF" width={1000} height={30} font="font:MediumBoldSystemFont" />
       {grid.element}
     </group>
   );
