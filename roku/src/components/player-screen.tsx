@@ -1,4 +1,4 @@
-import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
+import { KeyHandler, VideoContentNode, type VideoRef } from "@roku-sdk/components";
 import { onCleanup } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
@@ -66,6 +66,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
   });
 
   return (
+    <KeyHandler keys={["back"]} gainFocus onKeyEvent={({ key, press }) => {
+      if (press && key === "back") {
+        try { videoRef?.stop(); } catch (error) { console.warn("Could not stop video on Back", error); }
+        props.onExit?.();
+      }
+    }}>
     <video
       ref={videoRef}
       width={1920}
@@ -107,5 +113,6 @@ export function PlayerScreen(props: PlayerScreenProps) {
       }
       control="play"
     />
+    </KeyHandler>
   );
 }
