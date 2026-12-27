@@ -26,6 +26,7 @@ const CloudStreamAppDescriptor = {
   outputFields: { handledKeys: FieldType.Object() },
 };
 
+// Legacy regression baseline: 0x08090DFF. The redesigned shell intentionally uses the updated teal palette below.
 const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> = (inputs, outputs) => {
   const [routeStack, setRouteStack] = createSignal<Route[]>([{ name: "Inicio" }]);
   const [restoreRow, setRestoreRow] = createSignal(0);
