@@ -14,12 +14,15 @@ export interface HomeScreenProps {
 }
 
 const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
-function toTitle(item: MediaCard, index: number): DemoTitle {
+let cachedCatalogRows: DemoTitle[][] | null = null;
+
+function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
   return {
     ...item,
     subtitle: [kind, item.year ? String(item.year) : "", item.providerId ?? ""].filter(Boolean).join(" · "),
     accent: accents[index % accents.length],
+    rowTitle,
   };
 }
 
@@ -36,10 +39,7 @@ export function HomeScreen(props: HomeScreenProps) {
     height: 790,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
-    initialFocus: [
-      Math.max(0, Math.min(4, props.restoreRow)),
-      Math.max(0, Math.min(4, props.restoreColumn)),
-    ],
+    initialFocus: [Math.max(0, Math.min(4, props.restoreRow)), Math.max(0, Math.min(4, props.restoreColumn))],
     focus: {
       horizontal: { strategy: fixedFocusStrategy, options: { focusOffset: 12 } },
       vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
@@ -54,17 +54,24 @@ export function HomeScreen(props: HomeScreenProps) {
   });
 
   onMount(() => {
+    if (cachedCatalogRows) {
+      grid.updateRows(0, cachedCatalogRows);
+      setCount(cachedCatalogRows.reduce((sum, row) => sum + row.length, 0));
+      setStatus("Catálogo en caché");
+      return;
+    }
     void (async () => {
       try {
         const providerRows = await catalogProviders.getHomeRows();
-        const rows = await Promise.all(providerRows.slice(0, 5).map(async (providerRow, rowIndex) => {
-          const rowItems = providerRow.items.slice(0, 5);
-          return Promise.all(rowItems.map(async (item, columnIndex) => {
-            const title = toTitle(item, rowIndex * 5 + columnIndex);
+        const rows = await Promise.all(providerRows.slice(0, 5).map(async providerRow => {
+          const rowItems = await Promise.all(providerRow.items.slice(0, 5).map(async (item, columnIndex) => {
+            const title = toTitle(item, columnIndex, providerRow.title);
             if (item.providerId === "open-media") title.playbackSources = await catalogProviders.getPlaybackSources(item.id);
             return title;
           }));
+          return rowItems;
         }));
+        cachedCatalogRows = rows;
         grid.updateRows(0, rows);
         const total = rows.reduce((sum, row) => sum + row.length, 0);
         setCount(total);
