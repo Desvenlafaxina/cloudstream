@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [router, providers, player, openMedia, config, nativePlayer, extensions, cards, home, side, app, animeav] = await Promise.all([
+const [router, providers, player, openMedia, config, nativePlayer, extensions, cards, home, side, app, animeav, search, library, settings] = await Promise.all([
   read("../src/screens/ContentRouter.tsx"),
   read("../src/services/catalog-service.ts"),
   read("../src/screens/PlayerScreen.tsx"),
@@ -15,6 +15,9 @@ const [router, providers, player, openMedia, config, nativePlayer, extensions, c
   read("../src/components/SideMenu.tsx"),
   read("../src/components/cloudstream-app.tsx"),
   read("../src/services/animeav-provider.ts"),
+  read("../src/screens/SearchScreen.tsx"),
+  read("../src/screens/LibraryScreen.tsx"),
+  read("../src/screens/SettingsScreen.tsx"),
 ]);
 
 assert.match(router, /import \{ Show \} from "@roku-sdk\/solid"/);
@@ -53,6 +56,12 @@ assert.match(extensions, /ANALIZAR \.CS3/);
 assert.match(extensions, /importAndroidCloudStreamRepository/);
 assert.match(cards, /props\.focused\(\)/);
 assert.match(home, /VER DETALLES/);
+assert.match(home, /useFocusActions/);
+assert.match(home, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocused, renderNode: false \}\)/);
+assert.match(search, /useFocusActions/);
+assert.match(search, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocused, renderNode: false \}\)/);
+assert.match(library, /VOLVER AL INICIO/);
+assert.match(settings, /VOLVER AL INICIO/);
 const detail = await read("../src/screens/DetailScreen.tsx");
 assert.match(detail, /FocusBoundary focusId=\{episodeFocusRegionId\} navigation="horizontal"/);
 assert.match(detail, /FocusBoundary focusId=\{sourceFocusRegionId\} navigation="horizontal"/);
