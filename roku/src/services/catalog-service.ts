@@ -58,7 +58,7 @@ export async function persistImportedProviders(configs: JsonProviderConfig[]): P
   for (const config of existing) merged.set(config.id, config);
   for (const config of configs.filter(config => !isRetiredProvider(config))) merged.set(config.id, config);
   await saveImportedProviderConfigs([...merged.values()]);
-  for (const config of configs) {
+  for (const config of configs.filter(config => !isRetiredProvider(config))) {
     if (registry.get(config.id)) registry.unregister(config.id);
     registry.register(new HttpJsonProvider(config));
   }
