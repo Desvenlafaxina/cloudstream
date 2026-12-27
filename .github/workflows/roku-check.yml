@@ -5,6 +5,7 @@ on:
     branches:
       - "roku-port/rsg2-foundation"
       - "fix/roku-v1"
+      - "fix/roku-player-lamovie-ui"
   workflow_dispatch:
 
 jobs:
