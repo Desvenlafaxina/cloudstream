@@ -247,9 +247,9 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
             </group>
           )}
           <label color="0x85858FFF" translation={[90,1010]} text={`Estado del reproductor: ${playbackState()}`} width={1000} height={36}/>
+          </FocusableGroup>
         </group>
       )}
-          </FocusableGroup>
     </group>
   );
 };
