@@ -8,7 +8,6 @@ const episodeFocusRegionId = {};
 const sourceFocusRegionId = {};
 const episodeFocusIds = Array.from({ length: 6 }, () => ({}));
 const episodePagerFocusIds = [{}, {}];
-const episodePagerFocusRegionId = {};
 const sourceFocusIds = Array.from({ length: 5 }, () => ({}));
 
 export function DetailScreen(props: {
@@ -68,11 +67,8 @@ export function DetailScreen(props: {
                 </group>
               ))}
             </group>
-          </FocusBoundary>
-          {episodePageCount > 1 ? (
-            <>
-              <FocusBoundary focusId={episodePagerFocusRegionId} navigation="horizontal" initialFocus={episodePagerFocusIds[0]} rememberLastFocus={true}>
-              <group translation={[820, 496]}>
+            {episodePageCount > 1 ? (
+              <group translation={[868, 496]}>
                 <group>
                   <FocusActionButton label="‹" focusId={episodePagerFocusIds[0]} width={72} compact={true} onSelect={() => setEpisodePage(page => Math.max(0, page - 1))} />
                 </group>
@@ -80,15 +76,15 @@ export function DetailScreen(props: {
                   <FocusActionButton label="›" focusId={episodePagerFocusIds[1]} width={72} compact={true} onSelect={() => setEpisodePage(page => Math.min(episodePageCount - 1, page + 1))} />
                 </group>
               </group>
-              </FocusBoundary>
-              <label translation={[990, 506]} text={(episodePage() + 1) + " / " + episodePageCount} color="0xA4B6B0FF" width={100} height={28} />
-            </>
+            ) : null}
+          </FocusBoundary>
+          {episodePageCount > 1 ? (
+            <label translation={[1040, 506]} text={(episodePage() + 1) + " / " + episodePageCount} color="0xA4B6B0FF" width={100} height={28} />
           ) : null}
         </>
       ) : (
         <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0xA4B6B0FF" width={1000} height={34} />
       )}
-
       <rectangle translation={[28, 584]} width={1314} height={228} color="0x14252BFF" effect={<effect borderRadius={18} />} />
       <rectangle translation={[48, 590]} width={1270} height={2} color="0x2A4140FF" />
       <label translation={[48, 616]} text="FUENTES DISPONIBLES" color="0xF4F7FCFF" width={600} height={34} font="font:MediumBoldSystemFont" />
