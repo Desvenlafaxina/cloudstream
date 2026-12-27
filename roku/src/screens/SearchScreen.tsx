@@ -3,7 +3,7 @@ import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy } from "@rok
 import { StandardKeyboardDialog } from "@roku-sdk/components";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { MediaCard } from "../domain/media";
-import { catalogProviders } from "../services/catalog-service";
+import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { PosterCard } from "../components/PosterCard";
 import { FocusActionButton } from "../components/FocusActionButton";
 
@@ -62,6 +62,7 @@ export function SearchScreen(props: {
     setCount(0);
     grid.updateRows(0, [[]]);
     try {
+      await ensureImportedProvidersLoaded();
       const results = await catalogProviders.search(term);
       const unique = new Map<string, MediaCard>();
       for (const item of results) {
