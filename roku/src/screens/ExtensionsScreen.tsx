@@ -63,7 +63,8 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         const configs = await getImportedProviderConfigs();
         setInstalledIds(configs.map(config => config.id));
         if (urls.length && valid.length < urls.length) setStatus("Algunos repos guardados no respondieron. Revisa sus direcciones.");
-        else setStatus("Selecciona un proveedor y pulsa Instalar para añadirlo al catálogo.");
+        else setStatus("Cargando el catálogo de extensiones Android…");
+        void importAdamKnightRepo();
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "No se pudieron cargar los repositorios.");
       }
