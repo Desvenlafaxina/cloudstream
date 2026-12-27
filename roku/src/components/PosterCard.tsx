@@ -36,12 +36,9 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       color="0xD0D2DEFF"
       text={props.item?.subtitle ?? ""}
     />
-    <rectangle
-      translation={[-5, -5]}
-      width={props.width + 10}
-      height={props.height + 10}
-      color="0xB8A7FFFF"
-      visible={props.focused()}
-      />
+    <rectangle width={props.width} height={7} color="0xB8A7FFFF" visible={props.focused()} />
+    <rectangle translation={[0, props.height - 7]} width={props.width} height={7} color="0xB8A7FFFF" visible={props.focused()} />
+    <rectangle width={7} height={props.height} color="0xB8A7FFFF" visible={props.focused()} />
+    <rectangle translation={[props.width - 7, 0]} width={7} height={props.height} color="0xB8A7FFFF" visible={props.focused()} />
   </group>
 );
