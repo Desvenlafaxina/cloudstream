@@ -1,5 +1,5 @@
 import type { DemoTitle } from "../domain/demo-catalog";
-import { validatePlaybackSource } from "../domain/stream-format";
+import { isRokuPlayableSource } from "../domain/stream-format";
 import { FocusActionButton } from "../components/FocusActionButton";
 
 export function DetailScreen(props: {
@@ -10,7 +10,7 @@ export function DetailScreen(props: {
 }) {
   const playableSources = (props.item.playbackSources ?? [])
     .map((source, sourceIndex) => ({ source, sourceIndex }))
-    .filter(({ source }) => validatePlaybackSource(source).length === 0);
+    .filter(({ source }) => isRokuPlayableSource(source));
   return (
     <group>
       <label text="Ficha de contenido" color="0xFFFFFFFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
