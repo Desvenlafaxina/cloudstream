@@ -141,7 +141,7 @@ export function HomeScreen(props: HomeScreenProps) {
           <label translation={[42, 140]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xB7C5D8FF" width={850} height={30} />
           <label translation={[42, 180]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xE0E7F0FF" width={900} height={54} />
           <group translation={[42, 230]}>
-            <FocusActionButton label="VER FICHA" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
+            <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
           <poster uri={featured()!.posterUrl ?? ""} translation={[1080, 16]} width={190} height={268} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
