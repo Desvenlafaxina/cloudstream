@@ -11,7 +11,7 @@ import { analyzeAndroidCloudStreamPlugin, type AndroidPluginAnalysis } from "../
 const registrySection = "cloudstream-repositories";
 const registryKey = "urls";
 const PAGE_SIZE = 3;
-const ANDROID_PAGE_SIZE = 4;
+const ANDROID_PAGE_SIZE = 3;
 
 const builtInDemoRepository: RokuExtensionRepository = {
   name: "StreamBox · Contenido abierto",
@@ -243,9 +243,9 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         <group translation={[0, 270]}>
           <label text={"REPOSITORIO ANDROID · " + importReport()!.repository.name} color="0xFFFFFFFF" width={1280} height={32} />
           <label translation={[0, 34]} text={importReport()!.plugins.length + " plugins detectados · " + importReport()!.convertedAdapters.length + " adaptadores Roku generados."} color="0xA0A0A0FF" width={1280} height={32} />
-          <label translation={[0, 68]} text="Los plugins Kotlin/DEX necesitan un port específico; el archivo .cs3 no se instala directamente en Roku." color="0xFFB0B0FF" width={1280} height={44} />
-          <label translation={[0, 116]} text={"CINE / SERIES COMPATIBLES: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length + " · ENTRADAS ACTIVAS DEL REPO"} color="0xA8D8A8FF" width={1280} height={30} />
-          <label translation={[0, 78]} text="Catálogo activo de cine, series, anime y documentales. Los adaptadores portables se instalan; los demás requieren un port Roku." color="0xFFB0B0FF" width={1280} height={46} />
+          <label translation={[0, 68]} text={"CINE / SERIES EN EL REPO: " + importReport()!.plugins.filter(plugin => plugin.status === 1 && (plugin.tvTypes ?? []).some(type => ["Movie", "TvSeries", "Anime", "Documentary"].includes(type)) && !(plugin.tvTypes ?? []).includes("NSFW")).length} color="0xA8D8A8FF" width={1280} height={30} />
+          <label translation={[0, 104]} text={"ADAPTADORES NATIVOS LISTOS: " + importReport()!.convertedAdapters.length + " · TOTAL DE PLUGINS: " + importReport()!.plugins.length} color="0xA8D8A8FF" width={1280} height={30} />
+          <label translation={[0, 140]} text="Los .cs3 Android no se ejecutan en Roku: cada proveedor requiere un port nativo real o una API portable publicada por su autor." color="0xFFB0B0FF" width={1380} height={42} />
         </group>
       ) : pluginAnalysis() ? (
         <group translation={[0, 270]}>
@@ -254,10 +254,10 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xFFB0B0FF" width={1280} height={52} />
         </group>
       ) : null}
-      <rectangle translation={[0, 390]} width={1320} height={1} color="0x303030FF" />
-      <label translation={[0, 410]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[900, 410]} text={importReport() ? String(androidCatalogPlugins().length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
-      <group translation={[0, 452]}>
+      <rectangle translation={[0, 410]} width={1380} height={1} color="0x303030FF" />
+      <label translation={[0, 430]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
+      <label translation={[1000, 430]} text={importReport() ? String(androidCatalogPlugins().length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA0A0A0FF" width={300} height={34} />
+      <group translation={[0, 472]}>
         <FocusActionButton label={importReport() ? "‹ ANTERIOR" : "‹ REPO ANTERIOR"} width={250} onSelect={() => {
           if (importReport()) setAndroidPage(Math.max(0, androidPage() - 1));
           else { setRepoIndex(Math.max(0, repoIndex() - 1)); setEntryPage(0); }
@@ -277,13 +277,13 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         )}
       </group>
       {importReport() ? (
-        <group translation={[0, 530]}>
+        <group translation={[0, 540]}>
           {visibleAndroidPlugins().map((plugin, index) => (
-            <group translation={[0, index * 92]}>
-              <rectangle width={1320} height={80} color={index % 2 === 0 ? "0x171717FF" : "0x202020FF"} effect={<effect borderRadius={12} />} />
-              <label translation={[18, 8]} text={plugin.name + " · v" + String(plugin.version)} color="0xFFFFFFFF" width={690} height={30} />
-              <label translation={[18, 42]} text={(plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ") + " · " + (plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR ROKU" : "REQUIERE PORT ROKU")} color={plugin.conversion === "roku-adapter-generated" ? "0xA8D8A8FF" : "0xFFB0B0FF"} width={880} height={28} />
-              <group translation={[950, 12]}>
+            <group translation={[0, index * 120]}>
+              <rectangle width={1380} height={110} color={index % 2 === 0 ? "0x171717FF" : "0x202020FF"} effect={<effect borderRadius={12} />} />
+              <label translation={[24, 14]} text={plugin.name + " · v" + String(plugin.version)} color="0xFFFFFFFF" width={930} height={36} />
+              <label translation={[24, 58]} text={(plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ") + " · " + (plugin.conversion === "roku-adapter-generated" ? "PORT NATIVO LISTO" : "PORT ROKU PENDIENTE")} color={plugin.conversion === "roku-adapter-generated" ? "0xA8D8A8FF" : "0xFFB0B0FF"} width={960} height={30} />
+              <group translation={[1030, 22]}>
                 <FocusActionButton label={plugin.conversion === "roku-adapter-generated" ? "ADAPTADOR LISTO" : "ANALIZAR .CS3"} width={340} onSelect={() => {
                   if (plugin.conversion !== "roku-adapter-generated") void analyzePluginUrl(plugin.url);
                 }} />

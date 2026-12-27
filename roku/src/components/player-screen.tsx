@@ -1,6 +1,7 @@
 import { VideoContentNode, type VideoRef } from "@roku-sdk/components";
 import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
 import { useFocusable } from "@roku-sdk/navigation";
+import { KeyHandler } from "@roku-sdk/components";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
 
@@ -43,6 +44,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
     videoRef = node as VideoRef;
   };
   let restoredPosition = false;
+  let exitRequested = false;
+  const requestExit = () => {
+    if (exitRequested) return;
+    exitRequested = true;
+    props.onExit?.();
+  };
   const [control, setControl] = createSignal<"none" | "play">("none");
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(([name, value]) => `${name}:${value}`);
@@ -68,6 +75,13 @@ export function PlayerScreen(props: PlayerScreenProps) {
   });
 
   return (
+    <KeyHandler
+      keys={["back"]}
+      bubbleUnhandledKeys={true}
+      onKeyEvent={({ key, press }) => {
+        if (press && key === "back") requestExit();
+      }}
+    >
     <video
       ref={attachVideoRef}
       focusable={true}
@@ -87,7 +101,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
       onState={(state: string) => {
         props.onState?.(state);
         if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
-        if (state === "finished") props.onExit?.();
+        if (state === "finished") requestExit();
       }}
       onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
       onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
