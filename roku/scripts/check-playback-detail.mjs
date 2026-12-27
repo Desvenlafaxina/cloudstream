@@ -66,6 +66,10 @@ assert.match(gnula, /resolvePublicMp4Upload\(decoded,\s*embedUrl\)/);
 assert.match(gnula, /videosOriginal/);
 assert.match(gnula, /playerContainer/);
 assert.match(gnula, /GnulaHD public MP4 embed failed/);
+const dailymotion = await read("../src/services/dailymotion-provider.ts");
+assert.match(dailymotion, /Referer: embedUrl/);
+assert.match(dailymotion, /player\/metadata\/video/);
+
 
 
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
