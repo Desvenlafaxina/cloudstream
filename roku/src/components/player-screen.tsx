@@ -17,14 +17,14 @@ export interface PlayerScreenProps {
 function languageCode(language?: string): string {
   const normalized = language?.toLowerCase();
   const codes: Record<string, string> = {
-    es: "spa", spa: "spa", en: "eng", eng: "eng", pt: "por", por: "por",
+    es: "spa", spa: "spa", en: "eng", eng: "eng", pt: "por", por: "por,
     fr: "fra", fre: "fra", de: "deu", ger: "deu", it: "ita", ita: "ita",
     ja: "jpn", jpn: "jpn", ko: "kor", kor: "kor", zh: "zho", chi: "zho",
   };
   return normalized ? codes[normalized] ?? normalized : "und";
 }
 
-/** Full-screen Roku Video node. Native UI/trick-play owns all playback controls. */
+/** Native Roku Video node with structured diagnostics for failed/buffering streams. */
 export function PlayerScreen(props: PlayerScreenProps) {
   const errors = validatePlaybackSource(props.source);
   if (errors.length > 0) {
@@ -39,6 +39,9 @@ export function PlayerScreen(props: PlayerScreenProps) {
 
   let videoRef!: VideoRef;
   let restoredPosition = false;
+  let lastErrorCode: number | undefined;
+  let lastErrorStr = "";
+  let lastErrorInfo = "";
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(([name, value]) => `${name}:${value}`);
   const subtitleTracks = (props.source.subtitles ?? []).map(track => ({
@@ -46,6 +49,15 @@ export function PlayerScreen(props: PlayerScreenProps) {
     Description: track.label,
     TrackName: track.url,
   }));
+  const reportError = (message: string) => {
+    const details = [
+      message,
+      lastErrorCode !== undefined ? `Código Roku: ${lastErrorCode}` : "",
+      lastErrorStr,
+      lastErrorInfo,
+    ].filter(Boolean).join(" · ");
+    props.onError?.(details || "Roku informó un error de reproducción sin detalles.");
+  };
 
   onMount(() => {
     if (videoRef) videoRef.gainFocus = true;
@@ -63,9 +75,22 @@ export function PlayerScreen(props: PlayerScreenProps) {
       height={1080}
       enableUI={true}
       enableTrickPlay={true}
+      enableDecoderStats={true}
       notificationInterval={2}
-      onState={(state: string) => props.onState?.(state)}
-      onErrorMsg={(message: string) => props.onError?.(message)}
+      onState={(state: string) => {
+        props.onState?.(state);
+        if (state === "error") reportError("El reproductor de Roku no pudo abrir el flujo.");
+      }}
+      onErrorMsg={(message: string) => reportError(message)}
+      onErrorCode={(code: number) => { lastErrorCode = code; reportError("Error HTTP o del reproductor."); }}
+      onErrorStr={(message: string) => { lastErrorStr = message; reportError("Detalle técnico de Roku."); }}
+      onErrorInfo={(info) => {
+        lastErrorInfo = [info.category, info.source, info.dbgmsg, `errcode=${info.errcode}`].filter(Boolean).join("/");
+        reportError("Diagnóstico interno de Roku.");
+      }}
+      onDecoderStats={(stats) => {
+        if (stats.streamErrorCount > 0) console.warn("Roku decoder stream errors", stats);
+      }}
       onPosition={(seconds: number) => { props.onPosition?.(seconds); }}
       onDuration={(seconds: number) => {
         props.onDuration?.(seconds);
