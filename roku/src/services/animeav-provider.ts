@@ -292,6 +292,18 @@ function extractPublicMp4UploadUrl(html: string): string | undefined {
   return undefined;
 }
 
+
+/** Resolve an ordinary public MP4Upload embed to its published media URL. */
+export async function resolvePublicMp4Upload(embedUrl: string, referer: string): Promise<string | undefined> {
+  if (!/^https:\/\/(?:www\.)?mp4upload\.com\//i.test(embedUrl)) return undefined;
+  const canonicalEmbed = /\/embed-[A-Za-z0-9]+\.html(?:[?#]|$)/i.test(embedUrl)
+    ? embedUrl
+    : "https://www.mp4upload.com/embed-" + /mp4upload\.com\/(?:file\/)?([A-Za-z0-9]+)/i.exec(embedUrl)?.[1] + ".html";
+  if (canonicalEmbed.includes("undefined")) return undefined;
+  const html = await requestEmbedHtml(canonicalEmbed, referer);
+  return extractPublicMp4UploadUrl(html);
+}
+
 /**
  * Native Roku catalogue adapter. Resolves public HLS manifests and ordinary
  * public MP4Upload embeds; it does not bypass DRM, login, tokens or access controls.
@@ -356,17 +368,8 @@ export class AnimeAVProvider implements CloudStreamProvider {
           const rawUrl = match[2].replace(/\\\//g, "/");
           const host = /^https?:\/\/([^/:?#]+)/i.exec(rawUrl)?.[1]?.toLowerCase() ?? "";
           if (/mp4upload/i.test(server) || /mp4upload\.com/i.test(host)) {
-            // MP4Upload exposes a public player embed. Follow its documented
-            // player.src URL only; do not execute remote JavaScript or bypass
-            // protected endpoints.
             try {
-              if (!/^https:\/\/(?:www\.)?mp4upload\.com\//i.test(rawUrl)) continue;
-              const canonicalEmbed = /\/embed-[A-Za-z0-9]+\.html(?:[?#]|$)/i.test(rawUrl)
-                ? rawUrl
-                : "https://www.mp4upload.com/embed-" + /mp4upload\.com\/(?:file\/)?([A-Za-z0-9]+)/i.exec(rawUrl)?.[1] + ".html";
-              if (canonicalEmbed.includes("undefined")) continue;
-              const embedHtml = await requestEmbedHtml(canonicalEmbed, target);
-              const directUrl = extractPublicMp4UploadUrl(embedHtml);
+              const directUrl = await resolvePublicMp4Upload(rawUrl, target);
               if (!directUrl || sources.has(directUrl)) continue;
               sources.set(directUrl, {
                 id: "animeav-" + language.toLowerCase() + "-mp4upload-" + sources.size,
@@ -375,7 +378,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
                 mimeType: "video/mp4",
                 headers: {
                   "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
-                  Referer: canonicalEmbed,
+                  Referer: rawUrl,
                 },
               });
             } catch (error) {
