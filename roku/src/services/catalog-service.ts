@@ -7,7 +7,7 @@ import { getImportedProviderConfigs, saveImportedProviderConfigs } from "./provi
 
 const registry = new ProviderRegistry();
 const RETIRED_PROVIDER_TERMS = [
-  "youtube", "invidious", "twitch", "dailymotion",
+  "youtube", "twitch",
   "internet-archive", "internet archive", "open-media", "flixlatam",
   "tvmaze", "tv-maze", "kitsu", "tmdb",
 ];
