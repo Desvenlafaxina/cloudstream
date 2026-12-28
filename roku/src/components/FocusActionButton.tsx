@@ -21,21 +21,21 @@ export function FocusActionButton(props: FocusActionButtonProps) {
       <rectangle
         width={props.width ?? 460}
         height={height}
-        color={isFocused() ? "0x254B42FF" : "0x111D2CFF"}
-        effect={<effect borderRadius={16} borderWidth={isFocused() ? 3 : 1} borderColor={isFocused() ? "0xB9F2D2FF" : "0x3B5550FF"} />}
+        color={isFocused() ? "0xE50914FF" : "0xFFFFFF20"}
+        effect={<effect borderRadius={16} borderWidth={isFocused() ? 3 : 1} borderColor={isFocused() ? "0xFFFFFFFF" : "0xFFFFFF35"} />}
       />
       <rectangle
         translation={[0, height - 5]}
         width={props.width ?? 460}
         height={5}
-        color={isFocused() ? "0xA7E8C5FF" : "0x00000000"}
+        color="0x00000000"
         effect={<effect borderRadius={3} />}
       />
       <label
         translation={[props.compact ? 10 : 22, labelY]}
         width={(props.width ?? 460) - (props.compact ? 20 : 44)}
         height={props.compact ? 28 : 38}
-        color={isFocused() ? "0xFFFFFFFF" : "0xDCE7F4FF"}
+        color="0xFFFFFFFF"
         text={props.label}
       />
     </group>
