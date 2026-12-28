@@ -58,28 +58,35 @@ export class ProviderRegistry {
     return results.flatMap(result => result.rows);
   }
 
-  async search(query: string, signal?: RokuAbortSignal): Promise<MediaCard[]> {
+  async search(query: string, signal?: RokuAbortSignal, onUpdate?: (items: MediaCard[], errors: string[]) => void): Promise<MediaCard[]> {
     const normalized = query.trim();
     if (!normalized) return [];
     const key = normalized.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
     const cached = this.searchCache.get(key);
     if (cached && Date.now() - cached.at < (cached.items.length ? 45 * 1000 : 12 * 1000)) {
       this.searchErrors = [...cached.errors];
+      onUpdate?.(cached.items, [...cached.errors]);
       return cached.items;
     }
     const pending = this.searchRequests.get(key);
-    if (pending) return pending;
+    if (pending) {
+      const items = await pending;
+      onUpdate?.(items, this.getSearchErrors());
+      return items;
+    }
     const request = (async () => {
       const errors: string[] = [];
       const providers = [...this.providers.values()];
-      const results = await Promise.all(providers.map(async provider => {
-        try { return await withinTenSeconds(provider.search(normalized, signal), provider.name); }
+      const results: MediaCard[][] = providers.map(() => []);
+      const publish = () => onUpdate?.(results.flat(), [...new Set(errors)]);
+      await Promise.all(providers.map(async (provider, index) => {
+        try { results[index] = await withinTenSeconds(provider.search(normalized, signal), provider.name); }
         catch (error) {
           const detail = error instanceof Error ? error.message : String(error);
           errors.push(`${provider.name}: ${detail}`);
           console.warn(`Provider ${provider.id} search failed`, error);
-          return [];
         }
+        publish();
       }));
       const items = results.flat();
       this.searchErrors = [...new Set(errors)];
