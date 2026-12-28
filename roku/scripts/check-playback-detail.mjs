@@ -124,7 +124,7 @@ assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
 assert.match(gnula, /this\.lastLookupErrors\.push\("Servidor "\+serverName/);
 assert.match(gnula, /BASE\+"\\/?s="/);
-assert.match(gnula, /const iframeTags=html\.match\(\\/<iframe/);
+assert.match(gnula, /const iframeTags=html\.match\(\/<iframe/);
 assert.match(gnula, /resolvePublicMediaEmbed\(embedUrl,target\)/);
 assert.match(catalogGeneral, /providerErrors = provider\.getLastLookupErrors/);
 assert.match(catalogGeneral, /Selecciona un episodio antes de solicitar la reproducción/);
