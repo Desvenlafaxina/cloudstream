@@ -38,9 +38,7 @@ jobs:
           with open("src/config/catalog.json", "w", encoding="utf-8") as f:
               json.dump({"tmdbApiKey": key}, f)
           PY
-      - name: Type check
-        run: pnpm run type-check
-      - name: Build Roku package
+      - name: Type check and build Roku package
         run: pnpm build
       - name: Generate Roku channel icons
         run: |
