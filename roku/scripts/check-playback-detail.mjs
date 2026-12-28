@@ -22,9 +22,9 @@ const [router, providers, player, config, nativePlayer, extensions, cards, home,
 assert.match(router, /import \{ Show \} from "@roku-sdk\/solid"/);
 assert.match(router, /<Show when=\{props\.route\.item\.playbackStatus \?\? "none"\} keyed>/);
 assert.match(router, /<DetailScreen[\s\S]*item=\{\(props\.route as Extract<Route, \{ name: "detail" \}>\)\.item\}/);
-assert.ok(!/OpenMediaProvider|InvidiousProvider|DailymotionProvider/.test(providers), "Retired providers must not be registered");
+assert.ok(!/OpenMediaProvider/.test(providers), "Open Media native adapter remains disabled");
 assert.match(providers, /"youtube", "twitch"/);
-assert.ok(!/invidious|dailymotion/.test(providers), "Invidious and Dailymotion imports must not be blocked by the retired-provider filter");
+assert.ok(!/InvidiousProvider|DailymotionProvider/.test(providers), "No native adapter is registered unless implemented and verified");
 assert.match(providers, /"internet-archive", "internet archive", "open-media"/);
 assert.match(providers, /"tvmaze", "tv-maze", "kitsu", "tmdb"/);
 assert.ok(!/TvMazeProvider|KitsuProvider/.test(providers), "TVMaze and Kitsu must not be registered");
@@ -34,10 +34,10 @@ for (const retiredCatalog of ["tvmaze-provider.ts", "kitsu-provider.ts"]) {
 }
 assert.match(providers, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
 const catalogService = await read("../src/services/catalog-service.ts");
-const retiredTerms = /const RETIRED_PROVIDER_TERMS = \\[([\\s\\S]*?)\\];/.exec(catalogService)?.[1] ?? "";
+const retiredTerms = catalogService.split("const RETIRED_PROVIDER_TERMS = [")[1]?.split("];")[0] ?? "";
 assert.ok(!/invidious|dailymotion/i.test(retiredTerms), "Invidious and Dailymotion must not be excluded by the retired-provider filter");
 assert.match(catalogService, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
-for (const retiredFile of ["open-media-provider.ts", "invidious-provider.ts", "dailymotion-provider.ts"]) {
+for (const retiredFile of ["open-media-provider.ts"]) {
   await assert.rejects(read("../src/services/" + retiredFile), retiredFile + " must be removed");
 }
 
