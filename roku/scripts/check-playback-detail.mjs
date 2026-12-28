@@ -80,6 +80,20 @@ assert.match(animeav, /voe-mp4/);
 assert.match(animeav, /animeav-.*mp4upload-/);
 assert.match(animeav, /Public MP4 embed resolution failed/);
 
+const catalogGeneral = await read("../src/services/catalogogeneral-provider.ts");
+assert.match(providers, /CatalogoGeneralProvider/);
+assert.match(providers, /registry.register\(new CatalogoGeneralProvider/);
+assert.match(home, /category === "CatalogoGeneral"/);
+assert.match(home, /providerId === "catalogogeneral"/);
+assert.match(catalogGeneral, /NuvioFeed/);
+assert.match(catalogGeneral, /getHomeRows/);
+assert.match(catalogGeneral, /findMatches/);
+assert.match(nativePlayer, /lastSeekAt/);
+assert.match(nativePlayer, /Math\.round\(target\)/);
+assert.match(nativePlayer, /seekMode="accurate"/);
+assert.match(nativePlayer, /seekBy\(key === "fastforward" \? 15 : 5\)/);
+assert.match(nativePlayer, /seekBy\(key === "rewind" \? -15 : -5\)/);
+
 const gnula = await read("../src/services/gnulahd-provider.ts");
 assert.match(gnula, /function decodeBase64Ascii/);
 assert.match(gnula, /function xorDecodePlayer/);
