@@ -176,19 +176,19 @@ export class GnulaHDProvider implements CloudStreamProvider {
    // Some current templates expose a public embed iframe but no longer put the
    // legacy data-id/data-t pair in the initial HTML. Resolve only openly published
    // MP4/HLS links from those embeds; protected or DRM players remain unsupported.
-   const iframeTags=html.match(/<iframe\\b[^>]*>/gi)??[];
+   const iframeTags=html.match(/<iframe\b[^>]*>/gi)??[];
    for(const tag of iframeTags){
     const raw=attribute(tag,"src")??attribute(tag,"data-src");
     if(!raw)continue;
     let embed=raw.replace(/&amp;/g,"&").trim();
     if(embed.startsWith("//"))embed="https:"+embed;
     const embedUrl=abs(embed);
-    if(!embedUrl||!/^https:\\/\\//i.test(embedUrl))continue;
+    if(!embedUrl||!/^https:\/\//i.test(embedUrl))continue;
     try{
      const resolved=await resolvePublicMediaEmbed(embedUrl,target);
      for(const item of resolved){
       if(sources.has(item.url))continue;
-      const hls=/\\.m3u8(?:$|[?#])/i.test(item.url);
+      const hls=/\.m3u8(?:$|[?#])/i.test(item.url);
       sources.set(item.url,{id:"gnula-embed-"+sources.size,label:"GnulaHD · Embed público · "+(hls?"HLS":"MP4"),url:item.url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:item.headers});
      }
     }catch(error){
