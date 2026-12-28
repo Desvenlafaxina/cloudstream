@@ -43,7 +43,7 @@ for (const retiredFile of ["open-media-provider.ts"]) {
 
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version:\\s*237/);
+assert.match(config, /build_version:\s*237/);
 assert.match(player, /focusId=\{props\.initialFocusId\}/);
 assert.ok(!/useFocusable|focusRef\(node\)/.test(nativePlayer), "Native KeyHandler must be the sole focus owner during playback");
 assert.match(nativePlayer, /focusable=\{false\}/);
