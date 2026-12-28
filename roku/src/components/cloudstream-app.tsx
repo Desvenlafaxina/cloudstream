@@ -28,7 +28,7 @@ const CloudStreamAppDescriptor = {
   outputFields: { handledKeys: FieldType.Object() },
 };
 
-// StreamBox visual shell: near-black surfaces with restrained red accents.
+// StreamBox visual shell: deep-green surfaces with restrained mint accents.
 const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> = (inputs, outputs) => {
   const [routeStack, setRouteStack] = createSignal<Route[]>([{ name: "Inicio" }]);
   const [restoreRow, setRestoreRow] = createSignal(0);
