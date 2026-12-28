@@ -1,4 +1,4 @@
-import { KeyHandler, VideoContentNode, type VideoRef } from "@roku-sdk/components";
+import { KeyHandler, VideoContentNode, VideoSeekMode, type VideoRef } from "@roku-sdk/components";
 import { createSignal, onCleanup, onMount } from "@roku-sdk/solid";
 import { inferStreamFormat, validatePlaybackSource } from "../domain/stream-format";
 import type { PlaybackSource } from "../domain/media";
@@ -207,7 +207,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
           height={1080}
           enableUI={false}
           enableTrickPlay={false}
-          seekMode="accurate"
+          seekMode={VideoSeekMode.Accurate}
           subtitleTrack={selectedSubtitleTrack()}
           enableDecoderStats={true}
           notificationInterval={1}
