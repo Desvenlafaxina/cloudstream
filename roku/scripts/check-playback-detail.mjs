@@ -33,6 +33,9 @@ for (const retiredCatalog of ["tvmaze-provider.ts", "kitsu-provider.ts"]) {
   await assert.rejects(read("../src/services/" + retiredCatalog), retiredCatalog + " must be removed");
 }
 assert.match(providers, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
+const catalogService = await read("../src/services/catalog-service.ts");
+assert.ok(!/invidious|dailymotion/i.test(catalogService), "Invidious and Dailymotion must not be excluded by the retired-provider filter");
+assert.match(catalogService, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
 for (const retiredFile of ["open-media-provider.ts", "invidious-provider.ts", "dailymotion-provider.ts"]) {
   await assert.rejects(read("../src/services/" + retiredFile), retiredFile + " must be removed");
 }
@@ -157,6 +160,8 @@ assert.match(lamovie, /function imageUrl/);
 assert.match(lamovie, /poster_path/);
 assert.match(lamovie, /poster_url/);
 assert.match(catalogGeneral, /provider\.getHomeRows\(\)/);
+assert.match(catalogGeneral, /Promise\.all\(matches\.map\(async match/);
+assert.match(catalogGeneral, /match\.provider\.getEpisodes\(match\.card\.id\)/);
 assert.match(lamovie, /image\.tmdb\.org\/t\/p/);
 assert.match(lamovie, /\/listing\//);
 assert.match(lamovie, /\/single\/episodes\/list/);
