@@ -35,6 +35,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
     subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
     accent: ["0x3A171DFF", "0x261418FF", "0x321A20FF", "0x241418FF"][index % 4],
     rowTitle,
+    rank: index + 1,
   };
 }
 
@@ -53,9 +54,9 @@ export function HomeScreen(props: HomeScreenProps) {
     numCols: GRID_COLUMNS,
     cellSize: [270, 330],
     cellSpacing: [22, 24],
-    translation: [0, 620],
+    translation: [0, 650],
     width: 1500,
-    height: 390,
+    height: 360,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
@@ -150,14 +151,14 @@ export function HomeScreen(props: HomeScreenProps) {
 
   return (
     <group>
-      <label text="STREAMBOX  /  DESCUBRE" color="0xFF737BFF" width={1100} height={30} font="font:SmallBoldSystemFont" />
+      <label text="STREAMBOX  /  DESCUBRE" color="0x64D6A8FF" width={1100} height={30} font="font:SmallBoldSystemFont" />
       <label translation={[0, 28]} text="Tu próximo maratón empieza aquí" color="0xF5F7F2FF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xA5A5ADFF" width={1600} height={30} />
+      <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xA5BDB4FF" width={1600} height={30} />
 
       {featured() ? (
         <group translation={[0, 120]}>
           <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={370} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1500} height={370} color="0x09090BAA" effect={<effect borderRadius={28} />} />
+          <rectangle width={1500} height={370} color="0x071A18AA" effect={<effect borderRadius={28} />} />
           <rectangle width={8} height={370} color="0xFF737BFF" effect={<effect borderRadius={4} />} />
           <label translation={[42, 30]} text="DESTACADO  /  STREAMBOX" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
           <label translation={[42, 72]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
@@ -170,7 +171,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       ) : (
         <group translation={[0, 92]}>
-          <rectangle width={1500} height={300} color="0x141419FF" effect={<effect borderRadius={22} />} />
+          <rectangle width={1500} height={300} color="0x102A23FF" effect={<effect borderRadius={22} />} />
           <label translation={[42, 38]} text="TU CATÁLOGO, EN UN SOLO LUGAR" color="0xF4F7FCFF" width={1000} height={52} font="font:LargeBoldSystemFont" />
           <label translation={[42, 104]} text={status()} color="0xA5A5ADFF" width={1160} height={70} />
           <group translation={[42, 208]}>
@@ -203,6 +204,7 @@ export function HomeScreen(props: HomeScreenProps) {
           ))}
         </group>
       </FocusBoundary>
+      <label translation={[0, 610]} text={activeCategory() === "Inicio" ? "TENDENCIAS AHORA" : "RESULTADOS DE " + activeCategory().toUpperCase()} color="0xE8F5EFFF" width={900} height={30} font="font:MediumBoldSystemFont" />
       {grid.element}
     </group>
   );
