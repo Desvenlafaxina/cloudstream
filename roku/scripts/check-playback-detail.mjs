@@ -123,6 +123,8 @@ assert.match(gnula, /data-id/);
 assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
 assert.match(gnula, /this\.lastLookupErrors\.push\("Servidor "\+serverName/);
+assert.match(gnula, /const num=/);
+assert.match(gnula, /No se detectaron episodios en la ficha pública de GnulaHD/);
 assert.ok(gnula.includes('get(BASE+"/?s="+encodeURIComponent(term))'), "Gnula must fall back to the public site search");
 assert.ok(gnula.includes("const iframeTags=html.match(/<iframe\\b"), "Gnula must inspect public embed iframes");
 assert.match(gnula, /resolvePublicMediaEmbed\(embedUrl,target\)/);
