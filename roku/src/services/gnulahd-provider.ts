@@ -146,7 +146,8 @@ export class GnulaHDProvider implements CloudStreamProvider {
    const sources=new Map<string,PlaybackSource>();
    for(const url of findPublishedMediaUrls(html,target)){
     const hls=/\.m3u8(?:$|[?#])/i.test(url);
-    sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
+    const dash=/\.mpd(?:$|[?#])/i.test(url);
+    sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":dash?"DASH directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":dash?"application/dash+xml":"video/mp4",headers:{Referer:target}});
    }
    identity=identity??playerIdentity(html);
    if(!identity){const detail="La ficha no contiene data-id/data-t ni parámetros id/t del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
@@ -166,10 +167,11 @@ export class GnulaHDProvider implements CloudStreamProvider {
      if(embed.startsWith("//"))embed="https:"+embed;
      if(!/^https:\/\//i.test(embed)||/aviso\.mp4(?:$|[?#])/i.test(embed))continue;
      const serverName=text(server.title??"Servidor");
-     if(/\.(?:mp4|m3u8)(?:$|[?#])/i.test(embed)){
+     if(/\.(?:mp4|m3u8|mpd)(?:$|[?#])/i.test(embed)){
       if(!sources.has(embed)){
        const hls=/\.m3u8(?:$|[?#])/i.test(embed);
-       sources.set(embed,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:embed,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
+       const dash=/\.mpd(?:$|[?#])/i.test(embed);
+       sources.set(embed,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:embed,mimeType:hls?"application/vnd.apple.mpegurl":dash?"application/dash+xml":"video/mp4",headers:{Referer:target}});
       }
       continue;
      }
@@ -179,9 +181,10 @@ export class GnulaHDProvider implements CloudStreamProvider {
       for(const item of resolved){
        if(sources.has(item.url))continue;
        const hls=/\.m3u8(?:$|[?#])/i.test(item.url);
-       sources.set(item.url,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:item.url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:item.headers});
+       const dash=/\.mpd(?:$|[?#])/i.test(item.url);
+       sources.set(item.url,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:item.url,mimeType:hls?"application/vnd.apple.mpegurl":dash?"application/dash+xml":"video/mp4",headers:item.headers});
       }
-     }catch(error){console.warn("GnulaHD public server resolution failed",serverName,embed,error);}
+     }catch(error){const detail="Servidor "+serverName+": "+(error instanceof Error?error.message:String(error));this.lastLookupErrors.push(detail);console.warn("GnulaHD public server resolution failed",serverName,embed,error);}
     }
    }
    return [...sources.values()];
