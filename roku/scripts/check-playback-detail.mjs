@@ -137,7 +137,7 @@ assert.match(gnula, /const num=/);
 assert.match(gnula, /No se detectaron episodios en la ficha pública de GnulaHD/);
 assert.ok(gnula.includes('get(BASE+"/?s="+encodeURIComponent(term))'), "Gnula must fall back to the public site search");
 assert.ok(gnula.includes("const iframeTags=html.match(/<iframe\\b"), "Gnula must inspect public embed iframes");
-assert.match(gnula, /resolvePublicMediaEmbed\(embedUrl,target\)/);
+assert.match(gnula, /resolvePublicMediaEmbed\(embedUrl,pageUrl\)/);
 assert.match(catalogGeneral, /providerErrors = provider\.getLastLookupErrors/);
 assert.match(catalogGeneral, /Selecciona un episodio antes de solicitar la reproducción/);
 
