@@ -181,7 +181,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
        const hls=/\.m3u8(?:$|[?#])/i.test(item.url);
        sources.set(item.url,{id:"gnula-"+sources.size,label:"GnulaHD · "+language+" · "+serverName,url:item.url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:item.headers});
       }
-     }catch(error){console.warn("GnulaHD public server resolution failed",serverName,embed,error);}
+     }catch(error){this.lastLookupErrors.push("Servidor "+serverName+": "+(error instanceof Error?error.message:String(error)));console.warn("GnulaHD public server resolution failed",serverName,embed,error);}
     }
    }
    return [...sources.values()];
