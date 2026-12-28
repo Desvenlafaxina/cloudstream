@@ -1,0 +1,67 @@
+import { FocusBoundary } from "@roku-sdk/navigation";
+import { Show } from "@roku-sdk/solid";
+import type { AppSection } from "../components/SideMenu";
+import type { DemoTitle } from "../domain/demo-catalog";
+import { HomeScreen, homeCategoryFocusRegionId } from "./HomeScreen";
+import { SearchScreen } from "./SearchScreen";
+import { DetailScreen } from "./DetailScreen";
+import { PlayerScreen } from "./PlayerScreen";
+import { LibraryScreen } from "./LibraryScreen";
+import { ExtensionsScreen } from "./ExtensionsScreen";
+import { SettingsScreen } from "./SettingsScreen";
+
+export type Route =
+  | { name: AppSection }
+  | { name: "detail"; item: DemoTitle }
+  | { name: "player"; item: DemoTitle };
+
+export function ContentRouter(props: {
+  regionId: object;
+  gridFocusId: object;
+  screenFocusId: object;
+  route: Route;
+  restoreRow: number;
+  restoreColumn: number;
+  onOpen: (item: DemoTitle, row: number, column: number) => void;
+  onBack: () => void;
+  onPlayer: (sourceIndex: number) => void;
+  onSelectEpisode: (episodeId: string) => void;
+}) {
+  const routedItem = "item" in props.route ? props.route.item : undefined;
+  return (
+    <group translation={[148, 30]} clippingRect={[-12, -12, 1760, 1062]}>
+      <FocusBoundary focusId={props.regionId} initialFocus={props.route.name === "Inicio" ? homeCategoryFocusRegionId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
+        {props.route.name === "Inicio" ? (
+          <HomeScreen
+            gridFocusId={props.gridFocusId}
+            restoreRow={props.restoreRow}
+            restoreColumn={props.restoreColumn}
+            onOpen={props.onOpen}
+          />
+        ) : props.route.name === "Buscar" ? (
+          <SearchScreen initialFocusId={props.screenFocusId} onOpen={props.onOpen} />
+        ) : props.route.name === "Mi biblioteca" ? (
+          <LibraryScreen initialFocusId={props.screenFocusId} onBack={props.onBack} />
+        ) : props.route.name === "Extensiones" ? (
+          <ExtensionsScreen initialFocusId={props.screenFocusId} />
+        ) : props.route.name === "Ajustes" ? (
+          <SettingsScreen initialFocusId={props.screenFocusId} onBack={props.onBack} />
+        ) : props.route.name === "detail" ? (
+          <Show when={props.route.item.playbackStatus ?? "none"} keyed>
+            {(_status) => (
+              <DetailScreen
+                item={(props.route as Extract<Route, { name: "detail" }>).item}
+                initialFocusId={props.screenFocusId}
+                onPlayRoute={props.onPlayer}
+                onSelectEpisode={props.onSelectEpisode}
+                onReturn={props.onBack}
+              />
+            )}
+          </Show>
+        ) : (
+          <PlayerScreen item={routedItem!} onReturn={props.onBack} initialFocusId={props.screenFocusId} />
+        )}
+      </FocusBoundary>
+    </group>
+  );
+}
