@@ -149,11 +149,13 @@ assert.match(lamovie, /resolveHlsWish/);
 assert.match(lamovie, /La API devuelve este embed de prueba/);
 assert.match(lamovie, /Protected players, login walls and DRM flows are deliberately not bypassed/);
 
-assert.match(lamovie, /\\.\\(\\?:mp4\\|m3u8\\|mpd\\)/);
-assert.match(lamovie, /application\\/dash\\+xml/);
+assert.ok(lamovie.includes("\\.(?:mp4|m3u8|mpd)"), "LaMovie must recognize MP4, HLS and DASH URLs");
+assert.ok(lamovie.includes("application/dash+xml"), "LaMovie must label DASH manifests correctly");
 const catalogGeneral = await read("../src/services/catalogogeneral-provider.ts");
-assert.match(catalogGeneral, /slice\\(0, 8\\)/, "Catalogo General must evaluate more provider matches");
-assert.match(catalogGeneral, /Math\\.max\\(0, score - 0\\.16\\)/, "Catalogo General must tolerate small year metadata mismatches");
+assert.ok(catalogGeneral.includes(".slice(0, 8)"), "Catalogo General must evaluate more provider matches");
+assert.ok(catalogGeneral.includes("Math.max(0, score - 0.16)"), "Catalogo General must tolerate small year metadata mismatches");
+const publishedUrls = await read("../src/services/published-media-urls.ts");
+assert.ok(publishedUrls.includes("m3u8|mp4|mpd"), "Public media URL extraction must recognize DASH manifests");
 const publishedUrls = await read("../src/services/published-media-urls.ts");
 assert.match(publishedUrls, /m3u8\\|mp4\\|mpd/, "Public media URL extraction must recognize DASH manifests");
 
