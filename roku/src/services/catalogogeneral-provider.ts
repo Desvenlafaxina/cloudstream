@@ -225,7 +225,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
             const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
             const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
             const yearMatches = year == null || card.year == null || card.year === year;
-            return { card, score: yearMatches ? score : 0 };
+            return { card, score: yearMatches ? score : Math.max(0, score - 0.16) };
           }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
             .sort((a, b) => b.score - a.score);
           const best = ranked[0];
@@ -237,7 +237,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
         }
       }));
       const matches = results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard; score: number } => !!item)
-        .sort((a, b) => b.score - a.score).slice(0, 4)
+        .sort((a, b) => b.score - a.score).slice(0, 8)
         .map(({ provider, card }) => ({ provider, card }));
       this.lastLookupErrors = [...new Set(errors)];
       this.matchCache.set(key, { at: Date.now(), matches, errors: [...this.lastLookupErrors] });
