@@ -30,6 +30,7 @@ function makeRows(items: DemoTitle[]): DemoTitle[][] {
 
 export function LibraryScreen(props: {
   initialFocusId: object;
+  initialTab?: "favorites" | "history";
   onBack: () => void;
   onOpen: (item: DemoTitle, row: number, column: number) => void;
 }) {
@@ -81,7 +82,7 @@ export function LibraryScreen(props: {
       setFavorites(saved.map(toTitle));
       setHistory(recent.map(toTitle));
       setLoaded(true);
-      const initial = saved.length ? "favorites" : "history";
+      const initial = props.initialTab ?? (saved.length ? "favorites" : "history");
       applyTab(initial);
     }).catch(error => {
       setLoaded(true);
@@ -91,11 +92,11 @@ export function LibraryScreen(props: {
 
   return (
     <group>
-      <label text="MI BIBLIOTECA" color="0xF4F7FCFF" width={800} height={58} font="font:LargeBoldSystemFont" />
+      <label text={activeTab() === "favorites" ? "MI LISTA" : "SEGUIR VIENDO"} color="0xF4F7FCFF" width={800} height={58} font="font:LargeBoldSystemFont" />
       <group translation={[1050, 0]}>
         <FocusActionButton label="VOLVER AL INICIO" focusId={props.initialFocusId} onSelect={props.onBack} width={300} />
       </group>
-      <label translation={[0, 58]} text="Tu colección y tus reproducciones recientes, en un solo lugar." color="0xA5BDB4FF" width={1300} height={34} />
+      <label translation={[0, 58]} text={activeTab() === "favorites" ? "Tus títulos guardados para volver cuando quieras." : "Retoma tus reproducciones desde donde las dejaste."} color="0xA5BDB4FF" width={1300} height={34} />
       <rectangle translation={[-4, 108]} width={1370} height={76} color="0x102A23FF" effect={<effect borderRadius={18} />} />
       <FocusBoundary focusId={tabRegionId} navigation="horizontal" initialFocus={tabFocusIds[0]} rememberLastFocus={true}
         onUnhandledKey={{ down: onPress(() => setFocus(gridFocusId)) }}>
