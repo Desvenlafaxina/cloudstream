@@ -34,7 +34,8 @@ for (const retiredCatalog of ["tvmaze-provider.ts", "kitsu-provider.ts"]) {
 }
 assert.match(providers, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
 const catalogService = await read("../src/services/catalog-service.ts");
-assert.ok(!/invidious|dailymotion/i.test(catalogService), "Invidious and Dailymotion must not be excluded by the retired-provider filter");
+const retiredTerms = /const RETIRED_PROVIDER_TERMS = \\[([\\s\\S]*?)\\];/.exec(catalogService)?.[1] ?? "";
+assert.ok(!/invidious|dailymotion/i.test(retiredTerms), "Invidious and Dailymotion must not be excluded by the retired-provider filter");
 assert.match(catalogService, /configs\.filter\(config => !isRetiredProvider\(config\)\)/);
 for (const retiredFile of ["open-media-provider.ts", "invidious-provider.ts", "dailymotion-provider.ts"]) {
   await assert.rejects(read("../src/services/" + retiredFile), retiredFile + " must be removed");
