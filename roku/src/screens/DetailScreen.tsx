@@ -42,16 +42,16 @@ export function DetailScreen(props: {
 
   return (
     <group>
-      <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={350} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
+      <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={370} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
       <rectangle width={1370} height={350} color="0x071A18D9"
         effect={<effect borderRadius={28} borderWidth={1} borderColor="0x315C49FF" />} />
-      <rectangle translation={[0, 0]} width={7} height={350} color="0x6DE0A7FF" />
-      <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[34, 28]} width={214} height={294} loadDisplayMode="scaleToFit" effect={<effect borderRadius={14} />} visible={!!props.item.posterUrl} />
-      <label translation={[280, 28]} text={"FICHA DE CONTENIDO  /  " + typeLabel} color="0x8AE7B7FF" width={800} height={26} font="font:SmallBoldSystemFont" />
-      <label translation={[280, 62]} text={props.item.title} color="0xFFFFFFFF" width={1000} height={62} font="font:LargeBoldSystemFont" />
-      <label translation={[280, 126]} text={[props.item.rating ? "★ " + props.item.rating : "", props.item.year ? String(props.item.year) : "", ...(props.item.genres ?? [])].filter(Boolean).join("   ·   ")} color="0xE4E0E2FF" width={1020} height={30} />
-      <label translation={[280, 166]} text={(props.item.overview ?? "No hay una sinopsis disponible para este título.").slice(0, 360)} color="0xD0C9CDFF" width={1010} height={82} />
-      <group translation={[280, 266]}>
+      <rectangle translation={[0, 0]} width={7} height={370} color="0x6DE0A7FF" />
+      <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[34, 28]} width={230} height={314} loadDisplayMode="scaleToFit" effect={<effect borderRadius={14} />} visible={!!props.item.posterUrl} />
+      <label translation={[300, 28]} text={"FICHA DE CONTENIDO  /  " + typeLabel + "  /  " + (props.item.providerId ?? "STREAMBOX").toUpperCase()} color="0x8AE7B7FF" width={800} height={26} font="font:SmallBoldSystemFont" />
+      <label translation={[300, 62]} text={props.item.title} color="0xFFFFFFFF" width={1000} height={62} font="font:LargeBoldSystemFont" />
+      <label translation={[300, 132]} text={[props.item.rating ? "★ " + props.item.rating : "", props.item.year ? String(props.item.year) : "", ...(props.item.genres ?? [])].filter(Boolean).join("   ·   ")} color="0xE4E0E2FF" width={1020} height={30} />
+      <label translation={[300, 172]} text={(props.item.overview ?? "No hay una sinopsis disponible para este título.").slice(0, 360)} color="0xD0C9CDFF" width={1010} height={82} />
+      <group translation={[300, 280]}>
         {playableSources.length > 0 ? (
           <FocusActionButton label="▶  REPRODUCIR" focusId={props.initialFocusId} onSelect={() => props.onPlayRoute(playableSources[0].sourceIndex)} width={270} />
         ) : (
@@ -59,7 +59,7 @@ export function DetailScreen(props: {
         )}
       </group>
 
-      <group translation={[580, 266]}>
+      <group translation={[600, 280]}>
         <FocusActionButton label={isFavorite() ? "✓  EN MI LISTA" : "+  MI LISTA"} active={isFavorite()} onSelect={toggleFavorite} width={250} compact={true} />
       </group>
 
@@ -116,7 +116,7 @@ export function DetailScreen(props: {
           </group>
         </FocusBoundary>
       ) : null}
-      <group translation={[1080, 282]}>
+      <group translation={[1080, 296]}>
         <FocusActionButton label="VOLVER" onSelect={props.onReturn} width={240} compact={true} />
       </group>
     </group>
