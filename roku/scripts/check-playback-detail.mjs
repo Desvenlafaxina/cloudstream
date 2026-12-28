@@ -43,7 +43,7 @@ for (const retiredFile of ["open-media-provider.ts"]) {
 
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version:\s*230/);
+assert.match(config, /build_version:\s*231/);
 assert.match(player, /focusId=\{props\.initialFocusId\}/);
 assert.ok(!/useFocusable|focusRef\(node\)/.test(nativePlayer), "Native KeyHandler must be the sole focus owner during playback");
 assert.match(nativePlayer, /focusable=\{false\}/);
@@ -168,7 +168,13 @@ assert.ok(!/open\(\)/.test(side), "Sidebar width must not depend on a fake expan
 assert.match(app, /navigation="horizontal"/);
 assert.match(side, /navigation="vertical"/);
 assert.match(router, /translation=\{\[335, 42\]\}/);
-assert.match(home, /const GRID_COLUMNS = 5/);
+assert.match(home, /createRowTitlePlugin/);
+assert.match(home, /MAX_SHELF_ITEMS/);
+assert.match(home, /TENDENCIAS AHORA/);
+assert.match(home, /CONTINUAR VIENDO/);
+assert.match(home, /CATÁLOGO GENERAL/);
+assert.match(home, /grid.updateRows\(0, rows.length \? rows : \[\[\]\]\)/);
+assert.ok(!/const GRID_COLUMNS = 5/.test(home), "Home must render horizontal shelves rather than a five-column poster grid");
 assert.match(home, /category === "LaMovie"/);
 assert.match(home, /label: "LAMOVIE", value: "LaMovie"/);
 assert.match(providers, /registry\.register\(new LaMovieProvider\(\)\)/);
