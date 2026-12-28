@@ -62,7 +62,7 @@ function searchTitleVariants(title: string): string[] {
   // Search endpoints differ in punctuation and accent handling. Include a
   // plain query and a version without a leading article to broaden discovery.
   if (normalized) variants.add(normalized);
-  const withoutArticle = title.replace(/^\\s*(?:the|a|an|el|la|los|las|un|una)\\s+/i, "").trim();
+  const withoutArticle = title.replace(/^\s*(?:the|a|an|el|la|los|las|un|una)\s+/i, "").trim();
   if (withoutArticle && withoutArticle !== title) variants.add(withoutArticle);
   // NuvioFeed localizes this TMDB entry, while source catalogs commonly retain
   // its original English release title.
