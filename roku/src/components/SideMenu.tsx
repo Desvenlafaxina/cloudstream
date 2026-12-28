@@ -55,11 +55,10 @@ export function SideMenu(props: {
   active: AppSection;
   onSelect: (section: AppSection) => void;
 }) {
-  const open = () => true;
   return (
     <group>
-      <rectangle width={open() ? 310 : 106} height={1080} color="0x080F0DFF" />
-      <rectangle translation={[open() ? 308 : 104, 0]} width={2} height={1080} color="0x203B32FF" />
+      <rectangle width={310} height={1080} color="0x080F0DFF" />
+      <rectangle translation={[308, 0]} width={2} height={1080} color="0x203B32FF" />
       <rectangle translation={[26, 34]} width={54} height={54} color="0x62D99EFF" effect={<effect borderRadius={15} />} />
       <label translation={[26, 43]} width={54} height={38} text="S" color="0x07130FFF"
         horizAlign="center" font="font:LargeBoldSystemFont" />
