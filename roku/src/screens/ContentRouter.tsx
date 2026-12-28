@@ -20,6 +20,7 @@ export function ContentRouter(props: {
   gridFocusId: object;
   screenFocusId: object;
   route: Route;
+  sidebarExpanded: boolean;
   restoreRow: number;
   restoreColumn: number;
   onOpen: (item: DemoTitle, row: number, column: number) => void;
@@ -29,7 +30,7 @@ export function ContentRouter(props: {
 }) {
   const routedItem = "item" in props.route ? props.route.item : undefined;
   return (
-    <group translation={[335, 42]} clippingRect={[0, 0, 1545, 1000]}>
+    <group translation={[props.sidebarExpanded ? 335 : 120, 42]} clippingRect={[0, 0, props.sidebarExpanded ? 1545 : 1760, 1000]}>
       <FocusBoundary focusId={props.regionId} initialFocus={(props.route.name === "Inicio" || props.route.name === "Catálogo General") ? homeCategoryFocusRegionId : props.screenFocusId} navigation="vertical" rememberLastFocus={true}>
         {(props.route.name === "Inicio" || props.route.name === "Catálogo General") ? (
           <HomeScreen
@@ -41,8 +42,8 @@ export function ContentRouter(props: {
           />
         ) : props.route.name === "Buscar" ? (
           <SearchScreen initialFocusId={props.screenFocusId} onOpen={props.onOpen} />
-        ) : props.route.name === "Mi biblioteca" ? (
-          <LibraryScreen initialFocusId={props.screenFocusId} onBack={props.onBack} onOpen={props.onOpen} />
+        ) : props.route.name === "Mi lista" || props.route.name === "Seguir viendo" ? (
+          <LibraryScreen initialFocusId={props.screenFocusId} initialTab={props.route.name === "Mi lista" ? "favorites" : "history"} onBack={props.onBack} onOpen={props.onOpen} />
         ) : props.route.name === "Extensiones" ? (
           <ExtensionsScreen initialFocusId={props.screenFocusId} />
         ) : props.route.name === "Ajustes" ? (
