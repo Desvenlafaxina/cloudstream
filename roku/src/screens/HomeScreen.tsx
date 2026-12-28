@@ -200,7 +200,7 @@ export function HomeScreen(props: HomeScreenProps) {
           <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={280} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
           <rectangle width={1500} height={280} color="0x06110DD9" effect={<effect borderRadius={28} />} />
           <rectangle width={8} height={260} color="0x6DE0A7FF" effect={<effect borderRadius={4} />} />
-          <label translation={[42, 24]} text="DESTACADO  /  STREAMBOX" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
+          <label translation={[42, 24]} text="DESTACADO  /  STREAMBOX" color="0x8AE7B7FF" width={600} height={28} font="font:SmallBoldSystemFont" />
           <label translation={[42, 62]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={58} font="font:LargeBoldSystemFont" />
           <label translation={[42, 124]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD0D0D6FF" width={850} height={30} />
           <label translation={[42, 160]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 125)} color="0xD0D0D6FF" width={900} height={48} />
