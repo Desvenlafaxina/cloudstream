@@ -101,7 +101,7 @@ export function DetailScreen(props: {
           </group>
         </FocusBoundary>
       ) : null}
-      <group translation={[1080, 990]}>
+      <group translation={[1080, 282]}>
         <FocusActionButton label="VOLVER" onSelect={props.onReturn} width={240} compact={true} />
       </group>
     </group>
