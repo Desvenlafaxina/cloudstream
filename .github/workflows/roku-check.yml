@@ -5,6 +5,7 @@ on:
     branches:
       - "roku-port/rsg2-foundation"
       - "fix/roku-v1"
+      - "ui-redesign-integration"
   workflow_dispatch:
 
 jobs:
