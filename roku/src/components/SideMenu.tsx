@@ -1,14 +1,15 @@
 import { FocusBoundary, useFocusable, onPress } from "@roku-sdk/navigation";
+import { HOME_GLYPH, SEARCH_GLYPH, GENERAL_APP_GLYPH, OPTIONS_GLYPH, LIVE_TV_GLYPH } from "@roku-sdk/components/glyphs";
 
 export type AppSection = "Inicio" | "Catálogo General" | "Buscar" | "Mi biblioteca" | "Extensiones" | "Ajustes";
 
 const sections: Array<{ label: AppSection; glyph: string; hint: string }> = [
-  { label: "Inicio", glyph: "⌂", hint: "Descubre" },
-  { label: "Catálogo General", glyph: "▦", hint: "Películas y series" },
-  { label: "Buscar", glyph: "⌕", hint: "Encuentra un título" },
-  { label: "Mi biblioteca", glyph: "▤", hint: "Tu colección" },
-  { label: "Extensiones", glyph: "✣", hint: "Proveedores" },
-  { label: "Ajustes", glyph: "⚙", hint: "Preferencias" },
+  { label: "Inicio", glyph: HOME_GLYPH, hint: "Descubre" },
+  { label: "Catálogo General", glyph: GENERAL_APP_GLYPH, hint: "Películas y series" },
+  { label: "Buscar", glyph: SEARCH_GLYPH, hint: "Encuentra un título" },
+  { label: "Mi biblioteca", glyph: OPTIONS_GLYPH, hint: "Tu colección" },
+  { label: "Extensiones", glyph: LIVE_TV_GLYPH, hint: "Proveedores" },
+  { label: "Ajustes", glyph: OPTIONS_GLYPH, hint: "Preferencias" },
 ];
 
 function SideMenuItem(props: {
