@@ -86,6 +86,10 @@ assert.match(animeav, /function extractPublicMp4UploadUrl/);
 assert.match(animeav, /export async function resolvePublicMp4Upload/);
 assert.match(animeav, /resolvePublicMp4Upload\(rawUrl, target\)/);
 assert.match(animeav, /resolvePublicVoeSources\(rawUrl, target, language\)/);
+assert.match(animeav, /getLastLookupErrors\(\): string\[\]/);
+assert.match(animeav, /this\.lastLookupErrors = \[\]/);
+assert.match(animeav, /no publicó fuentes directas compatibles con Roku/);
+assert.match(animeav, /Public VOE source resolution failed/);
 assert.match(animeav, /voe-mp4/);
 assert.match(animeav, /animeav-.*mp4upload-/);
 assert.match(animeav, /Public MP4 embed resolution failed/);
@@ -116,6 +120,7 @@ assert.match(gnula, /X-Requested-With.*XMLHttpRequest/);
 assert.match(gnula, /data-id/);
 assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
+assert.match(gnula, /this\.lastLookupErrors\.push\("Servidor "\+serverName/);
 
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
 assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-mpegURL,\*\/\*"/);
