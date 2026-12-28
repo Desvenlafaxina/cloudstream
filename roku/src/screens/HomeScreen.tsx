@@ -13,6 +13,7 @@ export interface HomeScreenProps {
   restoreRow: number;
   restoreColumn: number;
   onOpen: (item: DemoTitle, row: number, column: number) => void;
+  initialCategory?: string;
 }
 
 let cachedCatalogRows: DemoTitle[][] | null = null;
@@ -107,6 +108,7 @@ export function HomeScreen(props: HomeScreenProps) {
         setFeatured(titles[0]);
         setCount(titles.length);
         setStatus("Catálogo listo · " + catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count).join(" · "));
+        if (activeCategory() !== "Inicio") applyCategory(activeCategory());
         return;
       }
       setStatus("Consultando proveedores conectados...");
