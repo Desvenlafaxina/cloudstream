@@ -219,16 +219,30 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
           }));
           const uniqueCards = new Map<string, MediaCard>();
           for (const card of responses.flat()) if (!uniqueCards.has(card.id)) uniqueCards.set(card.id, card);
-          const candidates = [...uniqueCards.values()].filter(card => series
+          const acceptsType = (card: MediaCard) => series
             ? card.type !== "movie"
-            : card.type !== "series");
-          const ranked = candidates.map(card => {
+            : card.type !== "series";
+          let candidates = [...uniqueCards.values()].filter(acceptsType);
+          const rankCandidates = () => candidates.map(card => {
             const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
             const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
             const yearMatches = year == null || card.year == null || card.year === year;
             return { card, score: yearMatches ? score : Math.max(0, score - 0.16) };
           }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
             .sort((a, b) => b.score - a.score);
+          let ranked = rankCandidates();
+          if (!ranked.length) {
+            try {
+              const rows = await provider.getHomeRows();
+              for (const card of rows.flatMap(row => row.items)) {
+                if (!uniqueCards.has(card.id)) uniqueCards.set(card.id, card);
+              }
+              candidates = [...uniqueCards.values()].filter(acceptsType);
+              ranked = rankCandidates();
+            } catch (error) {
+              errors.push(provider.name + " home catalog: " + (error instanceof Error ? error.message : String(error)));
+            }
+          }
           const best = ranked[0];
           if (!best) errors.push(provider.name + ": no se encontró una coincidencia fiable para «" + title + "» entre " + candidates.length + " resultados.");
           return best ? { provider, card: best.card, score: best.score } : undefined;
