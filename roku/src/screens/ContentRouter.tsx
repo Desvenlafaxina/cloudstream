@@ -37,6 +37,7 @@ export function ContentRouter(props: {
             restoreRow={props.restoreRow}
             restoreColumn={props.restoreColumn}
             onOpen={props.onOpen}
+            initialCategory={props.route.name === "Catálogo General" ? "CatalogoGeneral" : "Inicio"}
           />
         ) : props.route.name === "Buscar" ? (
           <SearchScreen initialFocusId={props.screenFocusId} onOpen={props.onOpen} />
