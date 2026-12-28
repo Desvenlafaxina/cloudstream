@@ -100,6 +100,7 @@ assert.match(providers, /registry.register\(new CatalogoGeneralProvider/);
 assert.match(home, /category === "CatalogoGeneral"/);
 assert.match(home, /providerId === "catalogogeneral"/);
 assert.match(catalogGeneral, /NuvioFeed/);
+assert.match(catalogGeneral, /title\.replace\(\/\^\\s\*\(\?:the\|a\|an\|el\|la\|los\|las\|un\|una\)\\s\+\/i/);
 assert.match(catalogGeneral, /getHomeRows/);
 assert.match(catalogGeneral, /findMatches/);
 assert.match(catalogGeneral, /wanted\.split\(" "\)\.length === 1 \? 0\.84/);
