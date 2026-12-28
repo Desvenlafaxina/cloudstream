@@ -11,7 +11,6 @@ const RETIRED_PROVIDER_TERMS = [
   "youtube", "twitch",
   "internet-archive", "internet archive", "open-media", "flixlatam",
   "tvmaze", "tv-maze", "kitsu", "tmdb",
-  // Invidious and Dailymotion remain eligible as imported HTTP providers.
 ];
 function isRetiredProvider(config: Pick<JsonProviderConfig, "id" | "name">): boolean {
   const identity = (config.id + " " + config.name).toLowerCase().replace(/[_]+/g, "-");
