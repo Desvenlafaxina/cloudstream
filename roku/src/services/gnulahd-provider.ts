@@ -102,7 +102,32 @@ export class GnulaHDProvider implements CloudStreamProvider {
  private lastLookupErrors: string[] = [];
  getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
  async getHomeRows():Promise<MediaRow[]>{const rows=await Promise.all(ROWS.map(async([id,title,path])=>{try{return{id:"gnula-"+id,title,items:cards(await get(BASE+path)).slice(0,18)};}catch(error){console.warn("GnulaHD category failed",id,error);return{id:"gnula-"+id,title,items:[]};}}));return rows.filter(row=>row.items.length);}
- async search(query:string):Promise<MediaCard[]>{const data=await get(`${BASE}/wp-json/gnrd/v1/search?q=${encodeURIComponent(query)}`);const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>};return(json.results??[]).map(item=>({id:"gnula:"+item.url,providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");}
+ async search(query:string):Promise<MediaCard[]>{
+  this.lastLookupErrors=[];
+  const term=query.trim();
+  if(!term)return[];
+  try{
+   const data=await get(`${BASE}/wp-json/gnrd/v1/search?q=${encodeURIComponent(term)}`);
+   try{
+    const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>;data?:Array<{title?:string,url?:string,img?:string,type?:string}>;posts?:Array<{title?:string,url?:string,img?:string,type?:string}>};
+    const results=json.results??json.data??json.posts??[];
+    const mapped=results.map(item=>({id:"gnula:"+abs(item.url),providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");
+    if(mapped.length)return mapped;
+   }catch{/* The endpoint may return an HTML fragment after a site update. */}
+  }catch(error){
+   this.lastLookupErrors.push("API de búsqueda: "+(error instanceof Error?error.message:String(error)));
+  }
+  // The public WordPress search page is a fallback when the site's JSON route changes.
+  try{
+   const html=await get(BASE+"/?s="+encodeURIComponent(term));
+   const results=cards(html);
+   if(results.length)return results;
+   this.lastLookupErrors.push("La búsqueda web de Gnula no devolvió tarjetas para «"+term+"».");
+  }catch(error){
+   this.lastLookupErrors.push("Búsqueda web: "+(error instanceof Error?error.message:String(error)));
+  }
+  return[];
+ }
 
  async getEpisodes(mediaId:string):Promise<MediaEpisode[]>{
   if(!mediaId.startsWith("gnula:"))return[];
@@ -147,6 +172,28 @@ export class GnulaHDProvider implements CloudStreamProvider {
    for(const url of findPublishedMediaUrls(html,target)){
     const hls=/\.m3u8(?:$|[?#])/i.test(url);
     sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
+   }
+   // Some current templates expose a public embed iframe but no longer put the
+   // legacy data-id/data-t pair in the initial HTML. Resolve only openly published
+   // MP4/HLS links from those embeds; protected or DRM players remain unsupported.
+   const iframeTags=html.match(/<iframe\\b[^>]*>/gi)??[];
+   for(const tag of iframeTags){
+    const raw=attribute(tag,"src")??attribute(tag,"data-src");
+    if(!raw)continue;
+    let embed=raw.replace(/&amp;/g,"&").trim();
+    if(embed.startsWith("//"))embed="https:"+embed;
+    const embedUrl=abs(embed);
+    if(!embedUrl||!/^https:\\/\\//i.test(embedUrl))continue;
+    try{
+     const resolved=await resolvePublicMediaEmbed(embedUrl,target);
+     for(const item of resolved){
+      if(sources.has(item.url))continue;
+      const hls=/\\.m3u8(?:$|[?#])/i.test(item.url);
+      sources.set(item.url,{id:"gnula-embed-"+sources.size,label:"GnulaHD · Embed público · "+(hls?"HLS":"MP4"),url:item.url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:item.headers});
+     }
+    }catch(error){
+     this.lastLookupErrors.push("Embed público "+embedUrl+": "+(error instanceof Error?error.message:String(error)));
+    }
    }
    identity=identity??playerIdentity(html);
    if(!identity){const detail="La ficha no contiene data-id/data-t ni parámetros id/t del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
