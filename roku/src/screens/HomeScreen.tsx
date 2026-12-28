@@ -32,7 +32,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   return {
     ...item,
     subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
-    accent: ["0x1B3448FF", "0x29334FFF", "0x3A2945FF", "0x24413FFF"][index % 4],
+    accent: ["0x3B202AFF", "0x302333FF", "0x3A2945FF", "0x38212AFF"][index % 4],
     rowTitle,
   };
 }
