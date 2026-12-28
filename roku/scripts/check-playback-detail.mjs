@@ -200,4 +200,15 @@ assert.match(lamovie, /resolveHlsWish/);
 assert.match(lamovie, /La API devuelve este embed de prueba/);
 assert.match(lamovie, /Protected players, login walls and DRM flows are deliberately not bypassed/);
 
+const rceDeploy = await read("../scripts/deploy-rce.ps1");
+assert.match(rceDeploy, /device\\.rce\\.roku\\.com\\/instance\\/\\$InstanceUuid/);
+assert.match(rceDeploy, /Read-Host "Roku Cloud Emulator Personal Access Token" -AsSecureString/);
+assert.match(rceDeploy, /Read-Host "Contraseña de Developer Mode del dispositivo virtual" -AsSecureString/);
+assert.match(rceDeploy, /-Authentication Digest/);
+assert.match(rceDeploy, /X-Authorization/);
+assert.match(rceDeploy, /plugin_install/);
+assert.match(rceDeploy, /HTTP 200/);
+assert.ok(!/RCE_TOKEN\\s*=|PASSWORD\\s*=/.test(rceDeploy), "RCE credentials must not be hardcoded in the deployment helper");
+
+
 console.log("StreamBox regression guard: OK");
