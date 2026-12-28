@@ -102,6 +102,8 @@ assert.match(home, /providerId === "catalogogeneral"/);
 assert.match(catalogGeneral, /NuvioFeed/);
 assert.match(catalogGeneral, /getHomeRows/);
 assert.match(catalogGeneral, /findMatches/);
+assert.match(catalogGeneral, /wanted\\.split\\(" "\\)\\.length === 1 \\? 0\\.84/);
+assert.match(catalogGeneral, /metadataEpisode\\?\\.title/);
 assert.match(catalogGeneral, /ranked\.slice\(0, 3\)/);
 assert.match(catalogGeneral, /results\.flat\(\)/);
 assert.match(catalogGeneral, /Promise\.all\(matches\.map\(async match/);
@@ -116,6 +118,8 @@ assert.match(nativePlayer, /case "rewind": setControlsVisible\(true\); seekBy\(-
 
 const gnula = await read("../src/services/gnulahd-provider.ts");
 assert.match(gnula, /function decodeBase64Ascii/);
+assert.match(gnula, /tvshow\\|tv-show\\|temporada\\|episodio\\|episode/);
+assert.match(gnula, /const paired=candidates\\.map/);
 assert.match(gnula, /function xorDecodePlayer/);
 assert.match(gnula, /wp-json\/gnrd\/v1\/player/);
 assert.match(gnula, /X-Requested-With.*XMLHttpRequest/);
