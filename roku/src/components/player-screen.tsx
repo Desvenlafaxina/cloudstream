@@ -306,14 +306,16 @@ export function PlayerScreen(props: PlayerScreenProps) {
           }
         />
         {controlsVisible() ? (
-          <group translation={[0, 890]}>
-            <rectangle width={1920} height={190} color="0x07131BE8" />
-            <label translation={[70, 22]} text={props.title + "  ·  " + currentState().toUpperCase() + "  ·  " + formatClock(positionSeconds()) + " / " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={1700} height={42} />
-            <label translation={[70, 62]} text="PLAY: pausa   ◀ / ▶: ±10 s   REWIND / FF: ±30 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar" color="0xD5E8EFFF" width={1780} height={32} />
-            <label translation={[70, 100]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
-            <label translation={[70, 136]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0x9CE8C8FF"} width={1780} height={30} />
-            <rectangle translation={[70, 174]} width={1780} height={5} color="0x40505AFF" effect={<effect borderRadius={2} />} />
-            <rectangle translation={[70, 174]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={5} color="0xA7E8C5FF" effect={<effect borderRadius={2} />} />
+          <group translation={[0, 850]}>
+            <rectangle width={1920} height={230} color="0x080609F0" effect={<effect borderRadius={[22, 22, 0, 0]} />} />
+            <label translation={[70, 16]} text={props.title} color="0xFFFFFFFF" width={1500} height={38} font="font:MediumBoldSystemFont" />
+            <label translation={[70, 54]} text={currentState() === "playing" ? "REPRODUCIENDO" : currentState().toUpperCase()} color="0xFF6670FF" width={500} height={28} font="font:SmallBoldSystemFont" />
+            <label translation={[70, 88]} text="PLAY: pausar   ◀ / ▶: ±10 s   REWIND / FF: ±30 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar controles" color="0xE2DCE0FF" width={1780} height={30} />
+            <rectangle translation={[70, 132]} width={1780} height={7} color="0x56323AFF" effect={<effect borderRadius={3} />} />
+            <rectangle translation={[70, 132]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={7} color="0xE50914FF" effect={<effect borderRadius={3} />} />
+            <label translation={[70, 150]} text={formatClock(positionSeconds()) + "  /  " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={400} height={28} />
+            <label translation={[520, 150]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0xE0D6DAFF"} width={760} height={28} />
+            <label translation={[1300, 150]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0xE0D6DAFF"} width={540} height={28} />
           </group>
         ) : null}
       </group>
