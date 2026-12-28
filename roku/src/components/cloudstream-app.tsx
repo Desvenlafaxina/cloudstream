@@ -9,12 +9,14 @@ import type { DemoTitle } from "../domain/demo-catalog";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { isRokuPlayableSource } from "../domain/stream-format";
 import { sourceResolver } from "../services/source-resolver";
+import { AppRepository, RokuRegistryStorage } from "../services/storage";
 
 const menuRegionId = {};
 const contentRegionId = {};
 const gridFocusId = {};
 const screenFocusId = {};
 const menuItemIds = [{}, {}, {}, {}, {}, {}];
+const appRepository = new AppRepository(new RokuRegistryStorage());
 
 const CloudStreamAppDescriptor = {
   componentName: "CloudStreamApp",
@@ -119,6 +121,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
       const sources = route.item.playbackSources ?? [];
       const selected = sources[sourceIndex];
       if (selected) {
+        void appRepository.addHistory(route.item).catch(error => console.warn("Could not update continue-watching list", error));
         const orderedItem = { ...route.item, playbackSources: [selected, ...sources.filter((_, index) => index !== sourceIndex)] };
         setRouteStack(stack => [...stack, { name: "player", item: orderedItem }]);
       }
