@@ -65,7 +65,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       when={progressReady()}
       fallback={
         <group>
-          <rectangle width={1920} height={1080} color="0x101014FF" />
+          <rectangle width={1920} height={1080} color="0x071A18FF" />
           <label translation={[120, 120]} text="Preparando reproducción..." color="0xFFFFFFFF" width={1200} height={80} />
         </group>
       }
@@ -117,7 +117,7 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
         </group>
       ) : (
         <group>
-          <rectangle width={1920} height={1080} color="0x101014FF" />
+          <rectangle width={1920} height={1080} color="0x071A18FF" />
           <label translation={[120, 120]} text="Fuente no disponible" color="0xFFFFFFFF" width={1200} height={80} />
           <FocusActionButton label="VOLVER" focusId={props.initialFocusId} onSelect={props.onReturn} />
         </group>
