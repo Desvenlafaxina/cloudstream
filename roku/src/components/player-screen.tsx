@@ -253,7 +253,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             activeAudioTrack = track || "";
             if (activeAudioTrack) setSelectedAudioTrack(activeAudioTrack);
             const detail = availableAudioTracks.find(item => item.Track === activeAudioTrack);
-            setAudioStatus(track ? "Pista activa: " + (detail ? [detail.Language, detail.Name, detail.Format].filter(Boolean).join(" / ") : track) : "No hay pista de audio activa");
+            setAudioStatus(track ? "Pista activa: " + (detail ? [detail.Language, detail.Name, detail.Format].filter(Boolean).join(" / ") : track) : (availableAudioTracks.length ? "Pista detectada; esperando selección de Roku…" : "Roku aún no ha confirmado una pista de audio."));
             props.onDiagnostic?.("PISTA DE AUDIO ACTIVA: " + track);
           }}
           mute={false}
