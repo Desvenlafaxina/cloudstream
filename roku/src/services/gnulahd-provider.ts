@@ -50,8 +50,8 @@ function playerIdentity(html: string): {id:string;token:string;key?:number[]}|un
  const paired=candidates.map(tag=>({id:attribute(tag,"data-id"),token:attribute(tag,"data-t")})).find(item=>item.id&&item.token);
  // Match the original CloudStream extension: player bootstrap globals are
  // authoritative; data-id/data-t on episode cards are only a fallback.
- const id=/_gnrdPid\\s*=\\s*["']?(\\d+)/i.exec(html)?.[1]??paired?.id;
- const token=/_gnrdTok\\s*=\\s*["']([^"']+)["']/i.exec(html)?.[1]??paired?.token;
+ const id=/_gnrdPid\s*=\s*["']?(\d+)/i.exec(html)?.[1]??paired?.id;
+ const token=/_gnrdTok\s*=\s*["']([^"']+)["']/i.exec(html)?.[1]??paired?.token;
  if(!id||!token)return undefined;
  const keyMatch=/function\s+gnrdUnpack\s*\(\s*s\s*\)\s*\{[\s\S]{0,500}?k\s*=\s*\[([\d,\s]+)\]/i.exec(html);
  const key=keyMatch?.[1].split(",").map(value=>Number(value.trim())).filter(Number.isFinite);
