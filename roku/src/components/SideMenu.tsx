@@ -1,42 +1,92 @@
-import { FocusBoundary, useFocusable, useFocusActions, onPress } from "@roku-sdk/navigation";
+import { FocusBoundary, useFocusable, onPress } from "@roku-sdk/navigation";
 
 export type AppSection = "Inicio" | "Catálogo General" | "Buscar" | "Mi biblioteca" | "Extensiones" | "Ajustes";
-const sections: AppSection[] = ["Inicio", "Catálogo General", "Buscar", "Mi biblioteca", "Extensiones", "Ajustes"];
-const icons = ["⌂", "▶", "⌕", "▣", "✦", "⚙"];
 
-function SideMenuItem(props: { icon: string; label: AppSection; selected: boolean; open: boolean; focusId: object; onSelect: () => void }) {
-  const { ref, isFocused } = useFocusable({ focusId: props.focusId, onKey: { OK: onPress(() => props.onSelect()) } });
+const sections: Array<{ label: AppSection; glyph: string; hint: string }> = [
+  { label: "Inicio", glyph: "⌂", hint: "Descubre" },
+  { label: "Catálogo General", glyph: "▦", hint: "Películas y series" },
+  { label: "Buscar", glyph: "⌕", hint: "Encuentra un título" },
+  { label: "Mi biblioteca", glyph: "▤", hint: "Tu colección" },
+  { label: "Extensiones", glyph: "✣", hint: "Proveedores" },
+  { label: "Ajustes", glyph: "⚙", hint: "Preferencias" },
+];
+
+function SideMenuItem(props: {
+  glyph: string;
+  label: AppSection;
+  selected: boolean;
+  focusId: object;
+  onSelect: () => void;
+}) {
+  const { ref, isFocused } = useFocusable({
+    focusId: props.focusId,
+    onKey: { OK: onPress(() => props.onSelect()) },
+  });
+  const active = () => props.selected || isFocused();
+
   return (
     <group ref={ref}>
-      <rectangle width={props.open ? 285 : 74} height={70} color={isFocused() ? "0xB50914FF" : props.selected ? "0x174A3BFF" : "0x00000000"}
-        effect={<effect borderRadius={20} borderWidth={isFocused() ? 5 : 0} borderColor="0xFFFFFFFF" />} />
-      <label translation={[19, 15]} width={36} height={40} text={props.icon} color={props.selected || isFocused() ? "0xFFFFFFFF" : "0xD4D4D4FF"} font="font:LargeBoldSystemFont" />
-      <label translation={[76, 20]} width={200} height={32} text={props.label} visible={props.open} color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+      <rectangle
+        width={276}
+        height={68}
+        color={isFocused() ? "0x174A3BFF" : props.selected ? "0x10352CFF" : "0x00000000"}
+        effect={<effect borderRadius={16} borderWidth={isFocused() ? 3 : props.selected ? 1 : 0} borderColor={isFocused() ? "0x7BE6B9FF" : "0x367B62FF"} />}
+      />
+      <rectangle translation={[13, 11]} width={46} height={46}
+        color={active() ? "0x247B5AFF" : "0x172B27FF"}
+        effect={<effect borderRadius={12} />} />
+      <label translation={[13, 16]} width={46} height={34} text={props.glyph}
+        color={active() ? "0xFFFFFFFF" : "0xAFC5BCFF"}
+        horizAlign="center" font="font:LargeBoldSystemFont" />
+      <label translation={[72, 19]} width={190} height={30} text={props.label}
+        color={active() ? "0xFFFFFFFF" : "0xD4DFD9FF"}
+        font="font:MediumBoldSystemFont" />
+      {props.selected ? (
+        <rectangle translation={[0, 14]} width={4} height={40} color="0x69E0A8FF" effect={<effect borderRadius={2} />} />
+      ) : null}
     </group>
   );
 }
 
-export function SideMenu(props: { regionId: object; itemIds: object[]; active: AppSection; onSelect: (section: AppSection) => void }) {
-  const { focusedId } = useFocusActions();
-  const open = () => props.itemIds.includes(focusedId() as object);
+export function SideMenu(props: {
+  regionId: object;
+  itemIds: object[];
+  active: AppSection;
+  onSelect: (section: AppSection) => void;
+}) {
   return (
     <group>
-      <rectangle width={open() ? 317 : 106} height={1080} color="0x071A18F5" />
-      <rectangle translation={[open() ? 316 : 105, 0]} width={2} height={1080} color="0x28584AFF" />
-      <rectangle translation={[29, 40]} width={48} height={48} color="0xE50914FF" effect={<effect borderRadius={12} />} />
-      <label translation={[29, 46]} width={48} height={36} horizAlign="center" text="S" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-      <label translation={[92, 46]} width={210} height={36} text="STREAMBOX" visible={open()} color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-      <FocusBoundary focusId={props.regionId} navigation="vertical" initialFocus={props.itemIds[0]} rememberLastFocus={true}>
-        <group translation={[16, 130]}>
+      <rectangle width={310} height={1080} color="0x080F0DFF" />
+      <rectangle translation={[308, 0]} width={2} height={1080} color="0x203B32FF" />
+      <rectangle translation={[26, 34]} width={54} height={54} color="0x62D99EFF" effect={<effect borderRadius={15} />} />
+      <label translation={[26, 43]} width={54} height={38} text="S" color="0x07130FFF"
+        horizAlign="center" font="font:LargeBoldSystemFont" />
+      <label translation={[94, 39]} width={190} height={30} text="STREAMBOX"
+        color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+      <label translation={[95, 68]} width={190} height={22} text="TU CINE EN CASA"
+        color="0x75A891FF" font="font:SmallBoldSystemFont" />
+      <rectangle translation={[24, 112]} width={258} height={2} color="0x203B32FF" />
+      <label translation={[28, 132]} width={250} height={24} text="MENÚ PRINCIPAL"
+        color="0x78978AFF" font="font:SmallBoldSystemFont" />
+      <FocusBoundary focusId={props.regionId} navigation="vertical"
+        initialFocus={props.itemIds[0]} rememberLastFocus={true}>
+        <group translation={[16, 174]}>
           {sections.map((section, index) => (
-            <group translation={[0, index * 84]}>
-              <SideMenuItem icon={icons[index]} label={section} selected={props.active === section} open={open()} focusId={props.itemIds[index]} onSelect={() => props.onSelect(section)} />
+            <group translation={[0, index * 78]}>
+              <SideMenuItem
+                glyph={section.glyph}
+                label={section.label}
+                selected={props.active === section.label}
+                focusId={props.itemIds[index]}
+                onSelect={() => props.onSelect(section.label)}
+              />
             </group>
           ))}
         </group>
       </FocusBoundary>
-      <rectangle translation={[18, 970]} width={open() ? 280 : 70} height={2} color="0xFFFFFF1A" />
-      <label translation={[24, 990]} text="ROKU EDITION" visible={open()} color="0x92929AFF" width={240} height={24} font="font:SmallBoldSystemFont" />
+      <rectangle translation={[24, 970]} width={258} height={2} color="0x203B32FF" />
+      <label translation={[28, 992]} text="ROKU EDITION  ·  OS 16"
+        color="0x78978AFF" width={250} height={24} font="font:SmallBoldSystemFont" />
     </group>
   );
 }
