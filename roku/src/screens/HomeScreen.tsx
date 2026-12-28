@@ -195,6 +195,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 label={category.label}
                 width={158}
                 compact={true}
+                active={activeCategory() === category.value}
                 focusId={categoryFocusIds[index]}
                 onSelect={() => applyCategory(category.value)}
               />
