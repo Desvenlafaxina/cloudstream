@@ -202,7 +202,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
           notificationInterval={1}
           onState={(state: string) => {
             setCurrentState(state);
-            if (state === "playing") hasStarted = true;
+            if (state === "playing") { hasStarted = true; setControlsVisible(false); }
             props.onDiagnostic?.("ESTADO DEL VIDEO: " + state);
             props.onState?.(state);
             if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
