@@ -234,9 +234,14 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
           const rankCandidates = () => candidates.map(card => {
             const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
             const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
-            const yearMatches = year == null || card.year == null || card.year === year;
-            return { card, score: yearMatches ? score : Math.max(0, score - 0.16) };
-          }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.84 : 0.72))
+            const yearKnown = year != null && card.year != null;
+            const yearMatches = !yearKnown || card.year === year;
+            // NuvioFeed names are localized while provider catalogs often keep
+            // their original release title. Keep a wider shortlist, but penalize
+            // a known year mismatch so similarly named remakes do not dominate.
+            const adjusted = score + (yearKnown && yearMatches ? 0.04 : 0) - (yearKnown && !yearMatches ? 0.20 : 0);
+            return { card, score: Math.max(0, Math.min(1, adjusted)) };
+          }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.84 : 0.64))
             .sort((a, b) => b.score - a.score);
           let ranked = rankCandidates();
           if (!ranked.length) {
