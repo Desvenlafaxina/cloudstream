@@ -147,7 +147,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         <PlayerScreen item={(currentRoute() as Extract<Route, { name: "player" }>).item} onReturn={goBack} initialFocusId={screenFocusId} />
       ) : (
         <>
-          <rectangle color="0x0A1319FF" width={1920} height={1080} />
+          <rectangle color="0x090609FF" width={1920} height={1080} />
           <rectangle translation={[0, 0]} width={1920} height={1080} color="0x0A1319FF" />
           <SideMenu regionId={menuRegionId} itemIds={menuItemIds} active={activeSection()} onSelect={selectSection} />
           <ContentRouter
