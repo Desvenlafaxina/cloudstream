@@ -416,9 +416,9 @@ export class LaMovieProvider implements CloudStreamProvider {
   }
 
   async search(query: string): Promise<MediaCard[]> {
+    this.lastLookupErrors = [];
     const term = query.trim();
     if (term.length < 2) return [];
-    // LaMovie exige postType: "any" devuelve resultados vacíos en algunas versiones de su API.
     const types = ["movies", "tvshows", "animes"];
     const responses = await Promise.all(types.map(async postType => {
       try {
@@ -426,12 +426,25 @@ export class LaMovieProvider implements CloudStreamProvider {
         const response = await request<ApiResponse<ListingData>>(url);
         return (response.data?.posts ?? []).map(post => ({ ...post, type: post.type ?? postType }));
       } catch (error) {
+        this.lastLookupErrors.push("Búsqueda " + postType + ": " + (error instanceof Error ? error.message : String(error)));
         console.warn("LaMovie search failed", postType, error);
         return [];
       }
     }));
+    let posts = responses.flat();
+    // The upstream CloudStream extension uses postType=any. Some site builds
+    // only honor the split post types above, while others only honor "any".
+    if (!posts.length) {
+      try {
+        const url = API + "/search?q=" + encodeURIComponent(term) + "&postType=any&postsPerPage=26";
+        const response = await request<ApiResponse<ListingData>>(url);
+        posts = response.data?.posts ?? [];
+      } catch (error) {
+        this.lastLookupErrors.push("Búsqueda general: " + (error instanceof Error ? error.message : String(error)));
+      }
+    }
     const unique = new Map<string, MediaCard>();
-    for (const post of responses.flat()) {
+    for (const post of posts) {
       const card = toCard(post);
       if (card && !unique.has(card.id)) unique.set(card.id, card);
     }
