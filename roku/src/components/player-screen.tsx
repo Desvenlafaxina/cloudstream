@@ -56,6 +56,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let availableSubtitleTracks: Array<{ TrackName: string; Language: string; Description: string; HasAccessibilityCaption: boolean; HasAccessibilityDescription: boolean; HasAccessibilitySign: boolean }> = [];
   let activeSubtitleTrack = "";
   let lastNativeAudioFormat = "";
+  let lastNativeVideoFormat = "";
   const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(true);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
@@ -264,7 +265,13 @@ export function PlayerScreen(props: PlayerScreenProps) {
             // audioFormat is a native read-only Video node field. The beta SDK
             // doesn't expose it as a typed prop, so read it through the node ref
             // for diagnosis without changing playback behavior.
-            const nativeAudioFormat = (videoRef as (VideoRef & { audioFormat?: string }) | undefined)?.audioFormat ?? "";
+            const nativeNode = videoRef as (VideoRef & { audioFormat?: string; videoFormat?: string }) | undefined;
+            const nativeAudioFormat = nativeNode?.audioFormat ?? "";
+            const nativeVideoFormat = nativeNode?.videoFormat ?? "";
+            if (nativeVideoFormat && nativeVideoFormat !== lastNativeVideoFormat) {
+              lastNativeVideoFormat = nativeVideoFormat;
+              props.onDiagnostic?.("FORMATO DE VIDEO NATIVO ROKU: " + nativeVideoFormat);
+            }
             if (nativeAudioFormat && nativeAudioFormat !== lastNativeAudioFormat) {
               lastNativeAudioFormat = nativeAudioFormat;
               props.onDiagnostic?.("FORMATO DE AUDIO NATIVO ROKU: " + nativeAudioFormat);
@@ -302,6 +309,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             <VideoContentNode
               title={props.title}
               url={props.source.url}
+              streamformat={streamformat}
               httpHeaders={httpHeaders}
               subtitleTracks={subtitleTracks}
             />
