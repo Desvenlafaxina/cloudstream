@@ -12,17 +12,20 @@ const EXTENSION_FORMATS: Record<string, RokuStreamFormat> = {
 };
 
 export function inferStreamFormat(source: PlaybackSource): RokuStreamFormat | undefined {
+  // A concrete manifest/file suffix is more reliable than a server's Content-Type.
+  // Embed hosts frequently return generic or stale MIME types for redirected media.
+  const pathname = source.url.split("#")[0].split("?")[0];
+  if (/\.ism\/manifest$/i.test(pathname)) return "ism";
+  const extension = pathname.split("/").pop()?.split(".").pop()?.toLowerCase();
+  const fromUrl = extension ? EXTENSION_FORMATS[extension] : undefined;
+  if (fromUrl) return fromUrl;
+
   const explicit = source.mimeType?.toLowerCase();
   if (explicit?.includes("mpegurl")) return "hls";
   if (explicit?.includes("dash+xml")) return "dash";
   if (explicit?.includes("mp4")) return "mp4";
   if (explicit?.includes("matroska")) return "mkv";
-
-  const pathname = source.url.split("#")[0].split("?")[0];
-  // Smooth Streaming manifests commonly end in .ism/manifest rather than .ism.
-  if (/\.ism\/manifest$/i.test(pathname)) return "ism";
-  const extension = pathname.split("/").pop()?.split(".").pop()?.toLowerCase();
-  return extension ? EXTENSION_FORMATS[extension] : undefined;
+  return undefined;
 }
 
 /** True only for stream formats exposed by Roku's SceneGraph Video node. */
