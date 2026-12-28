@@ -211,8 +211,11 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
       const results = await Promise.all(providers.map(async provider => {
         try {
           const responses = await Promise.all(variants.map(async term => {
-            try { return await provider.search(term); }
-            catch (error) {
+            try {
+              const found = await provider.search(term);
+              errors.push(...(provider.getLastLookupErrors?.() ?? []).map(error => provider.name + " búsqueda: " + error));
+              return found;
+            } catch (error) {
               errors.push(provider.name + " («" + term + "»): " + (error instanceof Error ? error.message : String(error)));
               return [];
             }
