@@ -100,9 +100,9 @@ export function LibraryScreen(props: {
       <FocusBoundary focusId={tabRegionId} navigation="horizontal" initialFocus={tabFocusIds[0]} rememberLastFocus={true}
         onUnhandledKey={{ down: onPress(() => setFocus(gridFocusId)) }}>
         <group translation={[18, 122]}>
-          <FocusActionButton label={"♥  MI LISTA  (" + favorites().length + ")"} focusId={tabFocusIds[0]} active={activeTab() === "favorites"} onSelect={() => applyTab("favorites")} width={310} compact={true} />
+          <FocusActionButton label={"MI LISTA  (" + favorites().length + ")"} focusId={tabFocusIds[0]} active={activeTab() === "favorites"} onSelect={() => applyTab("favorites")} width={310} compact={true} />
           <group translation={[330, 0]}>
-            <FocusActionButton label={"▶  SEGUIR VIENDO  (" + history().length + ")"} focusId={tabFocusIds[1]} active={activeTab() === "history"} onSelect={() => applyTab("history")} width={360} compact={true} />
+            <FocusActionButton label={"SEGUIR VIENDO  (" + history().length + ")"} focusId={tabFocusIds[1]} active={activeTab() === "history"} onSelect={() => applyTab("history")} width={360} compact={true} />
           </group>
         </group>
       </FocusBoundary>
