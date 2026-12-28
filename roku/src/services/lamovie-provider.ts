@@ -431,7 +431,7 @@ export class LaMovieProvider implements CloudStreamProvider {
         return [];
       }
     }));
-    let posts = responses.flat();
+    let posts: LaMoviePost[] = responses.flat();
     // The upstream CloudStream extension uses postType=any. Some site builds
     // only honor the split post types above, while others only honor "any".
     if (!posts.length) {
