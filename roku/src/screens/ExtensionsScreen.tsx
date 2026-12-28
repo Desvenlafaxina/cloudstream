@@ -239,7 +239,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         </group>
         <group translation={[1215, 0]}><FocusActionButton label="PORTS NATIVOS" width={250} onSelect={() => { setShowNativePorts(true); setImportReport(null); setPluginAnalysis(null); }} /></group>
       </group>
-      <rectangle translation={[0, 190]} width={1320} height={2} color="0x34343BFF" />
+      <rectangle translation={[0, 190]} width={1320} height={2} color="0x285E46FF" />
       <label translation={[0, 210]} text={status()} color="0xD0D0D6FF" width={1300} height={54} />
       {importReport() ? (
         <group translation={[0, 270]}>
@@ -256,7 +256,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
           <label translation={[0, 68]} text={pluginAnalysis()!.recommendation} color="0xFF8A90FF" width={1280} height={52} />
         </group>
       ) : null}
-      <rectangle translation={[0, 460]} width={1380} height={1} color="0x34343BFF" />
+      <rectangle translation={[0, 460]} width={1380} height={1} color="0x285E46FF" />
       <label translation={[0, 480]} text={importReport() ? "EXTENSIONES ANDROID · CATÁLOGO COMPLETO" : "REPOSITORIOS"} color="0xFFFFFFFF" width={500} height={34} font="font:MediumBoldSystemFont" />
       <label translation={[1000, 480]} text={importReport() ? String(androidCatalogPlugins().length) + " extensiones" : (repositories().length ? String(repoIndex() + 1) + " / " + String(repositories().length) : "0 / 0")} color="0xA5A5ADFF" width={300} height={34} />
       <group translation={[0, 522]}>
@@ -282,7 +282,7 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         <group translation={[0, 600]}>
           {visibleAndroidPlugins().map((plugin, index) => (
             <group translation={[0, index * 120]}>
-              <rectangle width={1380} height={110} color={index % 2 === 0 ? "0x17171DFF" : "0x202026FF"} effect={<effect borderRadius={12} />} />
+              <rectangle width={1380} height={110} color={index % 2 === 0 ? "0x102A23FF" : "0x142D25FF"} effect={<effect borderRadius={12} />} />
               <label translation={[24, 14]} text={plugin.name + " · v" + String(plugin.version)} color="0xFFFFFFFF" width={930} height={36} />
               <label translation={[24, 58]} text={(plugin.language ?? "idioma no indicado") + " · " + (plugin.tvTypes ?? []).join(", ") + " · " + (plugin.conversion === "roku-adapter-generated" ? "PORT NATIVO LISTO" : "PORT ROKU PENDIENTE")} color={plugin.conversion === "roku-adapter-generated" ? "0x78DFAEFF" : "0xFF8A90FF"} width={960} height={30} />
               <group translation={[1030, 22]}>
@@ -295,10 +295,10 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
         </group>
       ) : selectedRepository() ? (
         <group translation={[0, 530]}>
-          <label text={selectedRepository()!.name} color="0xDDE5F5FF" width={1280} height={38} font="font:MediumBoldSystemFont" />
+          <label text={selectedRepository()!.name} color="0xF4F7FCFF" width={1280} height={38} font="font:MediumBoldSystemFont" />
           {visibleEntries().map((entry, index) => (
             <group translation={[0, 48 + index * 112]}>
-              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x17171DFF" : "0x202026FF"} effect={<effect borderRadius={14} />} />
+              <rectangle width={1320} height={98} color={index % 2 === 0 ? "0x102A23FF" : "0x142D25FF"} effect={<effect borderRadius={14} />} />
               <label translation={[20, 12]} text={entry.name + (entry.version ? "  ·  v" + entry.version : "")} color="0xFFFFFFFF" width={820} height={34} />
               <label translation={[20, 50]} text={entry.description ?? "Proveedor Roku compatible"} color="0xA5A5ADFF" width={820} height={30} />
               <group translation={[930, 16]}>
@@ -319,15 +319,15 @@ export function ExtensionsScreen(props: { initialFocusId: object }) {
       )}
       {showNativePorts() ? (
         <group translation={[0, 0]}>
-          <rectangle width={1400} height={1120} color="0x090B10FF" />
+          <rectangle width={1400} height={1120} color="0x071A18FF" />
           <label translation={[30, 24]} text="PROVEEDORES NATIVOS PARA ROKU" color="0xFFFFFFFF" width={1000} height={48} font="font:LargeBoldSystemFont" />
-          <label translation={[30, 78]} text="Los catálogos de metadatos no entregan vídeo por sí solos." color="0xB8C0D0FF" width={1280} height={36} />
+          <label translation={[30, 78]} text="Los catálogos de metadatos no entregan vídeo por sí solos." color="0xA5BDB4FF" width={1280} height={36} />
           {catalogProviders.list().map((provider, index) => (
             <group translation={[30, 140 + index * 112]}>
-              <rectangle width={1320} height={96} color={index % 2 === 0 ? "0x171D28FF" : "0x202633FF"} />
+              <rectangle width={1320} height={96} color={index % 2 === 0 ? "0x102A23FF" : "0x142D25FF"} />
               <label translation={[20, 12]} text={provider.name} color="0xFFFFFFFF" width={520} height={34} />
-              <label translation={[20, 50]} text={provider.id === "open-media" ? "Películas completas Creative Commons MP4" : provider.id === "internet-archive" ? "Cine MP4 con licencia pública verificada" : provider.id === "invidious-youtube" ? "Vídeos Creative Commons MP4" : provider.id === "dailymotion" ? "Catálogo público de vídeos" : "Metadatos; no entrega archivos de vídeo"} color="0xB8C0D0FF" width={950} height={30} />
-              <label translation={[1040, 32]} text={provider.id === "tmdb-movies" || provider.id === "tmdb-series" || provider.id === "tvmaze" || provider.id === "kitsu" ? "METADATOS" : "PORT ROKU"} color="0x91D6A0FF" width={250} height={30} />
+              <label translation={[20, 50]} text={provider.id === "open-media" ? "Películas completas Creative Commons MP4" : provider.id === "internet-archive" ? "Cine MP4 con licencia pública verificada" : provider.id === "invidious-youtube" ? "Vídeos Creative Commons MP4" : provider.id === "dailymotion" ? "Catálogo público de vídeos" : "Metadatos; no entrega archivos de vídeo"} color="0xA5BDB4FF" width={950} height={30} />
+              <label translation={[1040, 32]} text={provider.id === "tmdb-movies" || provider.id === "tmdb-series" || provider.id === "tvmaze" || provider.id === "kitsu" ? "METADATOS" : "PORT ROKU"} color="0x8AE7B7FF" width={250} height={30} />
             </group>
           ))}
           <group translation={[30, 1010]}>
