@@ -118,6 +118,8 @@ assert.match(nativePlayer, /case "rewind": setControlsVisible\(true\); seekBy\(-
 
 const gnula = await read("../src/services/gnulahd-provider.ts");
 assert.match(gnula, /function decodeBase64Ascii/);
+assert.match(gnula, /function cards\\(html:string,defaultType\\?:CloudStreamMediaType\\)/);
+assert.match(gnula, /cards\\(await get\\(BASE\\+path\\),fallbackType\\)/);
 assert.match(gnula, /tvshow\|tv-show\|temporada\|episodio\|episode/);
 assert.match(gnula, /const paired=candidates\.map/);
 assert.match(gnula, /function xorDecodePlayer/);
