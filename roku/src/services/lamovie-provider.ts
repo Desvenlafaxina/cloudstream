@@ -10,6 +10,10 @@ const HEADERS = {
   "User-Agent": "Mozilla/5.0 (compatible; StreamBox Roku)",
 };
 
+type ImageValue = string | {
+  url?: string; path?: string; src?: string; original?: string;
+  full?: string; large?: string; medium?: string; file_path?: string;
+};
 type LaMoviePost = {
   _id?: number;
   title?: string;
@@ -18,7 +22,17 @@ type LaMoviePost = {
   overview?: string;
   release_date?: string;
   rating?: string | number;
-  images?: { poster?: string | { url?: string; path?: string }; backdrop?: string | { url?: string; path?: string } };
+  images?: {
+    poster?: ImageValue; backdrop?: ImageValue;
+    poster_path?: string; backdrop_path?: string;
+  };
+  poster?: ImageValue;
+  backdrop?: ImageValue;
+  poster_path?: string;
+  backdrop_path?: string;
+  thumbnail?: ImageValue;
+  image?: ImageValue;
+  featured_image?: ImageValue;
 };
 type ApiResponse<T> = { error?: boolean; data?: T };
 type ListingData = { posts?: LaMoviePost[]; pagination?: { current_page?: number; last_page?: number } };
@@ -59,13 +73,21 @@ function pathFromType(type?: string): string {
   if (type === "novels") return "novelas";
   return "peliculas";
 }
-function imageUrl(value: string | { url?: string; path?: string } | undefined, size: "w500" | "w1280"): string | undefined {
-  const raw = typeof value === "string" ? value : value?.url ?? value?.path;
-  if (!raw) return undefined;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (raw.startsWith("//")) return "https:" + raw;
-  // LaMovie's API returns TMDB poster_path/backdrop_path values, not site-relative image URLs.
-  if (raw.startsWith("/")) return "https://image.tmdb.org/t/p/" + size + raw;
+function imageUrl(value: ImageValue | undefined, size: "w500" | "w1280"): string | undefined {
+  const raw = typeof value === "string"
+    ? value
+    : value?.url ?? value?.src ?? value?.path ?? value?.original ?? value?.full
+      ?? value?.large ?? value?.medium ?? value?.file_path;
+  if (!raw || typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed.replace(/^http:/i, "https:");
+  if (trimmed.startsWith("//")) return "https:" + trimmed;
+  // TMDB image paths are relative to image.tmdb.org; WordPress uploads are
+  // relative to the site's uploads directory.
+  if (trimmed.startsWith("/")) return "https://image.tmdb.org/t/p/" + size + trimmed;
+  if (/^(?:\d{4}\/|wp-content\/uploads\/)/i.test(trimmed))
+    return BASE + "/wp-content/uploads/" + trimmed.replace(/^wp-content\/uploads\//i, "");
   return undefined;
 }
 function toCard(post: LaMoviePost): MediaCard | undefined {
@@ -76,8 +98,8 @@ function toCard(post: LaMoviePost): MediaCard | undefined {
     id: "lamovie:" + postType + ":" + post.slug + ":" + post._id,
     providerId: "lamovie",
     title: clean(post.title),
-    posterUrl: imageUrl(post.images?.poster, "w500"),
-    backdropUrl: imageUrl(post.images?.backdrop, "w1280"),
+    posterUrl: imageUrl(post.images?.poster ?? post.images?.poster_path ?? post.poster ?? post.poster_path ?? post.thumbnail ?? post.image ?? post.featured_image, "w500"),
+    backdropUrl: imageUrl(post.images?.backdrop ?? post.images?.backdrop_path ?? post.backdrop ?? post.backdrop_path, "w1280"),
     overview: post.overview ? clean(post.overview) : undefined,
     year: post.release_date ? Number(post.release_date.slice(0, 4)) || undefined : undefined,
     rating: post.rating == null ? undefined : String(post.rating),
