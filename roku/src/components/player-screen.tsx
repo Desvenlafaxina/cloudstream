@@ -56,6 +56,8 @@ export function PlayerScreen(props: PlayerScreenProps) {
   let availableSubtitleTracks: Array<{ TrackName: string; Language: string; Description: string; HasAccessibilityCaption: boolean; HasAccessibilityDescription: boolean; HasAccessibilitySign: boolean }> = [];
   let activeSubtitleTrack = "";
   let lastNativeAudioFormat = "";
+  let lastSeekAt = 0;
+  let lastSeekDirection = 0;
   const [currentState, setCurrentState] = createSignal("buffering");
   const [controlsVisible, setControlsVisible] = createSignal(true);
   const [positionSeconds, setPositionSeconds] = createSignal(0);
@@ -66,14 +68,22 @@ export function PlayerScreen(props: PlayerScreenProps) {
   const [subtitleStatus, setSubtitleStatus] = createSignal("Subtítulos: sin comprobar");
 
   const seekBy = (delta: number) => {
-    if (!videoRef) return;
-    // Some Roku streams do not publish duration reliably. Seeking should still work
-    // from the live position; use the VOD safety ceiling until duration is known.
+    if (!videoRef || !Number.isFinite(delta) || delta === 0) return;
+    // Roku Video seek positions are seconds. Debounce duplicate remote key-downs.
+    const now = Date.now();
+    const direction = Math.sign(delta);
+    if (direction === lastSeekDirection && now - lastSeekAt < 220) return;
+    lastSeekAt = now;
+    lastSeekDirection = direction;
+    const current = Math.max(0, Math.min(MAX_VOD_SECONDS, positionSeconds()));
     const reportedDuration = durationSeconds();
-    const limit = Number.isFinite(reportedDuration) && reportedDuration > 0 ? reportedDuration : MAX_VOD_SECONDS;
-    const target = Math.max(0, Math.min(Math.max(0, limit - 1), positionSeconds() + delta));
+    const limit = Number.isFinite(reportedDuration) && reportedDuration > 0
+      ? Math.min(reportedDuration, MAX_VOD_SECONDS)
+      : MAX_VOD_SECONDS;
+    const target = Math.max(0, Math.min(Math.max(0, limit - 1), current + delta));
     try {
-      videoRef.seekTo(target);
+      props.onDiagnostic?.("SEEK · paso=" + delta + " s · actual=" + current.toFixed(2) + " s · destino=" + target.toFixed(2) + " s · duración=" + reportedDuration.toFixed(2) + " s");
+      videoRef.seekTo(Math.round(target));
       setPositionSeconds(target);
     } catch (error) {
       props.onDiagnostic?.("FALLO AL BUSCAR: " + String(error));
@@ -109,12 +119,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
       case "left":
       case "rewind":
         setControlsVisible(true);
-        seekBy(key === "rewind" ? -30 : -10);
+        seekBy(key === "rewind" ? -15 : -5);
         break;
       case "right":
       case "fastforward":
         setControlsVisible(true);
-        seekBy(key === "fastforward" ? 30 : 10);
+        seekBy(key === "fastforward" ? 15 : 5);
         break;
       case "down":
         setControlsVisible(true);
@@ -197,6 +207,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
           height={1080}
           enableUI={false}
           enableTrickPlay={false}
+          seekMode="accurate"
           subtitleTrack={selectedSubtitleTrack()}
           enableDecoderStats={true}
           notificationInterval={1}
@@ -310,7 +321,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
             <rectangle width={1920} height={230} color="0x080609F0" effect={<effect borderRadius={[22, 22, 0, 0]} />} />
             <label translation={[70, 16]} text={props.title} color="0xFFFFFFFF" width={1500} height={38} font="font:MediumBoldSystemFont" />
             <label translation={[70, 54]} text={currentState() === "playing" ? "REPRODUCIENDO" : currentState().toUpperCase()} color="0xFF6670FF" width={500} height={28} font="font:SmallBoldSystemFont" />
-            <label translation={[70, 88]} text="PLAY: pausar   ◀ / ▶: ±10 s   REWIND / FF: ±30 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar controles" color="0xE2DCE0FF" width={1780} height={30} />
+            <label translation={[70, 88]} text="PLAY: pausar   ◀ / ▶: ±5 s   REWIND / FF: ±15 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar controles" color="0xE2DCE0FF" width={1780} height={30} />
             <rectangle translation={[70, 132]} width={1780} height={7} color="0x56323AFF" effect={<effect borderRadius={3} />} />
             <rectangle translation={[70, 132]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={7} color="0xE50914FF" effect={<effect borderRadius={3} />} />
             <label translation={[70, 150]} text={formatClock(positionSeconds()) + "  /  " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={400} height={28} />
