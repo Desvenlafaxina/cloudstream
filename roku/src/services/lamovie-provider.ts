@@ -277,6 +277,34 @@ async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<
   if (!url || !isDirectMedia(url)) return [];
   return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" } }];
 }
+async function resolveVimeoPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
+  const match = /(?:player\\.)?vimeo\\.com\\/(?:video\\/)?(\\d+)/i.exec(embedUrl);
+  if (!match) return [];
+  const id = match[1];
+  const query = embedUrl.includes("?") ? "?" + embedUrl.split("?").slice(1).join("?").split("#")[0] : "";
+  const configUrl = "https://player.vimeo.com/video/" + id + "/config" + query;
+  const jsonText = await requestHtml(configUrl, referer);
+  let config: Record<string, unknown>;
+  try { config = JSON.parse(jsonText) as Record<string, unknown>; }
+  catch { return []; }
+  const request = config.request && typeof config.request === "object" ? config.request as Record<string, unknown> : {};
+  const files = request.files && typeof request.files === "object" ? request.files as Record<string, unknown> : {};
+  const headers: Record<string,string> = { "User-Agent": PLAYER_UA, Referer: "https://player.vimeo.com/" };
+  const hls = files.hls && typeof files.hls === "object" ? files.hls as Record<string, unknown> : undefined;
+  if (hls) {
+    const cdns = hls.cdns && typeof hls.cdns === "object" ? hls.cdns as Record<string, unknown> : {};
+    const preferred = typeof hls.default_cdn === "string" ? hls.default_cdn : "";
+    const selected = (preferred && cdns[preferred] && typeof cdns[preferred] === "object"
+      ? cdns[preferred] : Object.values(cdns).find(value => value && typeof value === "object")) as Record<string, unknown> | undefined;
+    const hlsUrl = typeof selected?.url === "string" ? selected.url : undefined;
+    if (hlsUrl && isDirectMedia(hlsUrl)) return [{ url: hlsUrl, headers }];
+  }
+  const progressive = Array.isArray(files.progressive) ? files.progressive as Array<Record<string, unknown>> : [];
+  const candidates = progressive.filter(item => typeof item.url === "string" && isDirectMedia(item.url))
+    .sort((a, b) => Number(b.width ?? 0) - Number(a.width ?? 0));
+  const mp4 = typeof candidates[0]?.url === "string" ? candidates[0].url : undefined;
+  return mp4 ? [{ url: mp4, headers }] : [];
+}
 async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
   let html = await requestHtml(embedUrl, referer);
   const origin = originFrom(embedUrl);
@@ -339,6 +367,7 @@ async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0)
     return [{ url: embedUrl, headers: { "User-Agent": PLAYER_UA, Referer: referer } }];
   }
   const host = hostFrom(embedUrl);
+  if (host === "vimeo.com" || host === "player.vimeo.com") return resolveVimeoPublic(embedUrl, referer);
   if (/^(?:vimeos\.net|vimeos\.zip)$/.test(host)) return resolveVimeosPublic(embedUrl, referer);
   if (/^(?:hlswish\.com|streamwish\.com|streamwish\.to|strwish\.com|wishfast\.top|hanerix\.com|vibuxer\.com)$/.test(host))
     return resolveHlsWish(embedUrl, referer);
