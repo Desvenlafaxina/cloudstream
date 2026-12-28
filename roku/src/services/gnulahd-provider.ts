@@ -135,7 +135,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
   const target=mediaId.slice(6);
   try{
    const html=await get(target);
-   const anchors=html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)??[];
+   const anchors=html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi)??[];
    const episodes:MediaEpisode[]=[];
    const seen=new Set<string>();
    for(const a of anchors){
@@ -144,7 +144,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
     const href=attribute(opening,"href");
     if(!href)continue;
     const visible=text(a);
-    const num=/([0-9]+)\\s*x\\s*([0-9]+)/i.exec(visible)??/([0-9]+)x([0-9]+)/i.exec(href);
+    const num=/([0-9]+)\s*x\s*([0-9]+)/i.exec(visible)??/([0-9]+)x([0-9]+)/i.exec(href);
     const hasIdentity=!!attribute(opening,"data-id")&&!!attribute(opening,"data-t");
     if(!/gnrd-epc|epl-title|epl-num/i.test(classes+" "+a)&&!hasIdentity&&!num)continue;
     const episodeUrl=abs(href)??target;
@@ -156,16 +156,16 @@ export class GnulaHDProvider implements CloudStreamProvider {
     if(seen.has(dataUrl))continue;
     const season=num?Number(num[1]):1;
     const episode=num?Number(num[2]):episodes.length+1;
-    const titleTag=/<[^>]*class=["'][^"']*(?:gnrd-epc-title|epl-title)[^"']*["'][^>]*>([\\s\\S]*?)<\\//i.exec(a)?.[1];
+    const titleTag=/<[^>]*class=["'][^"']*(?:gnrd-epc-title|epl-title)[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1];
     let title=text(titleTag??visible);
     if(!titleTag){
-     title=title.replace(/^\\s*\\d+\\s*min\\s*/i,"")
-      .replace(/\\b\\d+\\s*x\\s*\\d+\\b/i," ")
-      .replace(/\\b(?:NUEVO|VISTO|VIENDO)\\b/gi," ")
-      .replace(/\\b\\d{1,2}\\s+[A-Za-zÁÉÍÓÚáéíóú]+\\s+\\d{4}\\b/gi," ")
-      .replace(/\\s+/g," ").trim();
+     title=title.replace(/^\s*\d+\s*min\s*/i,"")
+      .replace(/\b\d+\s*x\s*\d+\b/i," ")
+      .replace(/\b(?:NUEVO|VISTO|VIENDO)\b/gi," ")
+      .replace(/\b\d{1,2}\s+[A-Za-zÁÉÍÓÚáéíóú]+\s+\d{4}\b/gi," ")
+      .replace(/\s+/g," ").trim();
     }
-    if(!title||/^episodio\\s*\\d+$/i.test(title))title="Episodio "+episode;
+    if(!title||/^episodio\s*\d+$/i.test(title))title="Episodio "+episode;
     episodes.push({id:dataUrl,title,season,episode});
     seen.add(dataUrl);
    }
