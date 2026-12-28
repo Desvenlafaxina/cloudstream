@@ -2,56 +2,50 @@ import type { Component } from "@roku-sdk/solid";
 import type { CellRenderProps } from "@roku-sdk/flex-grid";
 import type { DemoTitle } from "../domain/demo-catalog";
 
+/** Red-accent poster treatment adapted from the UI prototype.
+ * Keeps the existing Roku catalog model and focus-grid contract unchanged.
+ */
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
-  <group>
-    <rectangle width={props.width} height={props.height} color="0x17272AFF" effect={<effect borderRadius={14} />} />
+  <group scaleRotateCenter={[props.width / 2, props.height / 2]} scale={props.focused() ? [1.045, 1.045] : [1, 1]}>
+    <rectangle width={props.width} height={props.height} color="0x1F1F1FFF" effect={<effect borderRadius={20} />} />
     <poster
       shaderCompatible
       uri={props.item?.posterUrl ?? ""}
-      width={props.width - 6}
-      height={props.height - 6}
-      translation={[3, 3]}
-      loadDisplayMode="scaleToFill"
-      effect={<effect borderRadius={12} />}
+      width={props.width - 4}
+      height={props.height - 4}
+      translation={[2, 2]}
+      loadDisplayMode="scaleToZoom"
+      effect={<effect borderRadius={18} />}
       visible={!!props.item?.posterUrl}
     />
     <rectangle
-      width={props.width - 6}
-      height={props.height * 0.42}
-      translation={[3, props.height * 0.58]}
-      color="0x10191FEF"
-      effect={<effect borderRadius={[0, 0, 12, 12]} />}
-    />
-    <rectangle translation={[14, 14]} width={74} height={27} color="0x151B2CE8" effect={<effect borderRadius={8} />} />
-    <label
-      translation={[22, 19]}
-      width={60}
-      height={20}
-      color="0xB9F2D2FF"
-      font="font:SmallBoldSystemFont"
-      text={props.item?.type === "anime" ? "ANIME" : props.item?.type === "movie" ? "FILM" : props.item?.type === "series" ? "SERIE" : "PLAY"}
+      width={props.width - 4}
+      height={props.height * 0.43}
+      translation={[2, props.height * 0.57]}
+      color="0x09090BE8"
+      effect={<effect borderRadius={[0, 0, 18, 18]} />}
     />
     <label
-      translation={[15, props.height * 0.70]}
-      width={props.width - 30}
+      translation={[18, props.height - 94]}
+      width={props.width - 36}
+      height={22}
+      color="0xFF6670FF"
+      font="font:SmallestBoldSystemFont"
+      text={(props.item?.subtitle ?? "").toUpperCase()}
+    />
+    <label
+      translation={[18, props.height - 68]}
+      width={props.width - 36}
       height={58}
       color="0xFFFFFFFF"
-      font="font:MediumBoldSystemFont"
+      font="font:SmallBoldSystemFont"
       text={props.item?.title ?? "Cargando"}
-    />
-    <label
-      translation={[15, props.height * 0.90]}
-      width={props.width - 30}
-      height={24}
-      color="0xB7C5D8FF"
-      text={props.item?.subtitle ?? ""}
     />
     <rectangle
       width={props.width}
       height={props.height}
       color="0x00000000"
-      effect={<effect borderRadius={14} borderWidth={props.focused() ? 4 : 1} borderColor={props.focused() ? "0xB9F2D2FF" : "0xFFFFFF24"} />}
+      effect={<effect borderRadius={20} borderWidth={props.focused() ? 5 : 1} borderColor={props.focused() ? "0xE50914FF" : "0xFFFFFF24"} />}
     />
-    {props.focused() ? <rectangle translation={[0, props.height - 5]} width={props.width} height={5} color="0xB9F2D2FF" effect={<effect borderRadius={2} />} /> : null}
   </group>
 );
