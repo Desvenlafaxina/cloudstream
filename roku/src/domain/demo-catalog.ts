@@ -4,6 +4,7 @@ export interface DemoTitle extends MediaCard {
   subtitle: string;
   accent: string;
   rowTitle?: string;
+  rank?: number;
   episodes?: MediaEpisode[];
   selectedEpisodeId?: string;
   playbackSources?: PlaybackSource[];
