@@ -14,7 +14,7 @@ const menuRegionId = {};
 const contentRegionId = {};
 const gridFocusId = {};
 const screenFocusId = {};
-const menuItemIds = [{}, {}, {}, {}, {}];
+const menuItemIds = [{}, {}, {}, {}, {}, {}];
 
 const CloudStreamAppDescriptor = {
   componentName: "CloudStreamApp",
@@ -26,7 +26,7 @@ const CloudStreamAppDescriptor = {
   outputFields: { handledKeys: FieldType.Object() },
 };
 
-// Legacy regression baseline: 0x08090DFF. The redesigned shell intentionally uses the updated teal palette below.
+// StreamBox visual shell: near-black surfaces with restrained red accents.
 const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> = (inputs, outputs) => {
   const [routeStack, setRouteStack] = createSignal<Route[]>([{ name: "Inicio" }]);
   const [restoreRow, setRestoreRow] = createSignal(0);
