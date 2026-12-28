@@ -51,11 +51,11 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: GRID_COLUMNS,
-    cellSize: [260, 320],
+    cellSize: [270, 330],
     cellSpacing: [22, 24],
-    translation: [0, 540],
+    translation: [0, 620],
     width: 1500,
-    height: 450,
+    height: 390,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
     initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
@@ -156,17 +156,17 @@ export function HomeScreen(props: HomeScreenProps) {
 
       {featured() ? (
         <group translation={[0, 120]}>
-          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={260} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1500} height={300} color="0x09090BE8" effect={<effect borderRadius={28} />} />
-          <rectangle width={8} height={300} color="0xFF737BFF" effect={<effect borderRadius={4} />} />
-          <label translation={[42, 22]} text="RECOMENDADO" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
-          <label translation={[42, 58]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 112]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD0D0D6FF" width={850} height={30} />
-          <label translation={[42, 150]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xD0D0D6FF" width={900} height={54} />
-          <group translation={[42, 184]}>
+          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={370} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+          <rectangle width={1500} height={370} color="0x09090BAA" effect={<effect borderRadius={28} />} />
+          <rectangle width={8} height={370} color="0xFF737BFF" effect={<effect borderRadius={4} />} />
+          <label translation={[42, 30]} text="DESTACADO  /  STREAMBOX" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
+          <label translation={[42, 72]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
+          <label translation={[42, 146]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD0D0D6FF" width={850} height={30} />
+          <label translation={[42, 190]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xD0D0D6FF" width={900} height={54} />
+          <group translation={[42, 278]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
-          <poster uri={featured()!.posterUrl ?? ""} translation={[1240, 10]} width={220} height={270} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+          <poster uri={featured()!.posterUrl ?? ""} translation={[1230, 18]} width={230} height={330} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : (
         <group translation={[0, 92]}>
@@ -179,8 +179,8 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-4, 430]} width={1500} height={82} color="0x141419FF" effect={<effect borderRadius={22} />} />
-      <label translation={[24, 438]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
+      <rectangle translation={[-4, 510]} width={1500} height={82} color="0x141419FF" effect={<effect borderRadius={22} />} />
+      <label translation={[24, 518]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={homeCategoryFocusRegionId}
         navigation="horizontal"
@@ -188,7 +188,7 @@ export function HomeScreen(props: HomeScreenProps) {
         rememberLastFocus={true}
         onUnhandledKey={{ down: onPress(() => setFocus(props.gridFocusId)) }}
       >
-        <group translation={[24, 470]}>
+        <group translation={[24, 550]}>
           {categories.map((category, index) => (
             <group translation={[index * 170, 0]}>
               <FocusActionButton
