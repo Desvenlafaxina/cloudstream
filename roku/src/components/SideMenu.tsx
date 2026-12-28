@@ -85,7 +85,7 @@ export function SideMenu(props: {
     <group>
       <rectangle width={width()} height={1080} color="0x080F0DFF" />
       <rectangle translation={[width() - 2, 0]} width={2} height={1080} color="0x203B32FF" />
-      <rectangle translation={[props.expanded ? 26 : 20, 34]} width="54" height="54" color="0x62D99EFF" effect={<effect borderRadius={15} />} />
+      <rectangle translation={[props.expanded ? 26 : 20, 34]} width={54} height={54} color="0x62D99EFF" effect={<effect borderRadius={15} />} />
       <label translation={[props.expanded ? 26 : 20, 43]} width={54} height={38} text="S" color="0x07130FFF"
         horizAlign="center" font="font:LargeBoldSystemFont" />
       {props.expanded ? (
