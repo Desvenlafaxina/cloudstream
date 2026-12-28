@@ -59,6 +59,14 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => {
             horizAlign="center" />
         </group>
       ) : null}
+      {focused() ? (
+        <group translation={[props.width - 82, 14]}>
+          <rectangle width={68} height={30} color="0x247B5AFF"
+            effect={<effect borderRadius={10} borderWidth={1} borderColor="0xA2F2C7FF" />} />
+          <label translation={[0, 5]} width={68} height={20} text="VER"
+            color="0xFFFFFFFF" font="font:SmallBoldSystemFont" horizAlign="center" />
+        </group>
+      ) : null}
       <rectangle
         width={props.width}
         height={props.height}
