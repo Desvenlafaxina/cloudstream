@@ -55,6 +55,18 @@ function playerIdentity(html: string): {id:string;token:string;key?:number[]}|un
  const key=keyMatch?.[1].split(",").map(value=>Number(value.trim())).filter(Number.isFinite);
  return {id,token,key:key?.length?key:undefined};
 }
+function xorDecodePlayer(encoded: string, suppliedKey?:number[]): {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>}|undefined {
+ const bytes=decodeBase64Ascii(encoded);
+ if(!bytes)return undefined;
+ const key=suppliedKey?.length?suppliedKey:[103,78,55,100];
+ let binary="";
+ for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes.charCodeAt(i)^key[i%key.length]);
+ let decoded="";
+ try{decoded=decodeURIComponent(Array.from(binary,char=>"%"+char.charCodeAt(0).toString(16).padStart(2,"0")).join(""));}catch{decoded=binary;}
+ try{return JSON.parse(decoded) as {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>};}
+ catch(error){console.warn("GnulaHD player payload could not be decoded",error);return undefined;}
+}
+
 function playerApiUrl(id:string,token:string):string {
  return BASE+"/wp-json/gnrd/v1/player?id="+encodeURIComponent(id)+"&t="+encodeURIComponent(token);
 }
