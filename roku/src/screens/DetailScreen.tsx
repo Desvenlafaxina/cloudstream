@@ -1,4 +1,4 @@
-import { FocusBoundary, onPress } from "@roku-sdk/navigation";
+import { FocusBoundary } from "@roku-sdk/navigation";
 import { createSignal } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { isRokuPlayableSource } from "../domain/stream-format";
@@ -8,6 +8,11 @@ const episodeFocusRegionId = {};
 const sourceFocusRegionId = {};
 const episodeFocusIds = Array.from({ length: 6 }, () => ({}));
 const sourceFocusIds = Array.from({ length: 5 }, () => ({}));
+
+function episodeDuration(durationMs?: number): string {
+  if (!durationMs || durationMs <= 0) return "";
+  return Math.max(1, Math.round(durationMs / 60000)) + " min";
+}
 
 export function DetailScreen(props: {
   item: DemoTitle;
@@ -20,89 +25,84 @@ export function DetailScreen(props: {
   const episodeCount = props.item.episodes?.length ?? 0;
   const maxEpisodeWindowStart = () => Math.max(0, episodeCount - 6);
   const visibleEpisodes = () => (props.item.episodes ?? []).slice(episodeWindowStart(), episodeWindowStart() + 6);
-  const moveEpisodeWindow = (direction: -1 | 1) => {
-    const next = Math.max(0, Math.min(maxEpisodeWindowStart(), episodeWindowStart() + direction));
-    if (next === episodeWindowStart()) return;
-    setEpisodeWindowStart(next);
-  };
   const playableSources = (props.item.playbackSources ?? [])
     .map((source, sourceIndex) => ({ source, sourceIndex }))
     .filter(({ source }) => isRokuPlayableSource(source));
   const selectedEpisode = props.item.episodes?.find(episode => episode.id === props.item.selectedEpisodeId);
   const typeLabel = props.item.type === "movie" ? "PELÍCULA" : props.item.type === "series" ? "SERIE" : props.item.type === "anime" ? "ANIME" : "CONTENIDO";
+  const moveEpisodeWindow = (direction: -1 | 1) => {
+    setEpisodeWindowStart(value => Math.max(0, Math.min(maxEpisodeWindowStart(), value + direction)));
+  };
 
   return (
     <group>
-      <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={390} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
-      <rectangle width={1370} height={390} color="0x08080BD9" />
-      <rectangle translation={[310, 28]} width={1020} height={334} color="0x09090BD9" effect={<effect borderRadius={22} />} />
-      <rectangle translation={[310, 28]} width={6} height={334} color="0xFF737BFF" effect={<effect borderRadius={3} />} />
-      <rectangle translation={[0, 360]} width={1370} height={30} color="0x09090BFF" />
-      <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[48, 38]} width={244} height={326} loadDisplayMode="scaleToFit" effect={<effect borderRadius={16} />} visible={!!props.item.posterUrl} />
-      <rectangle translation={[48, 38]} width={244} height={326} color="0x242429FF" effect={<effect borderRadius={16} />} visible={!props.item.posterUrl} />
-      <label translation={[330, 48]} text={typeLabel} color="0xFF737BFF" width={700} height={28} font="font:SmallBoldSystemFont" />
-      <label translation={[330, 88]} text={props.item.title} color="0xFFFFFFFF" width={980} height={74} font="font:LargeBoldSystemFont" />
-      <label translation={[330, 168]} text={[props.item.year ? String(props.item.year) : "", props.item.rating ? "★ " + props.item.rating : "", props.item.providerId ?? ""].filter(Boolean).join("     ·     ")} color="0xD0D0D6FF" width={900} height={34} />
-      <label translation={[330, 220]} text={(props.item.overview ?? "No hay una descripción disponible para este título.").slice(0, 260)} color="0xD0D0D6FF" width={940} height={92} />
-      <group translation={[330, 320]}>
+      <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={350} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
+      <rectangle width={1370} height={350} color="0x080608E8" />
+      <rectangle translation={[0, 0]} width={7} height={350} color="0xE50914FF" />
+      <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[34, 28]} width={214} height={294} loadDisplayMode="scaleToFit" effect={<effect borderRadius={14} />} visible={!!props.item.posterUrl} />
+      <label translation={[280, 28]} text={typeLabel} color="0xFF6670FF" width={800} height={26} font="font:SmallBoldSystemFont" />
+      <label translation={[280, 62]} text={props.item.title} color="0xFFFFFFFF" width={1000} height={62} font="font:LargeBoldSystemFont" />
+      <label translation={[280, 126]} text={[props.item.rating ? "★ " + props.item.rating : "", props.item.year ? String(props.item.year) : "", ...(props.item.genres ?? [])].filter(Boolean).join("   ·   ")} color="0xE4E0E2FF" width={1020} height={30} />
+      <label translation={[280, 166]} text={(props.item.overview ?? "No hay una sinopsis disponible para este título.").slice(0, 360)} color="0xD0C9CDFF" width={1010} height={82} />
+      <group translation={[280, 266]}>
         {playableSources.length > 0 ? (
-          <FocusActionButton label="▶  REPRODUCIR" focusId={props.initialFocusId} onSelect={() => props.onPlayRoute(playableSources[0].sourceIndex)} width={300} />
+          <FocusActionButton label="▶  REPRODUCIR" focusId={props.initialFocusId} onSelect={() => props.onPlayRoute(playableSources[0].sourceIndex)} width={270} />
         ) : (
-          <label text={props.item.playbackStatus === "loading" ? "BUSCANDO FUENTES…" : "SIN FUENTES REPRODUCIBLES"} color={props.item.playbackStatus === "loading" ? "0xFF737BFF" : "0xE6B978FF"} width={520} height={42} font="font:MediumBoldSystemFont" />
+          <label text={props.item.playbackStatus === "loading" ? "BUSCANDO FUENTES…" : "SIN FUENTES REPRODUCIBLES"} color={props.item.playbackStatus === "loading" ? "0xFF6670FF" : "0xE6B978FF"} width={520} height={42} font="font:MediumBoldSystemFont" />
         )}
       </group>
 
-      <rectangle translation={[28, 402]} width={1314} height={166} color="0x18181EFF" effect={<effect borderRadius={18} />} />
-      <label translation={[48, 420]} text="TEMPORADA Y EPISODIOS" color="0xF4F7FCFF" width={700} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[48, 454]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : "Elige un episodio para consultar sus fuentes."} color="0xA5A5ADFF" width={1100} height={28} />
+      <label translation={[28, 374]} text={episodeCount > 0 ? "EPISODIOS" : "DETALLES"} color="0xFFFFFFFF" width={700} height={34} font="font:MediumBoldSystemFont" />
+      <label translation={[28, 408]} text={selectedEpisode ? "Seleccionado: " + selectedEpisode.title : (props.item.type === "movie" ? "Película completa" : "El proveedor todavía no ha devuelto episodios.")} color="0xAAA2A7FF" width={1100} height={28} />
       {episodeCount > 0 ? (
         <>
-          <FocusBoundary
-            focusId={episodeFocusRegionId}
-            navigation="horizontal"
-            initialFocus={episodeFocusIds[0]}
-            rememberLastFocus={true}
-            onUnhandledKey={{
-              right: onPress(() => moveEpisodeWindow(1)),
-              left: onPress(() => moveEpisodeWindow(-1)),
-            }}
-          >
-            <group translation={[48, 496]}>
-              {visibleEpisodes().map((episode, index) => (
-                <group translation={[index * 126, 0]}>
-                  <FocusActionButton
-                    label={String(episodeWindowStart() + index + 1)}
-                    focusId={episodeFocusIds[index]}
-                    onSelect={() => props.onSelectEpisode(episode.id)}
-                    width={116}
-                    compact={true}
-                  />
-                </group>
-              ))}
+          <FocusBoundary focusId={episodeFocusRegionId} navigation="vertical" initialFocus={episodeFocusIds[0]} rememberLastFocus={true}>
+            <group translation={[28, 448]}>
+              {visibleEpisodes().map((episode, index) => {
+                const number = episode.episode ?? (episodeWindowStart() + index + 1);
+                const duration = episodeDuration(episode.durationMs);
+                return (
+                  <group translation={[0, index * 58]}>
+                    <FocusActionButton
+                      label={String(number) + ".  " + episode.title + (duration ? "    ·    " + duration : "")}
+                      focusId={episodeFocusIds[index]}
+                      onSelect={() => props.onSelectEpisode(episode.id)}
+                      width={920}
+                      compact={true}
+                    />
+                  </group>
+                );
+              })}
             </group>
           </FocusBoundary>
-          <label translation={[900, 506]} text={"Episodios " + (episodeWindowStart() + 1) + "–" + Math.min(episodeCount, episodeWindowStart() + 6) + " de " + episodeCount} color="0xA5A5ADFF" width={300} height={28} />
+          <group translation={[980, 454]}>
+            <FocusActionButton label="▲ ANTERIORES" width={300} compact={true} onSelect={() => moveEpisodeWindow(-1)} />
+            <group translation={[0, 54]}>
+              <FocusActionButton label="SIGUIENTES ▼" width={300} compact={true} onSelect={() => moveEpisodeWindow(1)} />
+            </group>
+            <label translation={[0, 116]} text={(episodeWindowStart() + 1) + "–" + Math.min(episodeCount, episodeWindowStart() + 6) + " de " + episodeCount} color="0xAAA2A7FF" width={300} height={28} />
+          </group>
         </>
       ) : (
-        <label translation={[48, 496]} text={props.item.type === "movie" ? "Película completa" : "El proveedor no devolvió episodios para este título."} color="0xA5A5ADFF" width={1000} height={34} />
+        <label translation={[28, 454]} text={props.item.playbackStatus === "loading" ? "Consultando episodios y fuentes del proveedor…" : "Sin episodios disponibles para mostrar."} color="0xAAA2A7FF" width={1000} height={34} />
       )}
-      <rectangle translation={[28, 584]} width={1314} height={228} color="0x18181EFF" effect={<effect borderRadius={18} />} />
-      <rectangle translation={[48, 590]} width={1270} height={2} color="0x34343BFF" />
-      <label translation={[48, 616]} text="FUENTES DISPONIBLES" color="0xF4F7FCFF" width={600} height={34} font="font:MediumBoldSystemFont" />
-      <label translation={[48, 652]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes aparecerán aquí cuando el proveedor encuentre una URL compatible.")} color="0xA5A5ADFF" width={1200} height={42} />
+
+      <rectangle translation={[28, 826]} width={1314} height={2} color="0x4A252CFF" />
+      <label translation={[28, 844]} text="FUENTES DISPONIBLES" color="0xFFFFFFFF" width={600} height={30} font="font:SmallBoldSystemFont" />
+      <label translation={[28, 878]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes compatibles aparecerán aquí cuando termine la búsqueda.")} color="0xAAA2A7FF" width={1240} height={34} />
       {playableSources.length > 0 ? (
         <FocusBoundary focusId={sourceFocusRegionId} navigation="horizontal" initialFocus={sourceFocusIds[0]} rememberLastFocus={true}>
-          <group translation={[48, 704]}>
+          <group translation={[28, 920]}>
             {playableSources.slice(0, 5).map(({ source, sourceIndex }, index) => (
               <group translation={[index * 250, 0]}>
-                <FocusActionButton label={source.label.slice(0, 28)} focusId={sourceFocusIds[index]} onSelect={() => props.onPlayRoute(sourceIndex)} width={232} />
+                <FocusActionButton label={source.label.slice(0, 26)} focusId={sourceFocusIds[index]} onSelect={() => props.onPlayRoute(sourceIndex)} width={232} compact={true} />
               </group>
             ))}
           </group>
         </FocusBoundary>
       ) : null}
-      <group translation={[1010, 830]}>
-        <FocusActionButton label="VOLVER" onSelect={props.onReturn} width={260} />
+      <group translation={[1080, 990]}>
+        <FocusActionButton label="VOLVER" onSelect={props.onReturn} width={240} compact={true} />
       </group>
     </group>
   );
