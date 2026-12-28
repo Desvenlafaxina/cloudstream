@@ -278,7 +278,7 @@ async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<
   return [{ url, headers: { "User-Agent": PLAYER_UA, Referer: originFrom(embedUrl) + "/" } }];
 }
 async function resolveVimeoPublic(embedUrl: string, referer: string): Promise<Array<{url:string;headers:Record<string,string>}>> {
-  const match = /(?:player\\.)?vimeo\\.com\\/(?:video\\/)?(\\d+)/i.exec(embedUrl);
+  const match = /(?:player\.)?vimeo\.com\/(?:video\/)?(\d+)/i.exec(embedUrl);
   if (!match) return [];
   const id = match[1];
   const query = embedUrl.includes("?") ? "?" + embedUrl.split("?").slice(1).join("?").split("#")[0] : "";
