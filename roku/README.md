@@ -4,9 +4,9 @@ StreamBox es una aplicación nativa para Roku SceneGraph 2.0 escrita en TypeScri
 
 ## Cómo probarlo desde Windows sin ir a la sala
 
-La opción fiel es **Roku Cloud Emulator (RCE)**: ejecuta firmware Roku real en un dispositivo virtual remoto y muestra la pantalla del televisor en Chrome junto a un mando virtual. Puedes navegar con el mando en pantalla o con las teclas de flecha, Enter y Esc. Así puedes instalar el mismo ZIP de StreamBox y probar la interfaz y el reproductor desde tu PC.
+La opción fiel es **Roku Cloud Emulator (RCE)**: ejecuta Roku OS en un dispositivo virtual remoto y muestra la pantalla del televisor en Chrome junto a un mando virtual. Usa el mando en pantalla para navegar, iniciar apps y controlar la reproducción. Así puedes instalar el mismo ZIP de StreamBox y probar la interfaz y el reproductor desde tu PC.
 
-RCE está en despliegue gradual. Necesitas que tu cuenta de desarrollador tenga acceso (propietario raíz, Admin, Cloud Emulator user o Cloud Manager). Roku documenta una prueba gratuita limitada para cuentas individuales. Los dispositivos virtuales están basados en EE. UU.; desde otro país, Roku indica usar una VPN con salida estadounidense para configurar el dispositivo. El acceso y la prueba dependen de la cuenta de Roku.
+RCE está en despliegue gradual. Necesitas que tu cuenta de desarrollador tenga acceso (propietario raíz, Admin, Cloud Emulator user o Cloud Manager). Roku documenta actualmente una prueba gratuita de 5 horas para crear y ejecutar un único dispositivo. El dispositivo virtual se ejecuta en infraestructura de EE. UU., por lo que los proveedores de streaming deben aceptar conexiones desde esa región. No significa que tu PC necesite una VPN estadounidense: accedes al emulador desde Roku Launchpad en Chrome. El acceso y la prueba dependen de tu cuenta.
 
 ### Preparar el proyecto en Windows
 
@@ -47,11 +47,7 @@ pwsh -File .\scripts\deploy-rce.ps1 -InstanceUuid "UUID_DE_TU_INSTANCIA" -ZipPat
 
 El script solicita el token RCE y la contraseña de Developer Mode de forma oculta; no los guarda en el repositorio ni en un archivo. Después, revisa el mensaje de instalación en el Device Viewer. Roku advierte que el instalador puede responder HTTP 200 incluso cuando la instalación funcional falla.
 
-Con la app instalada, usa el mando virtual o el teclado del Device Viewer:
-- Flechas: navegar.
-- Enter: OK/seleccionar.
-- Esc: volver.
-- Home: inicio de Roku.
+Con la app instalada, usa el mando virtual del Device Viewer para navegar con las flechas, seleccionar con OK, volver con Back y regresar al inicio de Roku con Home.
 
 ### Qué se valida en cada entorno
 
