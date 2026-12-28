@@ -29,7 +29,7 @@ El paquete sideload de Roku se genera en `dist-build/cloudstream-roku-sideload.z
 
 1. Inicia sesión en Roku Developer Launchpad con tu cuenta de desarrollador.
 2. Si aparece **Cloud Emulator**, ábrelo. Si no aparece, tu cuenta todavía no tiene acceso al despliegue gradual; solicita acceso a Roku Partner Success.
-3. Crea un dispositivo de tipo **TV** y ejecútalo con el firmware disponible.
+3. Crea un dispositivo de tipo **TV** y ejecútalo con firmware **Roku OS 16.0 o posterior**. StreamBox usa RSG 2.0; un firmware anterior no puede ejecutar la app.
 4. Abre **View device**. Completa la activación inicial y guarda un snapshot para no repetirla.
 5. En el Device Viewer, activa **Dev Mode**.
 6. Genera un Personal Access Token desde la pestaña **Tokens**.
