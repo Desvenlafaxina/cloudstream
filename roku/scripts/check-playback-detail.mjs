@@ -164,6 +164,9 @@ assert.ok(catalogGeneral.includes('card.type !== "movie"') && catalogGeneral.inc
 assert.ok(catalogGeneral.includes("Math.max(0, score - 0.16)"), "Catalogo General must tolerate small year metadata mismatches");
 const publishedUrls = await read("../src/services/published-media-urls.ts");
 assert.ok(publishedUrls.includes("m3u8|mp4|mpd"), "Public media URL extraction must recognize DASH manifests");
+const streamFormat = await read("../src/domain/stream-format.ts");
+assert.ok(streamFormat.indexOf("const fromUrl") < streamFormat.indexOf("const explicit"), "A concrete media URL suffix must override stale embed MIME types");
+assert.match(streamFormat, /Embed hosts frequently return generic or stale MIME types/);
 
 
 console.log("StreamBox regression guard: OK");
