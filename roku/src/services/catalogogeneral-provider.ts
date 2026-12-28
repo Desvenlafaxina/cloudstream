@@ -243,16 +243,19 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
               errors.push(provider.name + " home catalog: " + (error instanceof Error ? error.message : String(error)));
             }
           }
-          const best = ranked[0];
-          if (!best) errors.push(provider.name + ": no se encontró una coincidencia fiable para «" + title + "» entre " + candidates.length + " resultados.");
-          return best ? { provider, card: best.card, score: best.score } : undefined;
+          const best = ranked.slice(0, 3);
+          if (!best.length) errors.push(provider.name + ": no se encontró una coincidencia fiable para «" + title + "» entre " + candidates.length + " resultados.");
+          // A provider can list alternate cuts, localized titles or duplicate
+          // catalog entries. Keep a small ranked shortlist so a dead first
+          // result does not hide another playable match from the same source.
+          return best.map(item => ({ provider, card: item.card, score: item.score }));
         } catch (error) {
           errors.push(provider.name + ": " + (error instanceof Error ? error.message : String(error)));
           return undefined;
         }
       }));
-      const matches = results.filter((item): item is { provider: CloudStreamProvider; card: MediaCard; score: number } => !!item)
-        .sort((a, b) => b.score - a.score).slice(0, 8)
+      const matches = results.flat()
+        .sort((a, b) => b.score - a.score).slice(0, 24)
         .map(({ provider, card }) => ({ provider, card }));
       this.lastLookupErrors = [...new Set(errors)];
       this.matchCache.set(key, { at: Date.now(), matches, errors: [...this.lastLookupErrors] });
