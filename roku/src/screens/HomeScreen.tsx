@@ -1,12 +1,14 @@
 import { createFlexGrid, fixedFocusStrategy, floatingFocusYStrategy, Position } from "@roku-sdk/flex-grid";
-import { FocusBoundary, useFocusActions, onPress } from "@roku-sdk/navigation";
 import { createFocusHighlightPlugin } from "@roku-sdk/flex-grid/focus-highlight";
+import { createRowTitlePlugin } from "@roku-sdk/flex-grid/row-titles";
+import { FocusBoundary, useFocusActions, onPress } from "@roku-sdk/navigation";
 import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import type { MediaCard } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { PosterCard } from "../components/PosterCard";
 import { FocusActionButton } from "../components/FocusActionButton";
+import { AppRepository, RokuRegistryStorage } from "../services/storage";
 
 export interface HomeScreenProps {
   gridFocusId: object;
@@ -16,17 +18,13 @@ export interface HomeScreenProps {
   initialCategory?: string;
 }
 
+const repository = new AppRepository(new RokuRegistryStorage());
 let cachedCatalogRows: DemoTitle[][] | null = null;
 export const homeCategoryFocusRegionId = {};
 const categoryFocusIds = [{}, {}, {}, {}, {}, {}, {}, {}];
 let cachedProviderKey: string | null = null;
-
-const GRID_COLUMNS = 5;
-function makeGridRows(items: DemoTitle[]): DemoTitle[][] {
-  const rows: DemoTitle[][] = [];
-  for (let i = 0; i < items.length; i += GRID_COLUMNS) rows.push(items.slice(i, i + GRID_COLUMNS));
-  return rows.length ? rows : [[]];
-}
+const MAX_SHELVES = 10;
+const MAX_SHELF_ITEMS = 80;
 
 function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   const kind = item.type === "movie" ? "Película" : item.type === "series" ? "Serie" : item.type === "anime" ? "Anime" : "Vídeo";
@@ -39,6 +37,49 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   };
 }
 
+type Shelf = { title: string; items: DemoTitle[] };
+
+function makeShelves(
+  titles: DemoTitle[],
+  favorites: MediaCard[],
+  history: MediaCard[],
+  category: string,
+): Shelf[] {
+  const asShelf = (title: string, items: MediaCard[]) => ({
+    title,
+    items: items.slice(0, MAX_SHELF_ITEMS).map((item, index) => toTitle(item, index, title)),
+  });
+  if (category !== "Inicio") {
+    let filtered = titles;
+    if (category === "Películas") filtered = titles.filter(item => item.type === "movie");
+    else if (category === "Series") filtered = titles.filter(item => item.type === "series");
+    else if (category === "Anime") filtered = titles.filter(item => item.type === "anime" || item.providerId === "animeav");
+    else if (category === "AnimeAV") filtered = titles.filter(item => item.providerId === "animeav");
+    else if (category === "GnulaHD") filtered = titles.filter(item => item.providerId === "gnulahd");
+    else if (category === "LaMovie") filtered = titles.filter(item => item.providerId === "lamovie");
+    else if (category === "CatalogoGeneral") filtered = titles.filter(item => item.providerId === "catalogogeneral");
+    return filtered.length ? [asShelf(category === "CatalogoGeneral" ? "CATÁLOGO GENERAL" : category.toUpperCase(), filtered)] : [];
+  }
+
+  const movieItems = titles.filter(item => item.type === "movie");
+  const seriesItems = titles.filter(item => item.type === "series");
+  const animeItems = titles.filter(item => item.type === "anime" || item.providerId === "animeav");
+  const generalItems = titles.filter(item => item.providerId === "catalogogeneral");
+  const shelves = [
+    asShelf("TENDENCIAS AHORA", titles),
+    asShelf("MI LISTA", favorites),
+    asShelf("CONTINUAR VIENDO", history),
+    asShelf("PELÍCULAS", movieItems),
+    asShelf("SERIES", seriesItems),
+    asShelf("ANIME", animeItems),
+    asShelf("CATÁLOGO GENERAL", generalItems),
+    asShelf("ANIMEAV", titles.filter(item => item.providerId === "animeav")),
+    asShelf("GNULAHD", titles.filter(item => item.providerId === "gnulahd")),
+    asShelf("LAMOVIE", titles.filter(item => item.providerId === "lamovie")),
+  ];
+  return shelves.filter(shelf => shelf.items.length > 0).slice(0, MAX_SHELVES);
+}
+
 export function HomeScreen(props: HomeScreenProps) {
   const { focusedId, setFocus } = useFocusActions();
   const gridRegionIsFocused = () => focusedId() === props.gridFocusId;
@@ -46,26 +87,36 @@ export function HomeScreen(props: HomeScreenProps) {
   const [count, setCount] = createSignal(0);
   const [featured, setFeatured] = createSignal<DemoTitle | undefined>(undefined);
   const [allTitles, setAllTitles] = createSignal<DemoTitle[]>([]);
+  const [shelfTitles, setShelfTitles] = createSignal<string[]>([]);
   const [activeCategory, setActiveCategory] = createSignal(props.initialCategory ?? "Inicio");
   const [loading, setLoading] = createSignal(false);
 
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
-    numCols: GRID_COLUMNS,
-    cellSize: [238, 318],
-    cellSpacing: [18, 22],
-    translation: [0, 650],
+    numCols: MAX_SHELF_ITEMS,
+    cellSize: [190, 226],
+    cellSpacing: [18, 30],
+    translation: [0, 0],
     width: 1500,
-    height: 360,
+    height: 500,
     focusId: props.gridFocusId,
     declineUnhandledNavigation: true,
-    initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(GRID_COLUMNS - 1, props.restoreColumn))],
+    initialFocus: [Math.max(0, props.restoreRow), Math.max(0, Math.min(MAX_SHELF_ITEMS - 1, props.restoreColumn))],
     focus: {
       horizontal: { strategy: fixedFocusStrategy, options: { focusOffset: 12 } },
       vertical: { strategy: floatingFocusYStrategy, options: { focusOffset: 10 } },
     },
     getCellComponent: () => PosterCard,
-    plugins: [createFocusHighlightPlugin({ visible: gridRegionIsFocused, renderNode: false })],
+    plugins: [
+      createFocusHighlightPlugin({ visible: gridRegionIsFocused, renderNode: false }),
+      createRowTitlePlugin({
+        height: 38,
+        renderRowTitle: row => (
+          <label text={shelfTitles()[row] ?? ""} color="0x8AE7B7FF"
+            width={1400} height={30} font="font:MediumBoldSystemFont" />
+        ),
+      }),
+    ],
     onEdgeReached: edge => {
       if (edge === Position.Top) setFocus(homeCategoryFocusRegionId);
     },
@@ -76,22 +127,22 @@ export function HomeScreen(props: HomeScreenProps) {
     },
   });
 
-  const applyCategory = (category: string) => {
+  const applyCategory = async (category: string) => {
     setActiveCategory(category);
-    let filtered = allTitles();
-    if (category === "Películas") filtered = filtered.filter(item => item.type === "movie");
-    else if (category === "Series") filtered = filtered.filter(item => item.type === "series");
-    else if (category === "Anime") filtered = filtered.filter(item => item.type === "anime" || item.providerId === "animeav");
-    else if (category === "AnimeAV") filtered = filtered.filter(item => item.providerId === "animeav");
-    else if (category === "GnulaHD") filtered = filtered.filter(item => item.providerId === "gnulahd");
-    else if (category === "LaMovie") filtered = filtered.filter(item => item.providerId === "lamovie");
-    else if (category === "CatalogoGeneral") filtered = filtered.filter(item => item.providerId === "catalogogeneral");
-    const categoryRows = makeGridRows(filtered);
-    grid.setNumRows(categoryRows.length);
-    grid.updateRows(0, categoryRows);
-    setCount(filtered.length);
-    setFeatured(filtered[0]);
-    setStatus(filtered.length ? category + " · " + filtered.length + " títulos" : category + " · No hay títulos cargados.");
+    const [favorites, history] = category === "Inicio"
+      ? await Promise.all([repository.getFavorites(), repository.getHistory()])
+      : [[], []] as [MediaCard[], MediaCard[]];
+    const shelves = makeShelves(allTitles(), favorites, history, category);
+    const rows = shelves.map(shelf => shelf.items);
+    setShelfTitles(shelves.map(shelf => shelf.title));
+    grid.setNumRows(Math.max(1, rows.length));
+    grid.updateRows(0, rows.length ? rows : [[]]);
+    const visibleTitles = rows.flat();
+    setCount(category === "Inicio" ? allTitles().length : visibleTitles.length);
+    setFeatured(visibleTitles[0] ?? allTitles()[0]);
+    setStatus(visibleTitles.length
+      ? (category === "Inicio" ? allTitles().length + " títulos · " + shelves.length + " estanterías" : category + " · " + visibleTitles.length + " títulos")
+      : category + " · No hay títulos cargados.");
   };
 
   const loadCatalog = async (force = false) => {
@@ -103,13 +154,7 @@ export function HomeScreen(props: HomeScreenProps) {
       if (!force && cachedCatalogRows && cachedCatalogRows.length > 0 && cachedProviderKey === providerKey) {
         const titles = cachedCatalogRows.flat();
         setAllTitles(titles);
-        const cachedRows = makeGridRows(titles);
-        grid.setNumRows(cachedRows.length);
-        grid.updateRows(0, cachedRows);
-        setFeatured(titles[0]);
-        setCount(titles.length);
-        setStatus("Catálogo listo · " + catalogProviders.getHomeDiagnostics().map(item => item.name + ": " + item.count).join(" · "));
-        if (activeCategory() !== "Inicio") applyCategory(activeCategory());
+        await applyCategory(activeCategory());
         return;
       }
       setStatus("Consultando proveedores conectados...");
@@ -119,16 +164,11 @@ export function HomeScreen(props: HomeScreenProps) {
       cachedProviderKey = providerKey;
       const titles = rows.flat();
       setAllTitles(titles);
-      const catalogGridRows = makeGridRows(titles);
-      grid.setNumRows(catalogGridRows.length);
-      grid.updateRows(0, catalogGridRows);
-      setFeatured(titles[0]);
-      setCount(titles.length);
       const diagnostics = catalogProviders.getHomeDiagnostics().map(item =>
         item.name + ": " + item.count + (item.error ? " (error)" : "")
       ).join(" · ");
+      await applyCategory(activeCategory());
       setStatus(titles.length ? titles.length + " títulos · " + diagnostics : "No llegaron títulos. " + diagnostics);
-      if (activeCategory() !== "Inicio") applyCategory(activeCategory());
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
     } finally {
@@ -156,22 +196,22 @@ export function HomeScreen(props: HomeScreenProps) {
       <label translation={[0, 82]} text={count() ? count() + " títulos en " + activeCategory() : status()} color="0xA5BDB4FF" width={1600} height={30} />
 
       {featured() ? (
-        <group translation={[0, 120]}>
-          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={390} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1500} height={390} color="0x06110DD9" effect={<effect borderRadius={28} />} />
-          <rectangle width={8} height={370} color="0x6DE0A7FF" effect={<effect borderRadius={4} />} />
-          <label translation={[42, 30]} text="DESTACADO  /  STREAMBOX" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
-          <label translation={[42, 72]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
-          <label translation={[42, 146]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD0D0D6FF" width={850} height={30} />
-          <label translation={[42, 190]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xD0D0D6FF" width={900} height={54} />
-          <group translation={[42, 292]}>
+        <group translation={[0, 112]}>
+          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={280} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+          <rectangle width={1500} height={280} color="0x06110DD9" effect={<effect borderRadius={28} />} />
+          <rectangle width={8} height={260} color="0x6DE0A7FF" effect={<effect borderRadius={4} />} />
+          <label translation={[42, 24]} text="DESTACADO  /  STREAMBOX" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
+          <label translation={[42, 62]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={58} font="font:LargeBoldSystemFont" />
+          <label translation={[42, 124]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD0D0D6FF" width={850} height={30} />
+          <label translation={[42, 160]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 125)} color="0xD0D0D6FF" width={900} height={48} />
+          <group translation={[42, 220]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
-          <poster uri={featured()!.posterUrl ?? ""} translation={[1230, 18]} width={230} height={330} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
+          <poster uri={featured()!.posterUrl ?? ""} translation={[1230, 12]} width={190} height={256} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
         </group>
       ) : (
-        <group translation={[0, 92]}>
-          <rectangle width={1500} height={300} color="0x102A23FF" effect={<effect borderRadius={22} />} />
+        <group translation={[0, 112]}>
+          <rectangle width={1500} height={280} color="0x102A23FF" effect={<effect borderRadius={22} />} />
           <label translation={[42, 38]} text="TU CATÁLOGO, EN UN SOLO LUGAR" color="0xF4F7FCFF" width={1000} height={52} font="font:LargeBoldSystemFont" />
           <label translation={[42, 104]} text={status()} color="0xA5A5ADFF" width={1160} height={70} />
           <group translation={[42, 208]}>
@@ -180,8 +220,8 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-4, 510]} width={1500} height={82} color="0x10231CFF" effect={<effect borderRadius={22} />} />
-      <label translation={[24, 518]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
+      <rectangle translation={[-4, 410]} width={1500} height={76} color="0x10231CFF" effect={<effect borderRadius={20} />} />
+      <label translation={[24, 416]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={26} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={homeCategoryFocusRegionId}
         navigation="horizontal"
@@ -189,7 +229,7 @@ export function HomeScreen(props: HomeScreenProps) {
         rememberLastFocus={true}
         onUnhandledKey={{ down: onPress(() => setFocus(props.gridFocusId)) }}
       >
-        <group translation={[24, 550]}>
+        <group translation={[24, 446]}>
           {categories.map((category, index) => (
             <group translation={[index * 170, 0]}>
               <FocusActionButton
@@ -198,13 +238,13 @@ export function HomeScreen(props: HomeScreenProps) {
                 compact={true}
                 active={activeCategory() === category.value}
                 focusId={categoryFocusIds[index]}
-                onSelect={() => applyCategory(category.value)}
+                onSelect={() => { void applyCategory(category.value); }}
               />
             </group>
           ))}
         </group>
       </FocusBoundary>
-      <label translation={[0, 610]} text={activeCategory() === "Inicio" ? "TENDENCIAS AHORA" : "RESULTADOS DE " + activeCategory().toUpperCase()} color="0x8AE7B7FF" width={900} height={30} font="font:MediumBoldSystemFont" />
+      <label translation={[0, 500]} text={activeCategory() === "Inicio" ? "DESCUBRE ESTANTERÍAS" : "RESULTADOS DE " + activeCategory().toUpperCase()} color="0x8AE7B7FF" width={900} height={26} font="font:MediumBoldSystemFont" />
       {grid.element}
     </group>
   );
