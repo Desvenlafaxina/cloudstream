@@ -70,7 +70,7 @@ function xorDecodePlayer(encoded: string, suppliedKey?:number[]): {langs?:Array<
 function playerApiUrl(id:string,token:string):string {
  return BASE+"/wp-json/gnrd/v1/player?id="+encodeURIComponent(id)+"&t="+encodeURIComponent(token);
 }
-function cards(html:string):MediaCard[]{
+function cards(html:string,defaultType?:CloudStreamMediaType):MediaCard[]{
  const out:MediaCard[]=[];
  const seen=new Set<string>();
  // The current Gnula theme no longer uses the old "gnrd-card" class.
@@ -88,7 +88,8 @@ function cards(html:string):MediaCard[]{
   const poster=/data-(?:lazy-src|src|original)=["']([^"']+)["']/i.exec(img)?.[1]??/src=["']([^"']+)["']/i.exec(img)?.[1];
   seen.add(url);
   const lower=(url+" "+a).toLowerCase();
-  const type:CloudStreamMediaType=/\/ver\/anime\//i.test(url)||/\banime\b/.test(lower)?"anime":/\/ver\/series\//i.test(url)||/\b(?:series|serie|tvshow|tv-show|temporada|episodio|episode)\b/.test(lower)?"series":"movie";
+  const inferredType:CloudStreamMediaType=/\/ver\/anime\//i.test(url)||/\banime\b/.test(lower)?"anime":/\/ver\/series\//i.test(url)||/\b(?:series|serie|tvshow|tv-show|temporada|episodio|episode)\b/.test(lower)?"series":"movie";
+  const type:CloudStreamMediaType=defaultType??inferredType;
   out.push({id:"gnula:"+url,providerId:"gnulahd",title,posterUrl:abs(poster),type,language:"es"});
  }
  return out;
@@ -97,7 +98,10 @@ export class GnulaHDProvider implements CloudStreamProvider {
  readonly id="gnulahd"; readonly name="GnulaHD";
  private lastLookupErrors: string[] = [];
  getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
- async getHomeRows():Promise<MediaRow[]>{const rows=await Promise.all(ROWS.map(async([id,title,path])=>{try{return{id:"gnula-"+id,title,items:cards(await get(BASE+path)).slice(0,18)};}catch(error){console.warn("GnulaHD category failed",id,error);return{id:"gnula-"+id,title,items:[]};}}));return rows.filter(row=>row.items.length);}
+ async getHomeRows():Promise<MediaRow[]>{const rows=await Promise.all(ROWS.map(async([id,title,path])=>{try{
+  const fallbackType:CloudStreamMediaType=id==="series"?"series":id==="anime"?"anime":"movie";
+  return{id:"gnula-"+id,title,items:cards(await get(BASE+path),fallbackType).slice(0,18)};
+ }catch(error){console.warn("GnulaHD category failed",id,error);return{id:"gnula-"+id,title,items:[]};}}));return rows.filter(row=>row.items.length);}
  async search(query:string):Promise<MediaCard[]>{
   this.lastLookupErrors=[];
   const term=query.trim();
