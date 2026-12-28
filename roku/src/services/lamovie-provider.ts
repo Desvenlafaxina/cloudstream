@@ -297,10 +297,10 @@ async function resolveVimeoPublic(embedUrl: string, referer: string): Promise<Ar
     const selected = (preferred && cdns[preferred] && typeof cdns[preferred] === "object"
       ? cdns[preferred] : Object.values(cdns).find(value => value && typeof value === "object")) as Record<string, unknown> | undefined;
     const hlsUrl = typeof selected?.url === "string" ? selected.url : undefined;
-    if (hlsUrl && isDirectMedia(hlsUrl) && !/\\/playlist\\/drm\\//i.test(hlsUrl)) return [{ url: hlsUrl, headers }];
+    if (hlsUrl && isDirectMedia(hlsUrl) && !/\/playlist\/drm\//i.test(hlsUrl)) return [{ url: hlsUrl, headers }];
   }
   const progressive = Array.isArray(files.progressive) ? files.progressive as Array<Record<string, unknown>> : [];
-  const candidates = progressive.filter(item => typeof item.url === "string" && isDirectMedia(item.url) && !/\\/playlist\\/drm\\//i.test(item.url as string))
+  const candidates = progressive.filter(item => typeof item.url === "string" && isDirectMedia(item.url) && !/\/playlist\/drm\//i.test(item.url as string))
     .sort((a, b) => Number(b.width ?? 0) - Number(a.width ?? 0));
   const mp4 = typeof candidates[0]?.url === "string" ? candidates[0].url : undefined;
   return mp4 ? [{ url: mp4, headers }] : [];
