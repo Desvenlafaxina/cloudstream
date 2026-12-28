@@ -62,7 +62,7 @@ assert.match(nativePlayer, /case "up":/);
 assert.match(nativePlayer, /function formatClock/);
 assert.match(nativePlayer, /formatClock\(positionSeconds\(\)\)/);
 assert.match(nativePlayer, /1780 \* positionSeconds\(\) \/ durationSeconds\(\)/);
-assert.match(nativePlayer, /reportedDuration > 0 \? reportedDuration : MAX_VOD_SECONDS/);
+assert.match(nativePlayer, /Number.isFinite\(reportedDuration\) && reportedDuration > 0/);
 assert.match(nativePlayer, /seamlessAudioTrackSelection=\{true\}/);
 assert.match(nativePlayer, /info\.video >= 3/);
 assert.match(nativePlayer, /audioClockDiagnosticState/);
