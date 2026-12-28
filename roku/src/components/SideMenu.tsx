@@ -25,7 +25,7 @@ export function SideMenu(props: { regionId: object; itemIds: object[]; active: A
       <rectangle translation={[open() ? 316 : 105, 0]} width={2} height={1080} color="0x4A252CFF" />
       <rectangle translation={[29, 40]} width={48} height={48} color="0xE50914FF" effect={<effect borderRadius={12} />} />
       <label translation={[29, 46]} width={48} height={36} horizAlign="center" text="S" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-      <label translation={[92, 46]} width={210} height={36} text="StreamBox" visible={open()} color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+      <label translation={[92, 46]} width={210} height={36} text="STREAMBOX" visible={open()} color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
       <FocusBoundary focusId={props.regionId} navigation="vertical" initialFocus={props.itemIds[0]} rememberLastFocus={true}>
         <group translation={[16, 130]}>
           {sections.map((section, index) => (
