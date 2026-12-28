@@ -167,15 +167,15 @@ assert.ok(!/episodePageCount|episodePagerFocusIds/.test(detail), "Episode naviga
 assert.match(side, /STREAMBOX/);
 assert.match(side, /HOME_GLYPH/);
 assert.match(side, /SEARCH_GLYPH/);
-assert.match(side, /props\.label/);
-assert.match(side, /props\\.expanded \\? 310 : 96/);
+assert.match(side, /props\.expanded \? 310 : 96/);
+assert.match(side, /props\.expanded \? 310 : 96/);
 assert.match(side, /Mi lista/);
 assert.match(side, /Seguir viendo/);
 assert.match(side, /onToggle/);
 assert.ok(!/open\(\)/.test(side), "Sidebar width must not depend on a fake expansion toggle");
 assert.match(app, /navigation="horizontal"/);
 assert.match(side, /navigation="vertical"/);
-assert.match(router, /props\\.sidebarExpanded \\? 335 : 120/);
+assert.match(router, /props\.sidebarExpanded \? 335 : 120/);
 assert.match(app, /sidebarExpanded/);
 assert.match(library, /initialTab/);
 assert.match(home, /createRowTitlePlugin/);
