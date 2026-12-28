@@ -29,6 +29,7 @@ function toTitle(item: MediaCard, index: number): DemoTitle {
     subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
     accent: accents[index % accents.length],
     rowTitle: "Resultados de búsqueda",
+    rank: index + 1,
   };
 }
 
@@ -118,10 +119,10 @@ export function SearchScreen(props: {
   return (
     <group>
       <label text="BUSCAR CONTENIDO" color="0xF4F7FCFF" width={1300} height={58} font="font:LargeBoldSystemFont" />
-      <label translation={[0, 58]} text="Una búsqueda. Todos tus catálogos conectados." color="0xA5A5ADFF" width={1300} height={34} />
+      <label translation={[0, 58]} text="Una búsqueda. Todos tus catálogos conectados." color="0xA5BDB4FF" width={1300} height={34} />
       <group translation={[0, 112]}>
-        <rectangle width={1370} height={112} color="0x18181EFF" effect={<effect borderRadius={18} />} />
-        <rectangle width={5} height={112} color="0xFF737BFF" effect={<effect borderRadius={2} />} />
+        <rectangle width={1370} height={112} color="0x102A23FF" effect={<effect borderRadius={18} />} />
+        <rectangle width={5} height={112} color="0x64D6A8FF" effect={<effect borderRadius={2} />} />
         <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0xFF737BFF" width={760} height={26} font="font:SmallBoldSystemFont" />
         <label translation={[24, 48]} text={query() || "Pulsa el botón para escribir un título"} color="0xF4F7FCFF" width={760} height={38} font="font:MediumBoldSystemFont" />
         <group translation={[900, 20]}>
