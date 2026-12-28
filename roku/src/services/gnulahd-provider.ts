@@ -42,34 +42,18 @@ function attribute(tag: string, name: string): string | undefined {
 }
 function playerIdentity(html: string): {id:string;token:string;key?:number[]}|undefined {
  const tags=html.match(/<[a-z][^>]*>/gi)??[];
- const candidates=tags.filter(tag=>/\bdata-id\s*=|\bdata-t\s*=/i.test(tag));
+ const candidates=tags.filter(tag=>/\\bdata-id\\s*=|\\bdata-t\\s*=/i.test(tag));
  candidates.sort((a,b)=>{
-  const score=(tag:string)=>/gnrd-player/i.test(tag)?4:/\bid=["']player["']/i.test(tag)?3:/<button/i.test(tag)?2:/<a/i.test(tag)?1:0;
+  const score=(tag:string)=>/gnrd-player/i.test(tag)?4:/\\bid=["']player["']/i.test(tag)?3:/<button/i.test(tag)?2:/<a/i.test(tag)?1:0;
   return score(b)-score(a);
  });
- let id:string|undefined, token:string|undefined;
- for(const tag of candidates){
-  id=id??attribute(tag,"data-id");
-  token=token??attribute(tag,"data-t");
-  if(id&&token)break;
- }
- id=id??/_gnrdPid\s*=\s*["']?(\d+)/i.exec(html)?.[1];
- token=token??/_gnrdTok\s*=\s*["']([^"']+)["']/i.exec(html)?.[1];
+ const paired=candidates.map(tag=>({id:attribute(tag,"data-id"),token:attribute(tag,"data-t")})).find(item=>item.id&&item.token);
+ const id=paired?.id??/_gnrdPid\\s*=\\s*["']?(\\d+)/i.exec(html)?.[1];
+ const token=paired?.token??/_gnrdTok\\s*=\\s*["']([^"']+)["']/i.exec(html)?.[1];
  if(!id||!token)return undefined;
- const keyMatch=/function\s+gnrdUnpack\s*\(\s*s\s*\)\s*\{[\s\S]{0,500}?k\s*=\s*\[([\d,\s]+)\]/i.exec(html);
+ const keyMatch=/function\\s+gnrdUnpack\\s*\\(\\s*s\\s*\\)\\s*\\{[\\s\\S]{0,500}?k\\s*=\\s*\\[([\\d,\\s]+)\\]/i.exec(html);
  const key=keyMatch?.[1].split(",").map(value=>Number(value.trim())).filter(Number.isFinite);
  return {id,token,key:key?.length?key:undefined};
-}
-function xorDecodePlayer(encoded: string, suppliedKey?:number[]): {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>}|undefined {
- const bytes=decodeBase64Ascii(encoded);
- if(!bytes)return undefined;
- const key=suppliedKey?.length?suppliedKey:[103,78,55,100];
- let binary="";
- for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes.charCodeAt(i)^key[i%key.length]);
- let decoded="";
- try{decoded=decodeURIComponent(Array.from(binary,char=>"%"+char.charCodeAt(0).toString(16).padStart(2,"0")).join(""));}catch{decoded=binary;}
- try{return JSON.parse(decoded) as {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>};}
- catch(error){console.warn("GnulaHD player payload could not be decoded",error);return undefined;}
 }
 function playerApiUrl(id:string,token:string):string {
  return BASE+"/wp-json/gnrd/v1/player?id="+encodeURIComponent(id)+"&t="+encodeURIComponent(token);
@@ -92,7 +76,7 @@ function cards(html:string):MediaCard[]{
   const poster=/data-(?:lazy-src|src|original)=["']([^"']+)["']/i.exec(img)?.[1]??/src=["']([^"']+)["']/i.exec(img)?.[1];
   seen.add(url);
   const lower=(url+" "+a).toLowerCase();
-  const type:CloudStreamMediaType=/\/ver\/anime\//i.test(url)||/\banime\b/.test(lower)?"anime":/\/ver\/series\//i.test(url)||/\bserie\b/.test(lower)?"series":"movie";
+  const type:CloudStreamMediaType=/\\/ver\\/anime\\//i.test(url)||/\\banime\\b/.test(lower)?"anime":/\\/ver\\/series\\//i.test(url)||/\\b(?:series|serie|tvshow|tv-show|temporada|episodio|episode)\\b/.test(lower)?"series":"movie";
   out.push({id:"gnula:"+url,providerId:"gnulahd",title,posterUrl:abs(poster),type,language:"es"});
  }
  return out;
@@ -111,7 +95,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
    try{
     const json=JSON.parse(data) as {results?:Array<{title?:string,url?:string,img?:string,type?:string}>;data?:Array<{title?:string,url?:string,img?:string,type?:string}>;posts?:Array<{title?:string,url?:string,img?:string,type?:string}>};
     const results=json.results??json.data??json.posts??[];
-    const mapped=results.map(item=>({id:"gnula:"+abs(item.url),providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/serie/i.test(item.type??"")?"series":/anime/i.test(item.type??"")?"anime":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");
+    const mapped=results.map(item=>({id:"gnula:"+abs(item.url),providerId:this.id,title:text(item.title??""),posterUrl:abs(item.img),type:(/anime/i.test(item.type??"")?"anime":/series|serie|tv|show|temporada|episodio|episode/i.test(item.type??"")?"series":"movie") as CloudStreamMediaType,language:"es"})).filter(item=>item.title&&item.id!=="gnula:undefined");
     if(mapped.length)return mapped;
    }catch{/* The endpoint may return an HTML fragment after a site update. */}
   }catch(error){
