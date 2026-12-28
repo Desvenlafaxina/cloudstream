@@ -161,6 +161,12 @@ export function PlayerScreen(props: PlayerScreenProps) {
   const attachVideoRef = (node: unknown) => {
     if (node) videoRef = node as VideoRef;
   };
+  const reportNativeFormats = (stage: string) => {
+    const nativeNode = videoRef as (VideoRef & { audioFormat?: string; videoFormat?: string }) | undefined;
+    const videoFormat = nativeNode?.videoFormat || "sin dato";
+    const audioFormat = nativeNode?.audioFormat || "sin dato";
+    props.onDiagnostic?.("FORMATOS NATIVOS ROKU (" + stage + ") · video=" + videoFormat + " · audio=" + audioFormat);
+  };
   const streamformat = inferStreamFormat(props.source);
   const httpHeaders = Object.entries(props.source.headers ?? {}).map(([name, value]) => `${name}:${value}`);
   const subtitleTracks = (props.source.subtitles ?? []).map(track => ({
@@ -208,7 +214,10 @@ export function PlayerScreen(props: PlayerScreenProps) {
             if (state === "playing") hasStarted = true;
             props.onDiagnostic?.("ESTADO DEL VIDEO: " + state);
             props.onState?.(state);
-            if (state === "error") props.onError?.("Roku no pudo reproducir esta fuente.");
+            if (state === "error") {
+              reportNativeFormats("estado error");
+              props.onError?.("Roku no pudo decodificar esta fuente.");
+            }
             if (state === "finished" && !hasStarted) {
               props.onError?.("La fuente terminó antes de iniciar el video. Prueba otra fuente.");
             }
@@ -249,9 +258,18 @@ export function PlayerScreen(props: PlayerScreenProps) {
           }}
           mute={false}
           seamlessAudioTrackSelection={true}
-          onErrorMsg={(message: string) => props.onError?.(message || "Error de reproducción en Roku.")}
-          onErrorCode={(code: number) => props.onError?.("Error del reproductor Roku · código " + code + ".")}
-          onErrorStr={(message: string) => props.onError?.(message)}
+          onErrorMsg={(message: string) => {
+            reportNativeFormats("error");
+            props.onError?.(message || "Error de reproducción en Roku.");
+          }}
+          onErrorCode={(code: number) => {
+            reportNativeFormats("código " + code);
+            props.onError?.("Error del reproductor Roku · código " + code + ".");
+          }}
+          onErrorStr={(message: string) => {
+            reportNativeFormats("error");
+            props.onError?.(message);
+          }}
           onErrorInfo={(info: unknown) => {
             const detail = JSON.stringify(info);
             props.onDiagnostic?.("ERROR ESTRUCTURADO ROKU: " + detail);
