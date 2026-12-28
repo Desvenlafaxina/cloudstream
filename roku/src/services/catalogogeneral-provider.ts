@@ -303,7 +303,18 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     const cross = episodeId ? decodeCross(episodeId) : undefined;
     if (cross) {
       const provider = this.getProviders().find(item => item.id === cross.providerId);
-      return provider ? provider.getPlaybackSources(cross.mediaId, cross.episodeId) : [];
+      if (!provider) {
+        this.lastLookupErrors = ["No está disponible el proveedor de episodios " + cross.providerId + "."];
+        return [];
+      }
+      try {
+        const sources = await provider.getPlaybackSources(cross.mediaId, cross.episodeId);
+        if (!sources.length) this.lastLookupErrors = [provider.name + ": no devolvió fuentes para el episodio seleccionado."];
+        return sources;
+      } catch (error) {
+        this.lastLookupErrors = [provider.name + " episodio: " + (error instanceof Error ? error.message : String(error))];
+        return [];
+      }
     }
     const parsed = parseId(mediaId);
     if (!parsed) return [];
@@ -317,13 +328,15 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     const matches = await this.findMatches(title, meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, parsed.type === "series");
     const sources = await Promise.all(matches.map(async ({ provider, card }) => {
       try {
-        if (parsed.type === "series") {
-          const episodes = await provider.getEpisodes(card.id);
-          const first = episodes[0];
-          return first ? provider.getPlaybackSources(card.id, first.id) : [];
+        const found = await provider.getPlaybackSources(card.id);
+        if (!found.length) {
+          this.lastLookupErrors.push(provider.name + " · " + card.title + ": no devolvió fuentes de reproducción.");
         }
-        return provider.getPlaybackSources(card.id);
-      } catch { return []; }
+        return found;
+      } catch (error) {
+        this.lastLookupErrors.push(provider.name + " · " + card.title + ": " + (error instanceof Error ? error.message : String(error)));
+        return [];
+      }
     }));
     return sources.flat();
   }
