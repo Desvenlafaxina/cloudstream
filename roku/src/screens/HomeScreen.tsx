@@ -33,7 +33,7 @@ function toTitle(item: MediaCard, index: number, rowTitle: string): DemoTitle {
   return {
     ...item,
     subtitle: [kind, item.year ? String(item.year) : ""].filter(Boolean).join(" · "),
-    accent: ["0x3A171DFF", "0x261418FF", "0x321A20FF", "0x241418FF"][index % 4],
+    accent: ["0x173B2DFF", "0x1C332AFF", "0x214536FF", "0x142A22FF"][index % 4],
     rowTitle,
     rank: index + 1,
   };
@@ -52,8 +52,8 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: GRID_COLUMNS,
-    cellSize: [270, 330],
-    cellSpacing: [22, 24],
+    cellSize: [238, 318],
+    cellSpacing: [18, 22],
     translation: [0, 650],
     width: 1500,
     height: 360,
@@ -157,14 +157,14 @@ export function HomeScreen(props: HomeScreenProps) {
 
       {featured() ? (
         <group translation={[0, 120]}>
-          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={370} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
-          <rectangle width={1500} height={370} color="0x071A18AA" effect={<effect borderRadius={28} />} />
-          <rectangle width={8} height={370} color="0xFF737BFF" effect={<effect borderRadius={4} />} />
+          <poster shaderCompatible uri={featured()!.backdropUrl ?? featured()!.posterUrl ?? ""} width={1500} height={390} loadDisplayMode="scaleToFill" visible={!!(featured()!.backdropUrl || featured()!.posterUrl)} />
+          <rectangle width={1500} height={390} color="0x06110DD9" effect={<effect borderRadius={28} />} />
+          <rectangle width={8} height={370} color="0x6DE0A7FF" effect={<effect borderRadius={4} />} />
           <label translation={[42, 30]} text="DESTACADO  /  STREAMBOX" color="0xFF737BFF" width={600} height={28} font="font:SmallBoldSystemFont" />
           <label translation={[42, 72]} text={featured()!.title} color="0xFFFFFFFF" width={1120} height={62} font="font:LargeBoldSystemFont" />
           <label translation={[42, 146]} text={[featured()!.year ? String(featured()!.year) : "", featured()!.type === "movie" ? "Película" : featured()!.type === "series" ? "Serie" : "Anime", featured()!.rating ? "★ " + featured()!.rating : ""].filter(Boolean).join("   ·   ")} color="0xD0D0D6FF" width={850} height={30} />
           <label translation={[42, 190]} text={(featured()!.overview ?? "Explora este título en los catálogos conectados.").slice(0, 135)} color="0xD0D0D6FF" width={900} height={54} />
-          <group translation={[42, 278]}>
+          <group translation={[42, 292]}>
             <FocusActionButton label="VER DETALLES" onSelect={() => props.onOpen(featured()!, 0, 0)} width={250} />
           </group>
           <poster uri={featured()!.posterUrl ?? ""} translation={[1230, 18]} width={230} height={330} loadDisplayMode="scaleToFit" visible={!!featured()!.posterUrl} />
@@ -180,7 +180,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </group>
       )}
 
-      <rectangle translation={[-4, 510]} width={1500} height={82} color="0x141419FF" effect={<effect borderRadius={22} />} />
+      <rectangle translation={[-4, 510]} width={1500} height={82} color="0x10231CFF" effect={<effect borderRadius={22} />} />
       <label translation={[24, 518]} text="EXPLORA POR CATEGORÍA" color="0xF5F7F2FF" width={700} height={30} font="font:MediumBoldSystemFont" />
       <FocusBoundary
         focusId={homeCategoryFocusRegionId}
@@ -204,7 +204,7 @@ export function HomeScreen(props: HomeScreenProps) {
           ))}
         </group>
       </FocusBoundary>
-      <label translation={[0, 610]} text={activeCategory() === "Inicio" ? "TENDENCIAS AHORA" : "RESULTADOS DE " + activeCategory().toUpperCase()} color="0xE8F5EFFF" width={900} height={30} font="font:MediumBoldSystemFont" />
+      <label translation={[0, 610]} text={activeCategory() === "Inicio" ? "TENDENCIAS AHORA" : "RESULTADOS DE " + activeCategory().toUpperCase()} color="0x8AE7B7FF" width={900} height={30} font="font:MediumBoldSystemFont" />
       {grid.element}
     </group>
   );
