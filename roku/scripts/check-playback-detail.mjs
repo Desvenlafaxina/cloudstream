@@ -114,6 +114,12 @@ assert.match(router, /initialFocus=\{props\.route\.name === "Inicio" \? homeCate
 assert.match(search, /useFocusActions/);
 assert.match(search, /cachedSearchResults/);
 assert.match(search, /cachedSearchQuery/);
+const registrySearch = await read("../src/services/provider-registry.ts");
+assert.match(registrySearch, /onUpdate\?: \(items: MediaCard\[\], errors: string\[\]\) => void/);
+assert.match(registrySearch, /const publish = \(\) => onUpdate\?\.\(results\.flat\(\)/);
+assert.match(search, /catalogProviders\.search\(term, undefined, publishResults\)/);
+assert.match(search, /resultados parciales · consultando otros catálogos/);
+assert.match(search, /sequence !== searchSequence/);
 assert.match(search, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocused, renderNode: false \}\)/);
 assert.match(library, /VOLVER AL INICIO/);
 assert.match(settings, /VOLVER AL INICIO/);
