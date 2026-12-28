@@ -94,8 +94,8 @@ export function HomeScreen(props: HomeScreenProps) {
   const grid = createFlexGrid<DemoTitle>({
     numRows: 1,
     numCols: MAX_SHELF_ITEMS,
-    cellSize: [190, 226],
-    cellSpacing: [18, 30],
+    cellSize: [205, 270],
+    cellSpacing: [22, 32],
     translation: [0, 580],
     width: 1500,
     height: 450,
