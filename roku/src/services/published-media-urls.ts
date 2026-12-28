@@ -20,7 +20,7 @@ export function findPublishedMediaUrls(html: string, baseUrl: string): string[] 
       if (!origin) return;
       value = origin + value;
     }
-    if (!/^https:\/\//i.test(value) || !/\.(?:m3u8|mp4)(?:$|[?#])/i.test(value)) return;
+    if (!/^https:\/\//i.test(value) || !/\.(?:m3u8|mp4|mpd)(?:$|[?#])/i.test(value)) return;
     candidates.add(value);
   };
 
@@ -33,7 +33,7 @@ export function findPublishedMediaUrls(html: string, baseUrl: string): string[] 
 
   // Some sites serialize direct HLS/MP4 URLs in public JSON page state.
   // Match only URLs whose path has a media extension; never iframe URLs.
-  const urlPattern = /https?:\\?\/\\?\/[^\s"'<>\\]+?\.(?:m3u8|mp4)(?:\?[^\s"'<>\\]*)?(?:#[^\s"'<>\\]*)?/gi;
+  const urlPattern = /https?:\\?\/\\?\/[^\s"'<>\\]+?\.(?:m3u8|mp4|mpd)(?:\?[^\s"'<>\\]*)?(?:#[^\s"'<>\\]*)?/gi;
   for (const match of normalized.matchAll(urlPattern)) add(match[0].replace(/\\\//g, "/"));
 
   return [...candidates];
