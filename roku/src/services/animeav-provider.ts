@@ -474,6 +474,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    this.lastLookupErrors = [];
     // AnimeAV publica servidores SUB/DUB en el estado de la página del episodio.
     // Solo aceptamos URLs directas cuya respuesta sea una playlist HLS real.
     const seriesUrl = pageUrl(mediaId);
