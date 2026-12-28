@@ -8,6 +8,7 @@ import type { MediaCard } from "../domain/media";
 import { catalogProviders, ensureImportedProvidersLoaded } from "../services/catalog-service";
 import { PosterCard } from "../components/PosterCard";
 import { FocusActionButton } from "../components/FocusActionButton";
+import { SEARCH_GLYPH } from "@roku-sdk/components/glyphs";
 
 const searchGridFocusId = {};
 const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
@@ -123,10 +124,10 @@ export function SearchScreen(props: {
       <group translation={[0, 112]}>
         <rectangle width={1370} height={112} color="0x102A23FF" effect={<effect borderRadius={18} />} />
         <rectangle width={5} height={112} color="0x64D6A8FF" effect={<effect borderRadius={2} />} />
-        <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0xFF737BFF" width={760} height={26} font="font:SmallBoldSystemFont" />
+        <label translation={[24, 12]} text={query() ? "CONSULTA ACTUAL" : "ENCUENTRA TU PRÓXIMA PELÍCULA O SERIE"} color="0x78DFAEFF" width={760} height={26} font="font:SmallBoldSystemFont" />
         <label translation={[24, 48]} text={query() || "Pulsa el botón para escribir un título"} color="0xF4F7FCFF" width={760} height={38} font="font:MediumBoldSystemFont" />
         <group translation={[900, 20]}>
-          <FocusActionButton label="⌕  BUSCAR TÍTULO" focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
+          <FocusActionButton label={SEARCH_GLYPH + "  BUSCAR TÍTULO"} focusId={props.initialFocusId} onSelect={openKeyboard} width={420} />
         </group>
       </group>
       <label translation={[0, 246]} text={status()} color="0xA5A5ADFF" width={1370} height={38} />
