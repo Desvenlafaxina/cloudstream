@@ -11,7 +11,7 @@ import { FocusActionButton } from "../components/FocusActionButton";
 import { SEARCH_GLYPH } from "@roku-sdk/components/glyphs";
 
 const searchGridFocusId = {};
-const accents = ["0x253C63FF", "0x60334FFF", "0x31564FFF", "0x66452FFF", "0x343B68FF"];
+const accents = ["0x173B2DFF", "0x1C332AFF", "0x214536FF", "0x142A22FF", "0x285E46FF"];
 const SEARCH_COLUMNS = 6;
 let cachedSearchQuery = "";
 let cachedSearchResults: DemoTitle[] = [];
