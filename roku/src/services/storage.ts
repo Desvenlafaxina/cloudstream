@@ -90,7 +90,8 @@ export class AppRepository {
     const favorites = (await this.getFavorites()).filter(saved => saved.id !== item.id);
     if (favorite) favorites.unshift({
       id: item.id, title: item.title.slice(0, 100), providerId: item.providerId, type: item.type,
-      year: item.year, rating: item.rating,
+      posterUrl: item.posterUrl, backdropUrl: item.backdropUrl, overview: item.overview,
+      year: item.year, rating: item.rating, language: item.language, genres: item.genres,
     });
     await this.storage.set("favorites", favorites.slice(0, 20));
   }
