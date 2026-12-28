@@ -106,6 +106,8 @@ assert.match(catalogGeneral, /ranked\.slice\(0, 3\)/);
 assert.match(catalogGeneral, /results\.flat\(\)/);
 assert.match(catalogGeneral, /Promise\.all\(matches\.map\(async match/);
 assert.match(catalogGeneral, /match\.provider\.getEpisodes\(match\.card\.id\)/);
+assert.match(catalogGeneral, /async getEpisodes\(mediaId: string\): Promise<MediaEpisode\[\]> \{\s*this\.lastLookupErrors = \[\]/);
+assert.match(catalogGeneral, /async getPlaybackSources\(mediaId: string, episodeId\?: string\): Promise<PlaybackSource\[\]> \{\s*this\.lastLookupErrors = \[\]/);
 assert.match(nativePlayer, /lastSeekAt/);
 assert.match(nativePlayer, /Math\.round\(target\)/);
 assert.match(nativePlayer, /seekMode=\{VideoSeekMode\.Accurate\}/);
