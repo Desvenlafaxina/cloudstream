@@ -441,6 +441,8 @@ async function resolvePublicVoeSources(embedUrl: string, referer: string, langua
 export class AnimeAVProvider implements CloudStreamProvider {
   readonly id = "animeav";
   readonly name = "AnimeAV";
+  private lastLookupErrors: string[] = [];
+  getLastLookupErrors(): string[] { return [...this.lastLookupErrors]; }
 
   async getHomeRows(): Promise<MediaRow[]> {
     const selected = CATEGORIES.slice(0, 4);
@@ -477,9 +479,12 @@ export class AnimeAVProvider implements CloudStreamProvider {
     const seriesUrl = pageUrl(mediaId);
     const episodeUrl = episodeId && /^https:\/\//i.test(episodeId) ? episodeId : undefined;
     const target = episodeUrl ?? seriesUrl;
-    if (!target) return [];
+    if (!target) { this.lastLookupErrors.push("No se pudo identificar la ficha o el episodio de AnimeAV."); return []; }
     try {
-      if (!/^https:\/\/(?:www\.)?animeav1\.com\//i.test(target)) return [];
+      if (!/^https:\/\/(?:www\.)?animeav1\.com\//i.test(target)) {
+        this.lastLookupErrors.push("La URL del episodio no pertenece al dominio compatible de AnimeAV.");
+        return [];
+      }
       const html = await requestHtml(target);
       const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
       const script = scripts
@@ -487,6 +492,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
         .find(item => item.includes("embeds:")) ?? "";
       const embeds = script.split("embeds:")[1]?.split("downloads:")[0] ?? "";
       const languageBlocks = [...embeds.matchAll(/(SUB|DUB)\s*:\s*\[([^\]]*)\]/gi)];
+      if (!languageBlocks.length) this.lastLookupErrors.push("La página no contiene bloques de servidores SUB/DUB reconocibles.");
       const serverPattern = /\{\s*server\s*:\s*"([^"]*)"\s*,\s*url\s*:\s*"([^"]*)"\s*\}/g;
       const sources = new Map<string, PlaybackSource>();
 
@@ -512,6 +518,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
                 },
               });
             } catch (error) {
+              this.lastLookupErrors.push("MP4Upload " + language + ": " + (error instanceof Error ? error.message : String(error)));
               console.warn("Public MP4 embed resolution failed", error);
             }
             continue;
@@ -523,6 +530,7 @@ export class AnimeAVProvider implements CloudStreamProvider {
                 if (!sources.has(source.url)) sources.set(source.url, source);
               }
             } catch (error) {
+              this.lastLookupErrors.push("VOE " + language + ": " + (error instanceof Error ? error.message : String(error)));
               console.warn("Public VOE source resolution failed", error);
             }
             continue;
@@ -549,12 +557,14 @@ export class AnimeAVProvider implements CloudStreamProvider {
                 (/#EXT-X-(?:STREAM-INF|I-FRAMES-ONLY)/i.test(body) || /#EXTINF:/i.test(body));
             }
           } catch (error) {
+            this.lastLookupErrors.push("Validación de playlist HLS: " + (error instanceof Error ? error.message : String(error)));
             console.warn("AnimeAV HLS playlist preflight failed", error);
           } finally {
             clearTimeout(timer);
           }
 
           if (!isPlaylist) {
+            this.lastLookupErrors.push("El servidor Zilla no devolvió una playlist M3U8 válida: " + playlistUrl);
             console.warn("AnimeAV HLS endpoint did not return an M3U8 playlist", playlistUrl);
             continue;
           }
@@ -599,8 +609,12 @@ export class AnimeAVProvider implements CloudStreamProvider {
         if (source.id.includes("mp4upload")) return 3;
         return 4;
       };
+      if (!sources.size && !this.lastLookupErrors.length) {
+        this.lastLookupErrors.push("AnimeAV no publicó fuentes directas compatibles con Roku para este episodio.");
+      }
       return [...sources.values()].sort((a, b) => priority(a) - priority(b));
     } catch (error) {
+      this.lastLookupErrors.push(error instanceof Error ? error.message : String(error));
       console.warn("AnimeAV source lookup failed", error);
       return [];
     }
