@@ -66,6 +66,7 @@ export function PlayerScreen(props: PlayerScreenProps) {
   const [selectedAudioTrack, setSelectedAudioTrack] = createSignal<string | undefined>(undefined);
   const [selectedSubtitleTrack, setSelectedSubtitleTrack] = createSignal<string>("");
   const [subtitleStatus, setSubtitleStatus] = createSignal("Subtítulos: sin comprobar");
+  const [focusedControl, setFocusedControl] = createSignal(2);
 
   const seekBy = (delta: number) => {
     if (!videoRef || !Number.isFinite(delta) || delta === 0) return;
@@ -90,82 +91,71 @@ export function PlayerScreen(props: PlayerScreenProps) {
     }
   };
 
+  const cycleAudio = () => {
+    if (availableAudioTracks.length > 1) {
+      const currentTrack = selectedAudioTrack() || activeAudioTrack;
+      const current = availableAudioTracks.findIndex(track => track.Track === currentTrack);
+      const next = availableAudioTracks[current < 0 ? 0 : (current + 1) % availableAudioTracks.length];
+      setSelectedAudioTrack(next.Track);
+      setAudioStatus("Cambiando a: " + [next.Language, next.Name, next.Format].filter(Boolean).join(" / "));
+      props.onDiagnostic?.("SOLICITUD DE CAMBIO DE AUDIO: " + next.Track);
+    } else setAudioStatus(availableAudioTracks.length === 1 ? "Solo hay una pista de audio" : "Roku no ha detectado pistas adicionales");
+  };
+  const cycleSubtitles = () => {
+    if (!availableSubtitleTracks.length) { setSubtitleStatus("Esta fuente no ofrece pistas de subtítulos detectables."); return; }
+    const currentTrack = selectedSubtitleTrack() || activeSubtitleTrack;
+    const current = availableSubtitleTracks.findIndex(track => track.TrackName === currentTrack);
+    const nextIndex = current < 0 ? 0 : (current + 1) % (availableSubtitleTracks.length + 1);
+    if (nextIndex === availableSubtitleTracks.length) {
+      setSelectedSubtitleTrack(""); setSubtitleStatus("Subtítulos desactivados"); props.onDiagnostic?.("SUBTÍTULOS DESACTIVADOS");
+    } else {
+      const next = availableSubtitleTracks[nextIndex]; setSelectedSubtitleTrack(next.TrackName);
+      setSubtitleStatus("Subtítulos: " + [next.Language, next.Description].filter(Boolean).join(" / "));
+      props.onDiagnostic?.("SOLICITUD DE CAMBIO DE SUBTÍTULOS: " + next.TrackName);
+    }
+  };
+  const activateControl = (index: number) => {
+    switch (index) {
+      case 0: seekBy(-15); break;
+      case 1: seekBy(-5); break;
+      case 2: if (currentState() === "playing") videoRef?.pause(); else videoRef?.resume(); break;
+      case 3: seekBy(5); break;
+      case 4: seekBy(15); break;
+      case 5: cycleAudio(); break;
+      case 6: cycleSubtitles(); break;
+    }
+  };
   const onRemoteKey = ({ key, press }: { key: string; press: boolean }) => {
     if (!press) return;
     props.onDiagnostic?.("MANDO RECIBIDO: " + key);
     switch (key) {
       case "back":
         try { videoRef?.stop(); } catch (error) { console.warn("Could not stop video before returning", error); }
-        props.onExit?.();
-        break;
+        props.onExit?.(); break;
       case "play":
         setControlsVisible(true);
-        if (currentState() === "playing") videoRef?.pause();
-        else if (currentState() === "paused") videoRef?.resume();
-        else videoRef?.play();
+        if (currentState() === "playing") videoRef?.pause(); else videoRef?.resume();
         break;
-      case "playonly":
-        setControlsVisible(true);
-        videoRef?.resume();
-        break;
-      case "pause":
-        setControlsVisible(true);
-        videoRef?.pause();
-        break;
+      case "playonly": setControlsVisible(true); videoRef?.resume(); break;
+      case "pause": setControlsVisible(true); videoRef?.pause(); break;
       case "OK":
-      case "options":
-        setControlsVisible(value => !value);
+        if (!controlsVisible()) { setFocusedControl(2); setControlsVisible(true); }
+        else activateControl(focusedControl());
         break;
+      case "options": setControlsVisible(value => !value); break;
       case "left":
-      case "rewind":
-        setControlsVisible(true);
-        seekBy(key === "rewind" ? -15 : -5);
-        break;
       case "right":
-      case "fastforward":
-        setControlsVisible(true);
-        seekBy(key === "fastforward" ? 15 : 5);
+        if (controlsVisible()) {
+          const direction = key === "right" ? 1 : -1;
+          setFocusedControl(index => (index + direction + 7) % 7);
+        } else { setControlsVisible(true); seekBy(key === "right" ? 5 : -5); }
         break;
-      case "down":
-        setControlsVisible(true);
-        if (availableAudioTracks.length > 1) {
-          const currentTrack = selectedAudioTrack() || activeAudioTrack;
-          const current = availableAudioTracks.findIndex(track => track.Track === currentTrack);
-          // If Roku has not emitted the active track yet, start with the first
-          // available track instead of skipping directly to the second one.
-          const nextIndex = current < 0 ? 0 : (current + 1) % availableAudioTracks.length;
-          const next = availableAudioTracks[nextIndex];
-          setSelectedAudioTrack(next.Track);
-          setAudioStatus("Cambiando a: " + [next.Language, next.Name, next.Format].filter(Boolean).join(" / "));
-          props.onDiagnostic?.("SOLICITUD DE CAMBIO DE AUDIO: " + next.Track);
-        } else {
-          setAudioStatus(availableAudioTracks.length === 1 ? "Solo hay una pista de audio" : "Roku no ha detectado pistas adicionales");
-        }
-        break;
-      case "up": {
-        setControlsVisible(true);
-        if (availableSubtitleTracks.length === 0) {
-          setSubtitleStatus("Esta fuente no ofrece pistas de subtítulos detectables.");
-          break;
-        }
-        const currentTrack = selectedSubtitleTrack() || activeSubtitleTrack;
-        const current = availableSubtitleTracks.findIndex(track => track.TrackName === currentTrack);
-        const nextIndex = current < 0 ? 0 : (current + 1) % (availableSubtitleTracks.length + 1);
-        if (nextIndex === availableSubtitleTracks.length) {
-          setSelectedSubtitleTrack("");
-          setSubtitleStatus("Subtítulos desactivados");
-          props.onDiagnostic?.("SUBTÍTULOS DESACTIVADOS");
-        } else {
-          const next = availableSubtitleTracks[nextIndex];
-          setSelectedSubtitleTrack(next.TrackName);
-          setSubtitleStatus("Subtítulos: " + [next.Language, next.Description].filter(Boolean).join(" / "));
-          props.onDiagnostic?.("SOLICITUD DE CAMBIO DE SUBTÍTULOS: " + next.TrackName);
-        }
-        break;
-      }
+      case "rewind": setControlsVisible(true); seekBy(-15); break;
+      case "fastforward": setControlsVisible(true); seekBy(15); break;
+      case "down": setControlsVisible(true); cycleAudio(); break;
+      case "up": setControlsVisible(true); cycleSubtitles(); break;
     }
   };
-
   const attachVideoRef = (node: unknown) => {
     if (node) videoRef = node as VideoRef;
   };
@@ -321,12 +311,28 @@ export function PlayerScreen(props: PlayerScreenProps) {
             <rectangle width={1920} height={230} color="0x080609F0" effect={<effect borderRadius={[22, 22, 0, 0]} />} />
             <label translation={[70, 16]} text={props.title} color="0xFFFFFFFF" width={1500} height={38} font="font:MediumBoldSystemFont" />
             <label translation={[70, 54]} text={currentState() === "playing" ? "REPRODUCIENDO" : currentState().toUpperCase()} color="0x8AE7B7FF" width={500} height={28} font="font:SmallBoldSystemFont" />
-            <label translation={[70, 88]} text="PLAY: pausar   ◀ / ▶: ±5 s   REWIND / FF: ±15 s   ABAJO: audio   ARRIBA: subtítulos   OK: ocultar controles" color="0xE2DCE0FF" width={1780} height={30} />
-            <rectangle translation={[70, 132]} width={1780} height={7} color="0x244C3AFF" effect={<effect borderRadius={3} />} />
-            <rectangle translation={[70, 132]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={7} color="0x65D99EFF" effect={<effect borderRadius={3} />} />
-            <label translation={[70, 150]} text={formatClock(positionSeconds()) + "  /  " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={400} height={28} />
-            <label translation={[520, 150]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0xE0D6DAFF"} width={760} height={28} />
-            <label translation={[1300, 150]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0xE0D6DAFF"} width={540} height={28} />
+            <label translation={[70, 88]} text="◀ / ▶: elegir control     OK: ejecutar     PLAY: pausar/reanudar     BACK: salir" color="0xE2DCE0FF" width={1780} height={26} />
+            <rectangle translation={[70, 124]} width={1780} height={7} color="0x244C3AFF" effect={<effect borderRadius={3} />} />
+            <rectangle translation={[70, 124]} width={durationSeconds() > 0 ? Math.max(0, Math.min(1780, 1780 * positionSeconds() / durationSeconds())) : 0} height={7} color="0x65D99EFF" effect={<effect borderRadius={3} />} />
+            <label translation={[70, 140]} text={formatClock(positionSeconds()) + "  /  " + formatClock(durationSeconds())} color="0xFFFFFFFF" width={400} height={28} />
+            <group translation={[70, 174]}>
+              <rectangle width={240} height={42} color={focusedControl() === 0 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[0, 7]} width={240} height={28} text="−15 s" color={focusedControl() === 0 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+              <rectangle translation={[252, 0]} width={240} height={42} color={focusedControl() === 1 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[252, 7]} width={240} height={28} text="−5 s" color={focusedControl() === 1 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+              <rectangle translation={[504, 0]} width={240} height={42} color={focusedControl() === 2 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[504, 7]} width={240} height={28} text={currentState() === "playing" ? "PAUSAR" : "REANUDAR"} color={focusedControl() === 2 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+              <rectangle translation={[756, 0]} width={240} height={42} color={focusedControl() === 3 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[756, 7]} width={240} height={28} text="+5 s" color={focusedControl() === 3 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+              <rectangle translation={[1008, 0]} width={240} height={42} color={focusedControl() === 4 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[1008, 7]} width={240} height={28} text="+15 s" color={focusedControl() === 4 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+              <rectangle translation={[1260, 0]} width={240} height={42} color={focusedControl() === 5 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[1260, 7]} width={240} height={28} text="AUDIO" color={focusedControl() === 5 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+              <rectangle translation={[1512, 0]} width={240} height={42} color={focusedControl() === 6 ? "0x65D99EFF" : "0x24352FFF"} effect={<effect borderRadius={8} />} />
+              <label translation={[1512, 7]} width={240} height={28} text="SUBTÍTULOS" color={focusedControl() === 6 ? "0x07130EFF" : "0xFFFFFFFF"} horizAlign="center" />
+            </group>
+            <label translation={[70, 220]} text={audioStatus()} color={audioStatus().includes("NO DETECTA") || audioStatus().includes("No hay") ? "0xFFB39FFF" : "0xE0D6DAFF"} width={850} height={26} />
+            <label translation={[960, 220]} text={subtitleStatus()} color={subtitleStatus().includes("no contiene") || subtitleStatus().includes("no ofrece") ? "0xFFB39FFF" : "0xE0D6DAFF"} width={890} height={26} />
           </group>
         ) : null}
       </group>
