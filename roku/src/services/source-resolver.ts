@@ -48,7 +48,12 @@ function normalizeSource(source: PlaybackSource, providerName: string, index: nu
  * arbitrary pages, decode protected embeds, or bypass access controls.
  */
 export class SourceResolver {
-  async resolve(item: Pick<MediaCard, "id" | "title" | "year" | "providerId">, providers: CloudStreamProvider[], episodeId?: string): Promise<SourceResolution> {
+  async resolve(
+    item: Pick<MediaCard, "id" | "title" | "year" | "providerId">,
+    providers: CloudStreamProvider[],
+    episodeId?: string,
+    onUpdate?: (resolution: SourceResolution) => void,
+  ): Promise<SourceResolution> {
     const errors: string[] = [];
     const rejected: SourceResolution["rejected"] = [];
     const candidates: Array<{ provider: CloudStreamProvider; lookup: () => Promise<PlaybackSource[]> }> = [];
@@ -71,37 +76,41 @@ export class SourceResolver {
       });
     }
 
-    const results = await Promise.all(candidates.map(async candidate => {
+    const unique = new Map<string, PlaybackSource>();
+    const buildResolution = (): SourceResolution => {
+      const rejected: SourceResolution["rejected"] = [];
+      const playable: PlaybackSource[] = [];
+      for (const source of unique.values()) {
+        const validation = validatePlaybackSource(source);
+        if (validation.length) {
+          rejected.push({ label: source.label, reason: validation.join(" ") });
+        } else if (!isRokuPlayableSource(source)) {
+          rejected.push({ label: source.label, reason: "Formato no compatible con el reproductor Roku." });
+        } else {
+          playable.push(source);
+        }
+      }
+      return { sources: playable, errors: [...new Set(errors)], rejected };
+    };
+    const publish = () => onUpdate?.(buildResolution());
+
+    await Promise.all(candidates.map(async candidate => {
       try {
         const found = await withTimeout(candidate.lookup(), candidate.provider.name);
         const sources = found.map((source, index) => normalizeSource(source, candidate.provider.name, index));
         errors.push(...(candidate.provider.getLastLookupErrors?.() ?? []).map(error => candidate.provider.name + ": " + error));
-        return sources;
+        for (const source of sources) {
+          const key = sourceKey(source);
+          if (!unique.has(key)) unique.set(key, source);
+        }
+        publish();
       } catch (error) {
         errors.push(candidate.provider.name + ": " + (error instanceof Error ? error.message : String(error)));
-        return [];
+        publish();
       }
     }));
 
-    const unique = new Map<string, PlaybackSource>();
-    for (const source of results.flat()) {
-      const key = sourceKey(source);
-      if (!unique.has(key)) unique.set(key, source);
-    }
-
-    const playable: PlaybackSource[] = [];
-    for (const source of unique.values()) {
-      const validation = validatePlaybackSource(source);
-      if (validation.length) {
-        rejected.push({ label: source.label, reason: validation.join(" ") });
-      } else if (!isRokuPlayableSource(source)) {
-        rejected.push({ label: source.label, reason: "Formato no compatible con el reproductor Roku." });
-      } else {
-        playable.push(source);
-      }
-    }
-
-    return { sources: playable, errors: [...new Set(errors)], rejected };
+    return buildResolution();
   }
 }
 
