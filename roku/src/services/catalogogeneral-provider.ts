@@ -308,8 +308,9 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     const parsed = parseId(mediaId);
     if (!parsed) return [];
     // Series playback must carry the exact cross-provider episode identity
-    // produced by getEpisodes(); never silently substitute episode one.
-    if (parsed.type === "series" && episodeId) return [];
+    // produced by getEpisodes(). Never silently substitute episode one when
+    // the caller has not selected a concrete episode.
+    if (parsed.type === "series") return [];
     const meta = await fetchMeta(parsed.type, parsed.id);
     const title = meta?.name?.trim();
     if (!title) return [];
