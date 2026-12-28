@@ -175,7 +175,7 @@ function hostFrom(url: string): string {
   return (/^https:\/\/([^/:?#]+)/i.exec(url)?.[1] ?? "").toLowerCase().replace(/^www\./, "");
 }
 function isDirectMedia(url: string): boolean {
-  return /^https:\/\//i.test(url) && /\.(?:mp4|m3u8)(?:$|[?#])/i.test(url);
+  return /^https:\/\//i.test(url) && /\.(?:mp4|m3u8|mpd)(?:$|[?#])/i.test(url);
 }
 function unpackPacker(script: string): string {
   const match = /}\s*\(\s*'([\s\S]*?)'\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*'([\s\S]*?)'\.split\('\|'\)/.exec(script);
@@ -304,9 +304,9 @@ async function resolveHlsWish(embedUrl: string, referer: string): Promise<Array<
   if (!candidate) {
     const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
     const unpacked = scripts.map(s => unpackPacker(s.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))).join("\n");
-    candidate = /["']([^"']{12,}\.m3u8(?:\?[^"']*)?)["']/i.exec(unpacked)?.[1];
+    candidate = /["']([^"']{12,}\.(?:m3u8|mpd)(?:\?[^"']*)?)["']/i.exec(unpacked)?.[1];
   }
-  if (!candidate) candidate = /https?:\/\/[^"'\s\\]+\.m3u8[^"'\s\\]*/i.exec(html)?.[0];
+  if (!candidate) candidate = /https?:\/\/[^"'\s\\]+\.(?:m3u8|mpd)[^"'\s\\]*/i.exec(html)?.[0];
   const url = candidate ? absoluteFrom(candidate, embedUrl) : undefined;
   if (!url || !isDirectMedia(url)) {
     return findPublishedMediaUrls(html, embedUrl).filter(isDirectMedia)
@@ -349,18 +349,18 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
     credential = typeof grant.credential === "string" ? grant.credential
       : typeof playback.credential === "string" ? playback.credential : undefined;
     // Vimeos has served its public grant in more than one shape. Read only
-    // explicitly named media fields and accept only direct MP4/HLS URLs.
+    // explicitly named media fields and accept only direct MP4/HLS/DASH URLs.
     raw = collectPublicMediaUrls(grant)[0] ?? collectPublicMediaUrls(playback)[0];
   }
   if (!raw) {
     const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
     const unpacked = scripts.map(s => unpackPacker(s.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))).join("\n");
-    raw = /https?:\/\/[^\s'"<>\\]+\.m3u8[^\s'"<>\\]*/i.exec(unpacked)?.[0]
-      ?? /https?:\/\/[^\s'"<>\\]+\.m3u8[^\s'"<>\\]*/i.exec(html)?.[0];
+    raw = /https?:\/\/[^\s'"<>\\]+\.(?:m3u8|mpd)[^\s'"<>\\]*/i.exec(unpacked)?.[0]
+      ?? /https?:\/\/[^\s'"<>\\]+\.(?:m3u8|mpd)[^\s'"<>\\]*/i.exec(html)?.[0];
   }
   if (!raw) {
     // Some Vimeos embeds publish a plain <video>/<source> URL instead of a
-    // playback-grant object. Accept only direct public MP4/HLS URLs.
+    // playback-grant object. Accept only direct public MP4/HLS/DASH URLs.
     const published = findPublishedMediaUrls(html, embedUrl).filter(isDirectMedia);
     if (published.length) {
       return published.map(url => ({ url, headers: { "User-Agent": PLAYER_UA, Referer: embedUrl } }));
@@ -376,7 +376,7 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
   if (credential) headers["X-XVS-Playback"] = credential;
   return [{ url, headers }];
 }
-// Only resolve direct MP4/HLS URLs publicly exposed by the host page. Protected players, login walls and DRM flows are deliberately not bypassed.
+// Only resolve direct MP4/HLS/DASH URLs publicly exposed by the host page. Protected players, login walls and DRM flows are deliberately not bypassed.
 async function resolveLaMovieEmbed(embedUrl: string, referer: string, depth = 0): Promise<Array<{url:string;headers:Record<string,string>}>> {
   if (depth > 2 || !/^https:\/\//i.test(embedUrl)) return [];
   // Some LaMovie server records expose the signed HLS playlist itself instead of
@@ -512,14 +512,15 @@ export class LaMovieProvider implements CloudStreamProvider {
           if (!found.length) this.lastLookupErrors.push("Servidor " + (embed.server ?? index + 1) + ": embed público no compatible o sin enlace directo (" + embedUrl + ").");
           return found.map((item, sourceIndex): PlaybackSource => {
             const hls = /\.m3u8(?:$|[?#])/i.test(item.url);
+            const dash = /\.mpd(?:$|[?#])/i.test(item.url);
             const quality = embed.quality ? " · " + embed.quality : "";
             const language = embed.lang ? " · " + embed.lang : "";
             const server = embed.server ? " · " + embed.server : "";
             return {
               id: "lamovie-" + index + "-" + sourceIndex,
-              label: "LaMovie" + language + server + quality + (hls ? " · HLS" : " · MP4"),
+              label: "LaMovie" + language + server + quality + (hls ? " · HLS" : dash ? " · DASH" : " · MP4"),
               url: item.url,
-              mimeType: hls ? "application/vnd.apple.mpegurl" : "video/mp4",
+              mimeType: hls ? "application/vnd.apple.mpegurl" : dash ? "application/dash+xml" : "video/mp4",
               headers: item.headers,
             };
           });
