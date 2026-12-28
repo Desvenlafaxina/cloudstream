@@ -21,7 +21,7 @@ pnpm install
 pnpm run check
 ```
 
-`pnpm run check` ejecuta la guardia de regresión, el chequeo de tipos y la compilación. Para compilar solamente: `pnpm build`.
+`pnpm run check` ejecuta la guardia de regresión y `rk build`. El compilador de RSG 2.0 valida los tipos como parte de la compilación. Para compilar solamente: `pnpm build`.
 
 El paquete sideload de Roku se genera en `dist-build/cloudstream-roku-sideload.zip` (en CI se publica como artefacto `cloudstream-roku-sideload`). Este ZIP no es un ejecutable de Windows.
 
