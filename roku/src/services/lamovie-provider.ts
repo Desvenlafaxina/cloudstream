@@ -85,6 +85,7 @@ function imageUrl(value: ImageValue | undefined, size: "w500" | "w1280"): string
   if (trimmed.startsWith("//")) return "https:" + trimmed;
   // TMDB image paths are relative to image.tmdb.org; WordPress uploads are
   // relative to the site's uploads directory.
+  if (/^\/wp-content\/uploads\//i.test(trimmed)) return BASE + trimmed;
   if (trimmed.startsWith("/")) return "https://image.tmdb.org/t/p/" + size + trimmed;
   if (/^(?:\d{4}\/|wp-content\/uploads\/)/i.test(trimmed))
     return BASE + "/wp-content/uploads/" + trimmed.replace(/^wp-content\/uploads\//i, "");
