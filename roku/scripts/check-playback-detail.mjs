@@ -157,7 +157,6 @@ assert.ok(catalogGeneral.includes("Math.max(0, score - 0.16)"), "Catalogo Genera
 const publishedUrls = await read("../src/services/published-media-urls.ts");
 assert.ok(publishedUrls.includes("m3u8|mp4|mpd"), "Public media URL extraction must recognize DASH manifests");
 const publishedUrls = await read("../src/services/published-media-urls.ts");
-assert.match(publishedUrls, /m3u8\\|mp4\\|mpd/, "Public media URL extraction must recognize DASH manifests");
 
 
 console.log("StreamBox regression guard: OK");
