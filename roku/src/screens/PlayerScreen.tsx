@@ -25,16 +25,16 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
     if (watchdog !== undefined) clearTimeout(watchdog);
     watchdog = undefined;
   };
-  const tryNextSource = (reason: string, force = false) => {
-    // A playback error (including an audio-track/decoder failure) is a failed
-    // source even if Roku briefly reported "playing". Only natural completion
-    // is excluded from fallback because it does not call this handler.
-    if ((attemptStarted && !force) || failedSourceIndex === sourceIndex() || sourceIndex() >= sources.length - 1) return false;
-    failedSourceIndex = sourceIndex();
+  const tryNextSource = (reason: string, force = false, expectedIndex = sourceIndex()) => {
+    // Ignore delayed callbacks from a previous Video node. They must never
+    // advance or overwrite the state of the currently selected source.
+    if (expectedIndex !== sourceIndex() || (attemptStarted && !force) ||
+        failedSourceIndex === expectedIndex || expectedIndex >= sources.length - 1) return false;
+    failedSourceIndex = expectedIndex;
     clearWatchdog();
     attemptStarted = false;
     lastPositionSeconds = 0;
-    const next = sourceIndex() + 1;
+    const next = expectedIndex + 1;
     setSourceIndex(next);
     setStalled(false);
     setPlaybackError("");
@@ -51,10 +51,11 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       updatedAt: Date.now(),
     }).catch(error => console.warn("Could not save playback progress", error));
   };
-  const armWatchdog = () => {
+  const armWatchdog = (expectedIndex = sourceIndex()) => {
     if (watchdog !== undefined) return;
     watchdog = setTimeout(() => {
-      if (tryNextSource("tiempo de espera agotado después de 30 segundos")) return;
+      if (expectedIndex !== sourceIndex()) return;
+      if (tryNextSource("tiempo de espera agotado después de 30 segundos", false, expectedIndex)) return;
       setStalled(true);
       setPlaybackStatus("La fuente no respondió");
       setPlaybackError("La reproducción no comenzó después de 30 segundos.");
@@ -86,7 +87,9 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
       </group>
     }>
       <Show when={source()} keyed>
-        {(activeSource) => (
+        {(activeSource) => {
+          const activeSourceIndex = sourceIndex();
+          return (
           <group>
             <NativePlayerScreen
               source={activeSource}
@@ -95,7 +98,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
               initialPosition={resumePosition()}
               focusId={props.initialFocusId}
               onState={(state: string) => {
-                if (state === "buffering") armWatchdog();
+                if (activeSourceIndex !== sourceIndex()) return;
+                if (state === "buffering") armWatchdog(activeSourceIndex);
                 if (state === "playing") {
                   attemptStarted = true;
                   clearWatchdog();
@@ -113,15 +117,27 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
                 }
               }}
               onError={(message: string) => {
+                if (activeSourceIndex !== sourceIndex()) return;
                 const detail = message || "Roku devolvió un error sin descripción.";
-                if (tryNextSource(detail, true)) return;
+                if (tryNextSource(detail, true, activeSourceIndex)) return;
                 clearWatchdog();
                 setPlaybackStatus("No se pudo reproducir");
                 setPlaybackError(detail);
               }}
-              onDiagnostic={(message: string) => { setPlaybackDiagnostic(message); console.log("[STREAMBOX-PLAYBACK]", message); }}
-              onPosition={(seconds: number) => { if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 12 * 60 * 60) lastPositionSeconds = seconds; }}
-              onExit={() => { clearWatchdog(); saveProgress(); props.onReturn(); }}
+              onDiagnostic={(message: string) => {
+                if (activeSourceIndex !== sourceIndex()) return;
+                setPlaybackDiagnostic(message);
+                console.log("[STREAMBOX-PLAYBACK]", message);
+              }}
+              onPosition={(seconds: number) => {
+                if (activeSourceIndex === sourceIndex() && Number.isFinite(seconds) && seconds >= 0 && seconds <= 12 * 60 * 60) lastPositionSeconds = seconds;
+              }}
+              onExit={() => {
+                if (activeSourceIndex !== sourceIndex()) return;
+                clearWatchdog();
+                saveProgress();
+                props.onReturn();
+              }}
             />
             <group translation={[70, 870]}>
               {playbackStatus() ? <label text={playbackStatus()} color="0xFFFFFFFF" width={1500} height={42} /> : null}
@@ -134,7 +150,8 @@ export function PlayerScreen(props: { item: DemoTitle; onReturn: () => void; ini
               ) : null}
             </group>
           </group>
-        )}
+          );
+        }}
       </Show>
       {!source() ? (
         <group>
