@@ -58,7 +58,8 @@ function playerIdentity(html: string): {id:string;token:string;key?:number[]}|un
 function xorDecodePlayer(encoded: string, suppliedKey?:number[]): {langs?:Array<{label?:string;servers?:Array<{title?:string;src?:string}>}>}|undefined {
  const bytes=decodeBase64Ascii(encoded);
  if(!bytes)return undefined;
- const key=suppliedKey?.length?suppliedKey:[103,78,55,100];
+ if(!suppliedKey?.length)return undefined;
+ const key=suppliedKey;
  let binary="";
  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes.charCodeAt(i)^key[i%key.length]);
  let decoded="";
@@ -185,16 +186,17 @@ export class GnulaHDProvider implements CloudStreamProvider {
   };
   const target=unwrap(episodeId??"")??unwrap(id);
   if(!target)return[];
+  // The CloudStream provider's loadLinks implementation deliberately strips
+  // the episode query string before reading the player bootstrap variables.
+  // The id/t query on an episode URL is not the player API credential pair.
+  const pageUrl=target.split("?")[0].split("#")[0];
   try{
    let identity:{id:string;token:string;key?:number[]}|undefined;
-   const queryId=/[?&]id=([^&]+)/i.exec(target)?.[1];
-   const queryToken=/[?&]t=([^&]+)/i.exec(target)?.[1];
-   if(queryId&&queryToken)identity={id:decodeURIComponent(queryId),token:decodeURIComponent(queryToken)};
-   const html=await get(target);
+   const html=await get(pageUrl);
    const sources=new Map<string,PlaybackSource>();
    for(const url of findPublishedMediaUrls(html,target)){
     const hls=/\.m3u8(?:$|[?#])/i.test(url);
-    sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:target}});
+    sources.set(url,{id:"gnula-direct-"+sources.size,label:"GnulaHD · "+(hls?"HLS directo":"MP4 directo"),url,mimeType:hls?"application/vnd.apple.mpegurl":"video/mp4",headers:{Referer:pageUrl}});
    }
    // Some current templates expose a public embed iframe but no longer put the
    // legacy data-id/data-t pair in the initial HTML. Resolve only openly published
@@ -208,7 +210,7 @@ export class GnulaHDProvider implements CloudStreamProvider {
     const embedUrl=abs(embed);
     if(!embedUrl||!/^https:\/\//i.test(embedUrl))continue;
     try{
-     const resolved=await resolvePublicMediaEmbed(embedUrl,target);
+     const resolved=await resolvePublicMediaEmbed(embedUrl,pageUrl);
      for(const item of resolved){
       if(sources.has(item.url))continue;
       const hls=/\.m3u8(?:$|[?#])/i.test(item.url);
@@ -218,10 +220,11 @@ export class GnulaHDProvider implements CloudStreamProvider {
      this.lastLookupErrors.push("Embed público "+embedUrl+": "+(error instanceof Error?error.message:String(error)));
     }
    }
-   identity=identity??playerIdentity(html);
-   if(!identity){const detail="La ficha no contiene data-id/data-t ni parámetros id/t del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
+   identity=playerIdentity(html);
+   if(!identity){const detail="La ficha no contiene _gnrdPid/_gnrdTok ni identidad pública del reproductor.";this.lastLookupErrors.push(detail);console.warn("GnulaHD",detail,target);return [...sources.values()];}
+   if(!identity.key?.length){this.lastLookupErrors.push("La ficha no publicó la clave gnrdUnpack necesaria para leer los servidores.");return [...sources.values()];}
    const response=await fetch(playerApiUrl(identity.id,identity.token),{
-    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:target,"X-Requested-With":"XMLHttpRequest"}
+    headers:{...HEADERS,Accept:"application/json, text/plain, */*",Referer:pageUrl,"X-Requested-With":"gnrd"}
    });
    if(!response.ok)throw new Error("GnulaHD player API HTTP "+response.status);
    const payload=await response.json() as {p?:string};
