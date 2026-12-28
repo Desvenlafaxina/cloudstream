@@ -22,8 +22,8 @@ export function FocusActionButton(props: FocusActionButtonProps) {
       <rectangle
         width={props.width ?? 460}
         height={height}
-        color={isFocused() ? "0xE50914FF" : props.active ? "0x4A101AFF" : "0xFFFFFF20"}
-        effect={<effect borderRadius={16} borderWidth={isFocused() ? 3 : 1} borderColor={isFocused() ? "0xFFFFFFFF" : props.active ? "0xFF6670AA" : "0xFFFFFF35"} />}
+        color={isFocused() ? "0x247B5AFF" : props.active ? "0x174A38FF" : "0x17241FFF"}
+        effect={<effect borderRadius={16} borderWidth={isFocused() ? 3 : 1} borderColor={isFocused() ? "0x8DE9B9FF" : props.active ? "0x65C994AA" : "0xFFFFFF35"} />}
       />
       <rectangle
         translation={[0, height - 5]}
