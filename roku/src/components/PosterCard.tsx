@@ -5,9 +5,9 @@ import type { DemoTitle } from "../domain/demo-catalog";
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => {
   const focused = () => props.focused();
   return (
-    <group scaleRotateCenter={[props.width / 2, props.height / 2]} scale={focused() ? [1.055, 1.055] : [1, 1]}>
-      <rectangle width={props.width} height={props.height} color="0x14231EFF"
-        effect={<effect borderRadius={22} />} />
+    <group scaleRotateCenter={[props.width / 2, props.height / 2]} scale={focused() ? [1.07, 1.07] : [1, 1]}>
+      <rectangle width={props.width} height={props.height} color="0x10241CFF"
+        effect={<effect borderRadius={24} borderWidth={1} borderColor="0x315B48FF" />} />
       <poster
         shaderCompatible
         uri={props.item?.posterUrl ?? ""}
@@ -29,13 +29,13 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => {
       ) : null}
       <rectangle
         width={props.width - 4}
-        height={props.height * 0.46}
-        translation={[2, props.height * 0.54]}
-        color="0x06100DEB"
+        height={props.height * 0.48}
+        translation={[2, props.height * 0.52]}
+        color="0x050D0BEF"
         effect={<effect borderRadius={[0, 0, 20, 20]} />}
       />
       <label
-        translation={[18, props.height - 96]}
+        translation={[18, props.height - 102]}
         width={props.width - 36}
         height={22}
         color="0x79DDB0FF"
@@ -43,7 +43,7 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => {
         text={(props.item?.subtitle ?? "").toUpperCase()}
       />
       <label
-        translation={[18, props.height - 70]}
+        translation={[18, props.height - 76]}
         width={props.width - 36}
         height={58}
         color="0xFFFFFFFF"
@@ -71,7 +71,7 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => {
         width={props.width}
         height={props.height}
         color="0x00000000"
-        effect={<effect borderRadius={22} borderWidth={focused() ? 5 : 1}
+        effect={<effect borderRadius={24} borderWidth={focused() ? 5 : 1}
           borderColor={focused() ? "0x79E8B3FF" : "0xFFFFFF26"} />}
       />
     </group>
