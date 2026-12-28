@@ -271,6 +271,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     finally { this.matchRequests.delete(key); }
   }
   async getEpisodes(mediaId: string): Promise<MediaEpisode[]> {
+    this.lastLookupErrors = [];
     const parsed = parseId(mediaId);
     if (!parsed || parsed.type !== "series") return [];
     const meta = await fetchMeta(parsed.type, parsed.id);
@@ -300,6 +301,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
+    this.lastLookupErrors = [];
     const cross = episodeId ? decodeCross(episodeId) : undefined;
     if (cross) {
       const provider = this.getProviders().find(item => item.id === cross.providerId);
