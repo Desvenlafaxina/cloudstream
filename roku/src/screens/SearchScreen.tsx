@@ -37,6 +37,7 @@ export function SearchScreen(props: {
   onOpen: (item: DemoTitle, row: number, column: number) => void;
 }) {
   const { focusedId } = useFocusActions();
+  let searchSequence = 0;
   const gridRegionIsFocused = () => focusedId() === searchGridFocusId;
   const [showKeyboard, setShowKeyboard] = createSignal(false);
   const [closeKeyboard, setCloseKeyboard] = createSignal(false);
@@ -82,31 +83,40 @@ export function SearchScreen(props: {
       setStatus("Escribe el nombre de una película, serie o anime.");
       return;
     }
+    const sequence = ++searchSequence;
     setStatus("Buscando en " + catalogProviders.list().map(provider => provider.name).join(", ") + "...");
     setCount(0);
     cachedSearchResults = [];
     grid.setNumRows(1);
     grid.updateRows(0, [[]]);
-    try {
-      await ensureImportedProvidersLoaded();
-      const results = await catalogProviders.search(term);
+    const publishResults = (items: MediaCard[]) => {
+      if (sequence !== searchSequence) return;
       const unique = new Map<string, MediaCard>();
-      for (const item of results) {
+      for (const item of items) {
         const key = `${item.providerId ?? ""}:${item.id}`;
         if (!unique.has(key)) unique.set(key, item);
       }
       const cards = [...unique.values()].map(toTitle);
       cachedSearchResults = cards;
-      const resultRows = makeSearchRows(cards);
-      grid.setNumRows(resultRows.length);
-      grid.updateRows(0, resultRows);
+      const rows = makeSearchRows(cards);
+      grid.setNumRows(rows.length);
+      grid.updateRows(0, rows);
       setCount(cards.length);
+      if (cards.length) setStatus(`${cards.length} resultados parciales · consultando otros catálogos…`);
+    };
+    try {
+      await ensureImportedProvidersLoaded();
+      if (sequence !== searchSequence) return;
+      const results = await catalogProviders.search(term, undefined, publishResults);
+      if (sequence !== searchSequence) return;
+      publishResults(results);
       const failures = catalogProviders.getSearchErrors();
+      const cards = cachedSearchResults;
       setStatus(cards.length
         ? `${cards.length} resultados · ${failures.length ? "Fallos: " + failures.join(" | ") : "Proveedores consultados: " + catalogProviders.list().map(provider => provider.name).join(", ")}`
         : `Sin resultados. ${failures.length ? "Fallos: " + failures.join(" | ") : "Se consultaron: " + catalogProviders.list().map(provider => provider.name).join(", ")}`);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
+      if (sequence === searchSequence) setStatus(error instanceof Error ? error.message : "No se pudo completar la búsqueda.");
     }
   };
 
