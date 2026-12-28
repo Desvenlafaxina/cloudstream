@@ -1,8 +1,11 @@
 import { FocusBoundary } from "@roku-sdk/navigation";
-import { createSignal } from "@roku-sdk/solid";
+import { createSignal, onMount } from "@roku-sdk/solid";
 import type { DemoTitle } from "../domain/demo-catalog";
 import { isRokuPlayableSource } from "../domain/stream-format";
 import { FocusActionButton } from "../components/FocusActionButton";
+import { AppRepository, RokuRegistryStorage } from "../services/storage";
+
+const repository = new AppRepository(new RokuRegistryStorage());
 
 const episodeFocusRegionId = {};
 const sourceFocusRegionId = {};
@@ -22,6 +25,9 @@ export function DetailScreen(props: {
   onReturn: () => void;
 }) {
   const [episodeWindowStart, setEpisodeWindowStart] = createSignal(0);
+  const [isFavorite, setIsFavorite] = createSignal(false);
+  onMount(() => { void repository.getFavorites().then(items => setIsFavorite(items.some(item => item.id === props.item.id))); });
+  const toggleFavorite = () => { const next = !isFavorite(); void repository.setFavorite(props.item, next).then(() => setIsFavorite(next)).catch(error => console.warn("Could not update Mi lista", error)); };
   const episodeCount = props.item.episodes?.length ?? 0;
   const maxEpisodeWindowStart = () => Math.max(0, episodeCount - 6);
   const visibleEpisodes = () => (props.item.episodes ?? []).slice(episodeWindowStart(), episodeWindowStart() + 6);
@@ -50,6 +56,10 @@ export function DetailScreen(props: {
         ) : (
           <label text={props.item.playbackStatus === "loading" ? "BUSCANDO FUENTES…" : "SIN FUENTES REPRODUCIBLES"} color={props.item.playbackStatus === "loading" ? "0xFF6670FF" : "0xE6B978FF"} width={520} height={42} font="font:MediumBoldSystemFont" />
         )}
+      </group>
+
+      <group translation={[580, 266]}>
+        <FocusActionButton label={isFavorite() ? "✓  EN MI LISTA" : "+  MI LISTA"} active={isFavorite()} onSelect={toggleFavorite} width={250} compact={true} />
       </group>
 
       <label translation={[28, 374]} text={episodeCount > 0 ? "EPISODIOS" : "DETALLES"} color="0xFFFFFFFF" width={700} height={34} font="font:MediumBoldSystemFont" />
