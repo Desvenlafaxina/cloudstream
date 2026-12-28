@@ -271,15 +271,28 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     if (!parsed || parsed.type !== "series") return [];
     const meta = await fetchMeta(parsed.type, parsed.id);
     const matches = await this.findMatches(meta?.name ?? "", meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, true);
-    const first = matches[0];
-    // NuvioFeed video IDs are metadata IDs, not provider episode IDs. Returning
-    // them as selectable episodes created dead-end buttons with no source route.
-    if (!first) return [];
-    const episodes = await first.provider.getEpisodes(first.card.id);
-    return episodes.map(episode => ({
-      ...episode,
-      id: encodeCross({ providerId: first.provider.id, mediaId: first.card.id, episodeId: episode.id }),
+    // A single matching provider is not authoritative: it may have a broken
+    // episode endpoint while another provider has working episodes. Keep each
+    // provider's real episode identity so playback can route to that provider.
+    const results = await Promise.all(matches.map(async match => {
+      try {
+        const episodes = await match.provider.getEpisodes(match.card.id);
+        return episodes.map(episode => ({
+          ...episode,
+          title: episodes.length > 0 ? episode.title + " · " + match.provider.name : episode.title,
+          id: encodeCross({ providerId: match.provider.id, mediaId: match.card.id, episodeId: episode.id }),
+        }));
+      } catch (error) {
+        this.lastLookupErrors.push(match.provider.name + " episodios: " + (error instanceof Error ? error.message : String(error)));
+        return [];
+      }
     }));
+    const unique = new Map<string, MediaEpisode>();
+    for (const episode of results.flat()) {
+      const key = episode.id;
+      if (!unique.has(key)) unique.set(key, episode);
+    }
+    return [...unique.values()];
   }
 
   async getPlaybackSources(mediaId: string, episodeId?: string): Promise<PlaybackSource[]> {
