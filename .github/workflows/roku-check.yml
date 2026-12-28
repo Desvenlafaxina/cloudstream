@@ -1,0 +1,83 @@
+name: Roku RSG 2.0 checks
+# Manual entry point on the default branch; select the isolated development branch when dispatching.
+
+on:
+  push:
+    branches:
+      - "roku-port/rsg2-foundation"
+      - "fix/roku-v1"
+      - "fix/roku-player-lamovie-ui"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: roku
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Regression guard for playback detail
+        run: node scripts/check-playback-detail.mjs
+      - name: Inject TMDB build secret
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os
+          key = os.environ.get("TMDB_API_KEY", "")
+          if not key:
+              raise SystemExit("Missing repository secret TMDB_API_KEY")
+          with open("src/config/catalog.json", "w", encoding="utf-8") as f:
+              json.dump({"tmdbApiKey": key}, f)
+          PY
+      - name: Type check and build Roku package
+        run: pnpm build
+      - name: Generate Roku channel icons
+        run: |
+          python -m pip install --quiet pillow
+          mkdir -p dist-build/pkg-dir/images
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+          out = Path("dist-build/pkg-dir/images")
+          def make(path, size):
+              w, h = size
+              im = Image.new("RGB", size, (16, 13, 24))
+              d = ImageDraw.Draw(im)
+              margin = max(4, int(min(size) * .06))
+              d.rounded_rectangle((margin, margin, w-margin, h-margin), radius=max(8, int(h*.13)), fill=(20, 32, 51), outline=(88, 199, 223), width=max(2, int(h*.025)))
+              cx, cy = w//2, int(h*.42)
+              r = int(min(w,h)*.19)
+              d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(88,199,223))
+              d.polygon([(cx-int(r*.42),cy-int(r*.65)),(cx+int(r*.68),cy),(cx-int(r*.42),cy+int(r*.65))], fill=(255,255,255))
+              try:
+                  font = ImageFont.truetype("DejaVuSans-Bold.ttf", max(9,int(h*.15)))
+              except:
+                  font = ImageFont.load_default()
+              label = "STREAMBOX"
+              box = d.textbbox((0,0), label, font=font)
+              d.text(((w-(box[2]-box[0]))/2, int(h*.72)), label, font=font, fill=(245,245,250))
+              im.save(out/path, "PNG", optimize=True)
+          make("mm_icon_focus_hd.png", (336,210))
+          make("mm_icon_side_hd.png", (108,69))
+          PY
+      - name: Create sideload ZIP
+        run: |
+          cd dist-build/pkg-dir
+          zip -qr ../cloudstream-roku-sideload.zip .
+      - name: Upload sideload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudstream-roku-sideload
+          path: roku/dist-build/cloudstream-roku-sideload.zip
+          if-no-files-found: error
+          retention-days: 14
