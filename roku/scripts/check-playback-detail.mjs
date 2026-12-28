@@ -43,7 +43,7 @@ for (const retiredFile of ["open-media-provider.ts"]) {
 
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version:\s*238/);
+assert.match(config, /build_version:\s*239/);
 assert.match(player, /focusId=\{props\.initialFocusId\}/);
 assert.ok(!/useFocusable|focusRef\(node\)/.test(nativePlayer), "Native KeyHandler must be the sole focus owner during playback");
 assert.match(nativePlayer, /focusable=\{false\}/);
@@ -104,6 +104,7 @@ assert.match(catalogGeneral, /title\.replace\(\/\^\\s\*\(\?:the\|a\|an\|el\|la\|
 assert.match(catalogGeneral, /getHomeRows/);
 assert.match(catalogGeneral, /findMatches/);
 assert.match(catalogGeneral, /wanted\.split\(" "\)\.length === 1 \? 0\.84/);
+assert.match(catalogGeneral, /0\.64/);
 assert.match(catalogGeneral, /metadataEpisode\?\.title/);
 assert.match(catalogGeneral, /ranked\.slice\(0, 3\)/);
 assert.match(catalogGeneral, /results\.flat\(\)/);
@@ -126,6 +127,8 @@ assert.match(gnula, /const paired=candidates\.map/);
 assert.match(gnula, /function xorDecodePlayer/);
 assert.match(gnula, /wp-json\/gnrd\/v1\/player/);
 assert.match(gnula, /X-Requested-With.*gnrd/);
+assert.match(gnula, /pageUrl=target\.split\("\?"\)/);
+assert.match(gnula, /if\(!suppliedKey\?\.length\)return undefined/);
 assert.match(gnula, /data-id/);
 assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
@@ -215,6 +218,8 @@ assert.match(lamovie, /findPublishedMediaUrls/);
 assert.match(lamovie, /value\.replace\(\/\^http:\/i, "https:"\)/);
 assert.match(lamovie, /resolveVoePublic/);
 assert.match(lamovie, /resolveVimeosPublic/);
+assert.match(lamovie, /resolveVimeoPublic/);
+assert.match(lamovie, /player\.vimeo\.com/);
 assert.match(lamovie, /resolveHlsWish/);
 assert.match(lamovie, /La API devuelve este embed de prueba/);
 assert.match(lamovie, /Protected players, login walls and DRM flows are deliberately not bypassed/);
