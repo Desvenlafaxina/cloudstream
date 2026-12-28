@@ -282,6 +282,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
     const results = await Promise.all(matches.map(async match => {
       try {
         const episodes = await match.provider.getEpisodes(match.card.id);
+        this.lastLookupErrors.push(...(match.provider.getLastLookupErrors?.() ?? []).map(error => match.provider.name + ": " + error));
         return episodes.map(episode => ({
           ...episode,
           title: episodes.length > 0 ? episode.title + " · " + match.provider.name : episode.title,
@@ -311,7 +312,9 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
       }
       try {
         const sources = await provider.getPlaybackSources(cross.mediaId, cross.episodeId);
-        if (!sources.length) this.lastLookupErrors = [provider.name + ": no devolvió fuentes para el episodio seleccionado."];
+        const providerErrors = provider.getLastLookupErrors?.() ?? [];
+        this.lastLookupErrors.push(...providerErrors.map(error => provider.name + ": " + error));
+        if (!sources.length && !providerErrors.length) this.lastLookupErrors.push(provider.name + ": no devolvió fuentes para el episodio seleccionado.");
         return sources;
       } catch (error) {
         this.lastLookupErrors = [provider.name + " episodio: " + (error instanceof Error ? error.message : String(error))];
@@ -319,19 +322,32 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
       }
     }
     const parsed = parseId(mediaId);
-    if (!parsed) return [];
+    if (!parsed) {
+      this.lastLookupErrors.push("El identificador no pertenece a Catálogo General.");
+      return [];
+    }
     // Series playback must carry the exact cross-provider episode identity
     // produced by getEpisodes(). Never silently substitute episode one when
     // the caller has not selected a concrete episode.
-    if (parsed.type === "series") return [];
+    if (parsed.type === "series") {
+      this.lastLookupErrors.push(episodeId
+        ? "El episodio seleccionado no contiene una ruta de proveedor válida."
+        : "Selecciona un episodio antes de solicitar la reproducción de esta serie.");
+      return [];
+    }
     const meta = await fetchMeta(parsed.type, parsed.id);
     const title = meta?.name?.trim();
-    if (!title) return [];
+    if (!title) {
+      this.lastLookupErrors.push("No se pudo recuperar el título de metadatos para buscar fuentes.");
+      return [];
+    }
     const matches = await this.findMatches(title, meta?.releaseInfo ? Number(meta.releaseInfo.slice(0, 4)) : undefined, parsed.type === "series");
     const sources = await Promise.all(matches.map(async ({ provider, card }) => {
       try {
         const found = await provider.getPlaybackSources(card.id);
-        if (!found.length) {
+        const providerErrors = provider.getLastLookupErrors?.() ?? [];
+        this.lastLookupErrors.push(...providerErrors.map(error => provider.name + " · " + card.title + ": " + error));
+        if (!found.length && !providerErrors.length) {
           this.lastLookupErrors.push(provider.name + " · " + card.title + ": no devolvió fuentes de reproducción.");
         }
         return found;
