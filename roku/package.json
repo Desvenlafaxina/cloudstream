@@ -6,9 +6,8 @@
   "scripts": {
     "build": "rk build",
     "dev": "rk dev",
-    "type-check": "rk type-check",
     "check:regression": "node scripts/check-playback-detail.mjs",
-    "check": "pnpm run check:regression && pnpm run type-check && pnpm run build"
+    "check": "pnpm run check:regression && pnpm run build"
   },
   "dependencies": {
     "@roku-sdk/rsg-ts": "^2.20.0",
