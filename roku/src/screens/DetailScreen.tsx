@@ -29,7 +29,13 @@ export function DetailScreen(props: {
     .filter(({ source }) => isRokuPlayableSource(source));
   const selectedEpisode = props.item.episodes?.find(episode => episode.id === props.item.selectedEpisodeId);
   const typeLabel = props.item.type === "movie" ? "PELÍCULA" : props.item.type === "series" ? "SERIE" : props.item.type === "anime" ? "ANIME" : "CONTENIDO";
-  const sourceStatus = () => props.item.playbackStatus === "loading" ? "Buscando servidores disponibles…" : playableSources.length ? playableSources.length + " fuentes compatibles con Roku" : props.item.playbackError ?? "No se encontraron fuentes compatibles para este título.";
+  const sourceStatus = () => props.item.playbackStatus === "loading"
+    ? playableSources.length
+      ? playableSources.length + " fuentes compatibles encontradas · buscando más servidores…"
+      : "Buscando servidores disponibles…"
+    : playableSources.length
+      ? playableSources.length + " fuentes compatibles con Roku"
+      : props.item.playbackError ?? "No se encontraron fuentes compatibles para este título.";
 
   return (
     <group>
