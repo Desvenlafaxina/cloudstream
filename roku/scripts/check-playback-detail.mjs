@@ -68,7 +68,7 @@ assert.match(nativePlayer, /formatClock\(positionSeconds\(\)\)/);
 assert.match(nativePlayer, /focusedControl\(\)/);
 assert.match(nativePlayer, /activateControl\(focusedControl\(\)\)/);
 assert.match(nativePlayer, /text="−15 s"/);
-assert.match(nativePlayer, /text="PAUSAR"/);
+assert.match(nativePlayer, /text=\{currentState\(\) === "playing" \? "PAUSAR"/);
 assert.match(nativePlayer, /text="AUDIO"/);
 assert.match(nativePlayer, /text="SUBTÍTULOS"/);
 assert.match(nativePlayer, /1780 \* positionSeconds\(\) \/ durationSeconds\(\)/);
