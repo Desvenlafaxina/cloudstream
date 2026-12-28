@@ -444,7 +444,8 @@ export class LaMovieProvider implements CloudStreamProvider {
     const parsed = parseMediaId(mediaId);
     if (!parsed) return [];
     const episode = episodeId ? /^lamovie-episode:(\d+):(\d+)$/.exec(episodeId) : undefined;
-    const postId = episode?.[1] ?? parsed.postId;
+    // The player endpoint expects the selected episode post ID, not the parent series ID.
+    const postId = episode?.[2] ?? parsed.postId;
     const playerUrl = API + "/player?postId=" + encodeURIComponent(postId) + "&demo=0";
     try {
       const response = await request<ApiResponse<PlayerData>>(playerUrl, BASE + "/");
