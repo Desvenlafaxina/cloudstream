@@ -44,9 +44,9 @@ export function DetailScreen(props: {
     <group>
       <poster shaderCompatible uri={props.item.backdropUrl ?? props.item.posterUrl ?? ""} width={1370} height={350} loadDisplayMode="scaleToFill" visible={!!(props.item.backdropUrl || props.item.posterUrl)} />
       <rectangle width={1370} height={350} color="0x071A18C9" />
-      <rectangle translation={[0, 0]} width={7} height={350} color="0xE50914FF" />
+      <rectangle translation={[0, 0]} width={7} height={350} color="0x6DE0A7FF" />
       <poster shaderCompatible uri={props.item.posterUrl ?? ""} translation={[34, 28]} width={214} height={294} loadDisplayMode="scaleToFit" effect={<effect borderRadius={14} />} visible={!!props.item.posterUrl} />
-      <label translation={[280, 28]} text={typeLabel} color="0x64D6A8FF" width={800} height={26} font="font:SmallBoldSystemFont" />
+      <label translation={[280, 28]} text={typeLabel} color="0x8AE7B7FF" width={800} height={26} font="font:SmallBoldSystemFont" />
       <label translation={[280, 62]} text={props.item.title} color="0xFFFFFFFF" width={1000} height={62} font="font:LargeBoldSystemFont" />
       <label translation={[280, 126]} text={[props.item.rating ? "★ " + props.item.rating : "", props.item.year ? String(props.item.year) : "", ...(props.item.genres ?? [])].filter(Boolean).join("   ·   ")} color="0xE4E0E2FF" width={1020} height={30} />
       <label translation={[280, 166]} text={(props.item.overview ?? "No hay una sinopsis disponible para este título.").slice(0, 360)} color="0xD0C9CDFF" width={1010} height={82} />
@@ -97,7 +97,7 @@ export function DetailScreen(props: {
         <label translation={[28, 454]} text={props.item.playbackStatus === "loading" ? "Consultando episodios y fuentes del proveedor…" : "Sin episodios disponibles para mostrar."} color="0xAAA2A7FF" width={1000} height={34} />
       )}
 
-      <rectangle translation={[28, 826]} width={1314} height={2} color="0x28584AFF" />
+      <rectangle translation={[28, 826]} width={1314} height={2} color="0x285E46FF" />
       <label translation={[28, 844]} text="FUENTES DISPONIBLES" color="0xFFFFFFFF" width={600} height={30} font="font:SmallBoldSystemFont" />
       <label translation={[28, 878]} text={playableSources.length ? playableSources.length + " opción(es) compatibles con Roku" : (props.item.playbackError ?? "Las fuentes compatibles aparecerán aquí cuando termine la búsqueda.")} color="0xAAA2A7FF" width={1240} height={34} />
       {playableSources.length > 0 ? (
