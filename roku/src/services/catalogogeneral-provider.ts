@@ -254,8 +254,9 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
           return undefined;
         }
       }));
-      const matches = results.flat()
-        .sort((a, b) => b.score - a.score).slice(0, 24)
+      const matches = results.flat().filter(
+        (item): item is { provider: CloudStreamProvider; card: MediaCard; score: number } => !!item
+      ).sort((a, b) => b.score - a.score).slice(0, 24)
         .map(({ provider, card }) => ({ provider, card }));
       this.lastLookupErrors = [...new Set(errors)];
       this.matchCache.set(key, { at: Date.now(), matches, errors: [...this.lastLookupErrors] });
