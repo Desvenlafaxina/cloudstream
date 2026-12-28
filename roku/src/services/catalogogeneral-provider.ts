@@ -220,7 +220,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
           for (const card of responses.flat()) if (!uniqueCards.has(card.id)) uniqueCards.set(card.id, card);
           const candidates = [...uniqueCards.values()].filter(card => series
             ? card.type !== "movie"
-            : card.type === "movie");
+            : card.type !== "series");
           const ranked = candidates.map(card => {
             const candidateTitle = card.title.replace(/\s*\(?\d{4}\)?$/, "");
             const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
