@@ -44,7 +44,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const [count, setCount] = createSignal(0);
   const [featured, setFeatured] = createSignal<DemoTitle | undefined>(undefined);
   const [allTitles, setAllTitles] = createSignal<DemoTitle[]>([]);
-  const [activeCategory, setActiveCategory] = createSignal("Inicio");
+  const [activeCategory, setActiveCategory] = createSignal(props.initialCategory ?? "Inicio");
   const [loading, setLoading] = createSignal(false);
 
   const grid = createFlexGrid<DemoTitle>({
