@@ -30,6 +30,10 @@ type LaMoviePost = {
   backdrop?: ImageValue;
   poster_path?: string;
   backdrop_path?: string;
+  poster_url?: string;
+  backdrop_url?: string;
+  cover?: ImageValue;
+  background?: ImageValue;
   thumbnail?: ImageValue;
   image?: ImageValue;
   featured_image?: ImageValue;
@@ -99,8 +103,8 @@ function toCard(post: LaMoviePost): MediaCard | undefined {
     id: "lamovie:" + postType + ":" + post.slug + ":" + post._id,
     providerId: "lamovie",
     title: clean(post.title),
-    posterUrl: imageUrl(post.images?.poster ?? post.images?.poster_path ?? post.poster ?? post.poster_path ?? post.thumbnail ?? post.image ?? post.featured_image, "w500"),
-    backdropUrl: imageUrl(post.images?.backdrop ?? post.images?.backdrop_path ?? post.backdrop ?? post.backdrop_path, "w1280"),
+    posterUrl: imageUrl(post.images?.poster ?? post.images?.poster_path ?? post.poster ?? post.poster_path ?? post.poster_url ?? post.cover ?? post.thumbnail ?? post.image ?? post.featured_image, "w500"),
+    backdropUrl: imageUrl(post.images?.backdrop ?? post.images?.backdrop_path ?? post.backdrop ?? post.backdrop_path ?? post.backdrop_url ?? post.background, "w1280"),
     overview: post.overview ? clean(post.overview) : undefined,
     year: post.release_date ? Number(post.release_date.slice(0, 4)) || undefined : undefined,
     rating: post.rating == null ? undefined : String(post.rating),
