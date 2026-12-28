@@ -59,6 +59,11 @@ function normalize(value: string): string {
 function searchTitleVariants(title: string): string[] {
   const normalized = normalize(title);
   const variants = new Set<string>([title]);
+  // Search endpoints differ in punctuation and accent handling. Include a
+  // plain query and a version without a leading article to broaden discovery.
+  if (normalized) variants.add(normalized);
+  const withoutArticle = title.replace(/^\\s*(?:the|a|an|el|la|los|las|un|una)\\s+/i, "").trim();
+  if (withoutArticle && withoutArticle !== title) variants.add(withoutArticle);
   // NuvioFeed localizes this TMDB entry, while source catalogs commonly retain
   // its original English release title.
   if (normalized === normalize("Spider-Man: Un nuevo día") || normalized === normalize("Spider-Man: Brand New Day")) {
