@@ -108,7 +108,7 @@ assert.match(home, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocused,
 assert.match(home, /onEdgeReached: edge =>/);
 assert.match(home, /setFocus\(homeCategoryFocusRegionId\)/);
 assert.match(home, /onUnhandledKey=\{\{ down: onPress\(\(\) => setFocus\(props\.gridFocusId\)\) \}\}/);
-assert.match(router, /initialFocus=\{props\.route\.name === "Inicio" \? homeCategoryFocusRegionId : props\.screenFocusId\}/);
+assert.match(router, /initialFocus=\{\(props\.route\.name === "Inicio" \|\| props\.route\.name === "Catálogo General"\) \? homeCategoryFocusRegionId : props\.screenFocusId\}/);
 assert.match(search, /useFocusActions/);
 assert.match(search, /cachedSearchResults/);
 assert.match(search, /cachedSearchQuery/);
@@ -116,12 +116,12 @@ assert.match(search, /createFocusHighlightPlugin\(\{ visible: gridRegionIsFocuse
 assert.match(library, /VOLVER AL INICIO/);
 assert.match(settings, /VOLVER AL INICIO/);
 const detail = await read("../src/screens/DetailScreen.tsx");
-assert.match(detail, /FocusBoundary[\s\S]*focusId=\{episodeFocusRegionId\}[\s\S]*navigation="horizontal"/);
+assert.match(detail, /FocusBoundary[\s\S]*focusId=\{episodeFocusRegionId\}[\s\S]*navigation="vertical"/);
 assert.match(detail, /FocusBoundary[\s\S]*focusId=\{sourceFocusRegionId\}[\s\S]*navigation="horizontal"/);
 assert.match(detail, /compact=\{true\}/);
 assert.match(detail, /episodeWindowStart/);
-assert.match(detail, /onUnhandledKey/);
-assert.match(detail, /Episodios /);
+assert.match(detail, /moveEpisodeWindow/);
+assert.match(detail, /EPISODIOS/);
 assert.ok(!/episodePageCount|episodePagerFocusIds/.test(detail), "Episode navigation must scroll continuously instead of using numbered pages");
 assert.match(side, /STREAMBOX/);
 assert.match(side, /open\(\)/);
