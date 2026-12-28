@@ -18,8 +18,8 @@ export function SettingsScreen(props: { initialFocusId: object; onBack: () => vo
       {rows.map((row, index) => (
         <group translation={[0, 118 + index * 112]}>
           <rectangle width={1370} height={96} color={index % 2 === 0 ? "0x18181EFF" : "0x141419FF"} effect={<effect borderRadius={14} />} />
-          <rectangle width={5} height={96} color="0xFF737BFF" effect={<effect borderRadius={2} />} />
-          <label translation={[28, 12]} text={row.title} color="0xFF737BFF" width={360} height={26} font="font:SmallBoldSystemFont" />
+          <rectangle width={5} height={96} color="0x78DFAEFF" effect={<effect borderRadius={2} />} />
+          <label translation={[28, 12]} text={row.title} color="0x78DFAEFF" width={360} height={26} font="font:SmallBoldSystemFont" />
           <label translation={[28, 42]} text={row.value} color="0xF4F7FCFF" width={480} height={34} font="font:MediumBoldSystemFont" />
           <label translation={[560, 34]} text={row.detail} color="0xA5A5ADFF" width={760} height={38} />
         </group>
