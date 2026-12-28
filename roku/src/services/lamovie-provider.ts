@@ -355,8 +355,8 @@ async function resolveVimeosPublic(embedUrl: string, referer: string): Promise<A
   if (!raw) {
     const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
     const unpacked = scripts.map(s => unpackPacker(s.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, ""))).join("\n");
-    raw = /https?:\/\/[^\s'"<>\\]+\.(?:m3u8|mpd)[^\s'"<>\\]*/i.exec(unpacked)?.[0]
-      ?? /https?:\/\/[^\s'"<>\\]+\.(?:m3u8|mpd)[^\s'"<>\\]*/i.exec(html)?.[0];
+    raw = /https?:\/\/[^\s'"<>\\]+\.(?:m3u8|mpd|mp4)[^\s'"<>\\]*/i.exec(unpacked)?.[0]
+      ?? /https?:\/\/[^\s'"<>\\]+\.(?:m3u8|mpd|mp4)[^\s'"<>\\]*/i.exec(html)?.[0];
   }
   if (!raw) {
     // Some Vimeos embeds publish a plain <video>/<source> URL instead of a
