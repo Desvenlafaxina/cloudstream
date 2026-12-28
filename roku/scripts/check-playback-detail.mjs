@@ -43,7 +43,7 @@ for (const retiredFile of ["open-media-provider.ts"]) {
 
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version:\s*237/);
+assert.match(config, /build_version:\s*238/);
 assert.match(player, /focusId=\{props\.initialFocusId\}/);
 assert.ok(!/useFocusable|focusRef\(node\)/.test(nativePlayer), "Native KeyHandler must be the sole focus owner during playback");
 assert.match(nativePlayer, /focusable=\{false\}/);
@@ -125,7 +125,7 @@ assert.match(gnula, /tvshow\|tv-show\|temporada\|episodio\|episode/);
 assert.match(gnula, /const paired=candidates\.map/);
 assert.match(gnula, /function xorDecodePlayer/);
 assert.match(gnula, /wp-json\/gnrd\/v1\/player/);
-assert.match(gnula, /X-Requested-With.*XMLHttpRequest/);
+assert.match(gnula, /X-Requested-With.*gnrd/);
 assert.match(gnula, /data-id/);
 assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
