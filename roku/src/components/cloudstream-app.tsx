@@ -15,7 +15,7 @@ const menuRegionId = {};
 const contentRegionId = {};
 const gridFocusId = {};
 const screenFocusId = {};
-const menuItemIds = [{}, {}, {}, {}, {}, {}];
+const menuItemIds = [{}, {}, {}, {}, {}, {}, {}, {}];
 const appRepository = new AppRepository(new RokuRegistryStorage());
 
 const CloudStreamAppDescriptor = {
@@ -33,6 +33,7 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const [routeStack, setRouteStack] = createSignal<Route[]>([{ name: "Inicio" }]);
   const [restoreRow, setRestoreRow] = createSignal(0);
   const [restoreColumn, setRestoreColumn] = createSignal(0);
+  const [sidebarExpanded, setSidebarExpanded] = createSignal(true);
   const currentRoute = () => routeStack()[routeStack().length - 1] ?? { name: "Inicio" as const };
   const activeSection = (): AppSection => {
     const route = currentRoute();
@@ -152,12 +153,13 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
         <>
           <rectangle color="0x071A18FF" width={1920} height={1080} />
           <rectangle translation={[0, 0]} width={1920} height={1080} color="0x0D211EFF" />
-          <SideMenu regionId={menuRegionId} itemIds={menuItemIds} active={activeSection()} onSelect={selectSection} />
+          <SideMenu regionId={menuRegionId} itemIds={menuItemIds} active={activeSection()} expanded={sidebarExpanded()} onSelect={selectSection} onToggle={() => setSidebarExpanded(value => !value)} />
           <ContentRouter
             regionId={contentRegionId}
             gridFocusId={gridFocusId}
             screenFocusId={screenFocusId}
             route={currentRoute()}
+            sidebarExpanded={sidebarExpanded()}
             restoreRow={restoreRow()}
             restoreColumn={restoreColumn()}
             onOpen={openDetail}
