@@ -210,6 +210,7 @@ assert.match(catalogGeneral, /Promise\.all\(matches\.map\(async match/);
 assert.match(catalogGeneral, /match\.provider\.getEpisodes\(match\.card\.id\)/);
 assert.match(lamovie, /image\.tmdb\.org\/t\/p/);
 assert.match(lamovie, /\/listing\//);
+assert.match(lamovie, /postType=any/);
 assert.match(lamovie, /\/single\/episodes\/list/);
 assert.match(lamovie, /\/player\?postId=/);
 assert.match(lamovie, /player endpoint expects the selected episode post ID/);
