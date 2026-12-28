@@ -7,7 +7,7 @@ import type { DemoTitle } from "../domain/demo-catalog";
  */
 export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
   <group scaleRotateCenter={[props.width / 2, props.height / 2]} scale={props.focused() ? [1.045, 1.045] : [1, 1]}>
-    <rectangle width={props.width} height={props.height} color="0x1F1F1FFF" effect={<effect borderRadius={20} />} />
+    <rectangle width={props.width} height={props.height} color="0x102A23FF" effect={<effect borderRadius={20} />} />
     <poster
       shaderCompatible
       uri={props.item?.posterUrl ?? ""}
@@ -22,14 +22,14 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       width={props.width - 4}
       height={props.height * 0.43}
       translation={[2, props.height * 0.57]}
-      color="0x09090BE8"
+      color="0x071A18E8"
       effect={<effect borderRadius={[0, 0, 18, 18]} />}
     />
     <label
       translation={[18, props.height - 94]}
       width={props.width - 36}
       height={22}
-      color="0xFF6670FF"
+      color="0x64D6A8FF"
       font="font:SmallestBoldSystemFont"
       text={(props.item?.subtitle ?? "").toUpperCase()}
     />
@@ -41,6 +41,9 @@ export const PosterCard: Component<CellRenderProps<DemoTitle>> = (props) => (
       font="font:SmallBoldSystemFont"
       text={props.item?.title ?? "Cargando"}
     />
+    {props.item?.rank ? (
+      <label translation={[props.width - 58, 10]} width={42} height={38} color="0xFFFFFFFF" font="font:LargeBoldSystemFont" text={String(props.item.rank).padStart(2, "0")} />
+    ) : null}
     <rectangle
       width={props.width}
       height={props.height}
