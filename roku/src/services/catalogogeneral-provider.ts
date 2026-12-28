@@ -43,7 +43,7 @@ type Meta = {
   id?: string; type?: string; name?: string; poster?: string; background?: string;
   description?: string; releaseInfo?: string; genres?: string[];
   app_extras?: { ratings?: { tmdb?: { rating?: string } } };
-  videos?: Array<{ id?: string; season?: number; episode?: number; name?: string }>;
+  videos?: Array<{ id?: string; season?: number; episode?: number; title?: string; name?: string; released?: string }>;
 };
 type CrossEpisode = { providerId: string; mediaId: string; episodeId: string };
 const INDEX_TTL = 6 * 60 * 60 * 1000;
@@ -231,7 +231,7 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
             const score = Math.max(...variants.map(term => titleScore(term, candidateTitle)));
             const yearMatches = year == null || card.year == null || card.year === year;
             return { card, score: yearMatches ? score : Math.max(0, score - 0.16) };
-          }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.99 : 0.72))
+          }).filter(item => item.score >= (wanted.split(" ").length === 1 ? 0.84 : 0.72))
             .sort((a, b) => b.score - a.score);
           let ranked = rankCandidates();
           if (!ranked.length) {
@@ -286,11 +286,17 @@ export class CatalogoGeneralProvider implements CloudStreamProvider {
       try {
         const episodes = await match.provider.getEpisodes(match.card.id);
         this.lastLookupErrors.push(...(match.provider.getLastLookupErrors?.() ?? []).map(error => match.provider.name + ": " + error));
-        return episodes.map(episode => ({
-          ...episode,
-          title: episodes.length > 0 ? episode.title + " · " + match.provider.name : episode.title,
-          id: encodeCross({ providerId: match.provider.id, mediaId: match.card.id, episodeId: episode.id }),
-        }));
+        return episodes.map(episode => {
+          const metadataEpisode = meta?.videos?.find(video =>
+            video.season === episode.season && video.episode === episode.episode
+          );
+          const displayTitle = metadataEpisode?.title ?? metadataEpisode?.name ?? episode.title;
+          return {
+            ...episode,
+            title: episodes.length > 0 ? displayTitle + " · " + match.provider.name : displayTitle,
+            id: encodeCross({ providerId: match.provider.id, mediaId: match.card.id, episodeId: episode.id }),
+          };
+        });
       } catch (error) {
         this.lastLookupErrors.push(match.provider.name + " episodios: " + (error instanceof Error ? error.message : String(error)));
         return [];
