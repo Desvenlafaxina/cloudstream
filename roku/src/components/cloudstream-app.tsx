@@ -48,7 +48,18 @@ const CloudStreamApp: AnchorNodeImplementation<typeof CloudStreamAppDescriptor> 
   const resolveForEpisode = async (item: DemoTitle, episodeId?: string) => {
     await ensureImportedProvidersLoaded();
     const providers = catalogProviders.getAll();
-    const resolution = await sourceResolver.resolve(item, providers, episodeId);
+    const resolution = await sourceResolver.resolve(item, providers, episodeId, partial => {
+      // Let the user start the first compatible result while slower providers
+      // continue resolving in parallel. The final update still includes every
+      // provider that completes.
+      updateDetailItem(item.id, current => ({
+        ...current,
+        selectedEpisodeId: episodeId,
+        playbackSources: partial.sources,
+        playbackStatus: "loading",
+        playbackError: undefined,
+      }));
+    });
     const playableSources = resolution.sources;
     const diagnostic = playableSources.length ? undefined
       : resolution.errors.length
