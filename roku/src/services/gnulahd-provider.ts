@@ -130,29 +130,52 @@ export class GnulaHDProvider implements CloudStreamProvider {
  }
 
  async getEpisodes(mediaId:string):Promise<MediaEpisode[]>{
+  this.lastLookupErrors=[];
   if(!mediaId.startsWith("gnula:"))return[];
   const target=mediaId.slice(6);
-  const html=await get(target);
-  const anchors=html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi)??[];
-  const episodes:MediaEpisode[]=[];
-  for(const a of anchors){
-   const opening=a.slice(0,a.indexOf(">")+1);
-   const classes=attribute(opening,"class")??"";
-   const hasIdentity=!!attribute(opening,"data-id")&&!!attribute(opening,"data-t");
-   if(!/gnrd-epc|epl-title|epl-num/i.test(classes+" "+a)&&!hasIdentity)continue;
-   const href=attribute(opening,"href");
-   if(!href)continue;
-   const episodeUrl=abs(href)??target;
-   const epId=attribute(opening,"data-id");
-   const epToken=attribute(opening,"data-t");
-   const dataUrl=epId&&epToken
-    ? episodeUrl+(episodeUrl.includes("?")?"&":"?")+"id="+encodeURIComponent(epId)+"&t="+encodeURIComponent(epToken)
-    : episodeUrl;
-   const title=text(/<[^>]*class=["'][^"']*(?:gnrd-epc-title|epl-title)[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1]??"Episodio "+(episodes.length+1));
-   const num=/([0-9]+)x([0-9]+)/i.exec(text(/<[^>]*class=["'][^"']*(?:gnrd-epc-n|epl-num)[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(a)?.[1]??""));
-   episodes.push({id:dataUrl,title,season:num?Number(num[1]):1,episode:num?Number(num[2]):episodes.length+1});
+  try{
+   const html=await get(target);
+   const anchors=html.match(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)??[];
+   const episodes:MediaEpisode[]=[];
+   const seen=new Set<string>();
+   for(const a of anchors){
+    const opening=a.slice(0,a.indexOf(">")+1);
+    const classes=attribute(opening,"class")??"";
+    const href=attribute(opening,"href");
+    if(!href)continue;
+    const visible=text(a);
+    const num=/([0-9]+)\\s*x\\s*([0-9]+)/i.exec(visible)??/([0-9]+)x([0-9]+)/i.exec(href);
+    const hasIdentity=!!attribute(opening,"data-id")&&!!attribute(opening,"data-t");
+    if(!/gnrd-epc|epl-title|epl-num/i.test(classes+" "+a)&&!hasIdentity&&!num)continue;
+    const episodeUrl=abs(href)??target;
+    const epId=attribute(opening,"data-id");
+    const epToken=attribute(opening,"data-t");
+    const dataUrl=epId&&epToken
+     ? episodeUrl+(episodeUrl.includes("?")?"&":"?")+"id="+encodeURIComponent(epId)+"&t="+encodeURIComponent(epToken)
+     : episodeUrl;
+    if(seen.has(dataUrl))continue;
+    const season=num?Number(num[1]):1;
+    const episode=num?Number(num[2]):episodes.length+1;
+    const titleTag=/<[^>]*class=["'][^"']*(?:gnrd-epc-title|epl-title)[^"']*["'][^>]*>([\\s\\S]*?)<\\//i.exec(a)?.[1];
+    let title=text(titleTag??visible);
+    if(!titleTag){
+     title=title.replace(/^\\s*\\d+\\s*min\\s*/i,"")
+      .replace(/\\b\\d+\\s*x\\s*\\d+\\b/i," ")
+      .replace(/\\b(?:NUEVO|VISTO|VIENDO)\\b/gi," ")
+      .replace(/\\b\\d{1,2}\\s+[A-Za-zÁÉÍÓÚáéíóú]+\\s+\\d{4}\\b/gi," ")
+      .replace(/\\s+/g," ").trim();
+    }
+    if(!title||/^episodio\\s*\\d+$/i.test(title))title="Episodio "+episode;
+    episodes.push({id:dataUrl,title,season,episode});
+    seen.add(dataUrl);
+   }
+   if(!episodes.length)this.lastLookupErrors.push("No se detectaron episodios en la ficha pública de GnulaHD.");
+   return episodes.sort((a,b)=>(a.season??1)-(b.season??1)||(a.episode??0)-(b.episode??0));
+  }catch(error){
+   this.lastLookupErrors.push(error instanceof Error?error.message:String(error));
+   console.warn("GnulaHD episode lookup failed",error);
+   return[];
   }
-  return episodes;
  }
  async getPlaybackSources(id:string,episodeId?:string):Promise<PlaybackSource[]>{
   this.lastLookupErrors=[];
