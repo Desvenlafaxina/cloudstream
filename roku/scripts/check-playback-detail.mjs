@@ -43,7 +43,7 @@ for (const retiredFile of ["open-media-provider.ts"]) {
 
 assert.match(player, /savedPosition >= 0 && savedPosition <= 12 \* 60 \* 60/);
 assert.match(player, /VOLVER A LA PELÍCULA/);
-assert.match(config, /build_version:\s*231/);
+assert.match(config, /build_version:\s*232/);
 assert.match(player, /focusId=\{props\.initialFocusId\}/);
 assert.ok(!/useFocusable|focusRef\(node\)/.test(nativePlayer), "Native KeyHandler must be the sole focus owner during playback");
 assert.match(nativePlayer, /focusable=\{false\}/);
@@ -123,6 +123,11 @@ assert.match(gnula, /data-id/);
 assert.match(gnula, /data-t/);
 assert.match(gnula, /resolvePublicMediaEmbed/);
 assert.match(gnula, /this\.lastLookupErrors\.push\("Servidor "\+serverName/);
+assert.match(gnula, /BASE\+"\\/?s="/);
+assert.match(gnula, /const iframeTags=html\.match\(\\/<iframe/);
+assert.match(gnula, /resolvePublicMediaEmbed\(embedUrl,target\)/);
+assert.match(catalogGeneral, /providerErrors = provider\.getLastLookupErrors/);
+assert.match(catalogGeneral, /Selecciona un episodio antes de solicitar la reproducción/);
 
 assert.match(animeav, /"Sec-Fetch-Site": "same-origin"/);
 assert.match(animeav, /Accept: "application\/vnd\.apple\.mpegurl,application\/x-mpegURL,\*\/\*"/);
